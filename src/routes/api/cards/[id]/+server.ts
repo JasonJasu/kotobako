@@ -1,67 +1,51 @@
-import { json, error } from '@sveltejs/kit';
-import { getDB } from '$lib/server/db';
-import { sm2, isStruggling, difficultyToSRS } from '$lib/server/srs';
-import { kanjiHint } from '$lib/server/lookup';
+import { json } from "@sveltejs/kit";
+import { AGAIN, EASY, GOOD, HARD, startingEase } from "$lib/srs";
+import { getDB } from "$lib/server/db";
+import { kanjiHint } from "$lib/server/lookup";
+import { dayStart, reviewCard } from "$lib/server/study";
 
 // Column names can't be bound as SQL parameters, so PATCH only accepts these.
-const PATCHABLE = new Set([
-	'deck_id', 'word', 'language', 'meaning', 'reading', 'examples', 'words', 'translation',
-	'difficulty_hint', 'frequency_hint', 'word_class', 'interval', 'ease_factor', 'repetitions',
-	'due_date', 'last_quality', 'is_discovery'
-]);
+const EDITABLE = new Set(["word", "reading", "meaning", "translation", "examples"]);
 
 export async function POST({ params, url, request }) {
-	const db = getDB();
-	const action = url.searchParams.get('action');
-	const { id } = params;
+  const db = getDB();
+  const action = url.searchParams.get("action");
 
-	if (action === 'review') {
-		const { quality } = await request.json();
-		const r = await db.execute({ sql: 'SELECT * FROM cards WHERE id=?', args: [id] });
-		if (!r.rows.length) throw error(404, 'Not found');
-		const card = r.rows[0] as any;
-		const struggling = isStruggling(card.repetitions, card.last_quality, quality);
-		const updated = sm2(card, quality);
-		await db.execute({
-			sql: 'UPDATE cards SET interval=?,ease_factor=?,repetitions=?,due_date=?,last_quality=? WHERE id=?',
-			args: [updated.interval, updated.ease_factor, updated.repetitions, updated.due_date, quality, id]
-		});
-		return json({ ...updated, needs_hint: struggling });
-	}
+  if (action === "review") {
+    const { quality, practice } = await request.json();
+    if (![AGAIN, HARD, GOOD, EASY].includes(quality)) return json({ error: "Invalid grade" }, { status: 400 });
+    const result = await reviewCard(params.id, quality, practice === true);
+    return result ? json(result) : json({ error: "Card not found" }, { status: 404 });
+  }
 
-	if (action === 'hint') {
-		const r = await db.execute({ sql: 'SELECT word, language FROM cards WHERE id=?', args: [id] });
-		if (!r.rows.length) throw error(404, 'Not found');
-		const card = r.rows[0] as any;
-		return json({ hint: card.language === 'Japanese' ? await kanjiHint(card.word) : null });
-	}
+  const card = (await db.execute({ sql: "SELECT * FROM cards WHERE id=?", args: [params.id] })).rows[0];
+  if (!card) return json({ error: "Card not found" }, { status: 404 });
 
-	if (action === 'mark-forgotten') {
-		const r = await db.execute({ sql: 'SELECT * FROM cards WHERE id=?', args: [id] });
-		if (!r.rows.length) throw error(404, 'Not found');
-		const card = r.rows[0] as any;
-		const srsParams = difficultyToSRS(card.difficulty_hint);
-		const due_date = Math.floor(Date.now() / 1000) + 86400;
-		await db.execute({
-			sql: 'UPDATE cards SET interval=1,ease_factor=?,repetitions=0,due_date=?,last_quality=0 WHERE id=?',
-			args: [srsParams.ease_factor, due_date, id]
-		});
-		return json({ ok: true });
-	}
-
-	throw error(400, 'Unknown action');
+  if (action === "hint") {
+    return json({ hint: card.language === "Japanese" ? await kanjiHint(String(card.word)) : null });
+  }
+  if (action === "mark-forgotten") {
+    await db.execute({
+      sql: "UPDATE cards SET interval=1, ease_factor=?, repetitions=0, learning=0, due_date=?, last_quality=0 WHERE id=?",
+      args: [startingEase(String(card.difficulty_hint)), dayStart(1), params.id],
+    });
+    return json({ ok: true });
+  }
+  return json({ error: "Unknown action" }, { status: 400 });
 }
 
 export async function PATCH({ params, request }) {
-	const db = getDB();
-	const body = await request.json();
-	const sets: string[] = []; const args: any[] = [];
-	for (const [k, v] of Object.entries(body)) {
-		if (!PATCHABLE.has(k)) throw error(400, 'Unknown or read-only field');
-		sets.push(`${k}=?`);
-		args.push(Array.isArray(v) ? JSON.stringify(v) : v);
-	}
-	args.push(params.id);
-	if (sets.length) await db.execute({ sql: `UPDATE cards SET ${sets.join(',')} WHERE id=?`, args });
-	return json({ ok: true });
+  const body = await request.json();
+  const sets: string[] = [];
+  const args: string[] = [];
+  for (const [key, value] of Object.entries(body)) {
+    if (!EDITABLE.has(key)) return json({ error: "Unknown or read-only field" }, { status: 400 });
+    const isExamples = key === "examples";
+    const valid = isExamples ? Array.isArray(value) && value.every((v) => typeof v === "string") : typeof value === "string";
+    if (!valid || (key === "word" && !(value as string).trim())) return json({ error: `Invalid ${key}` }, { status: 400 });
+    sets.push(`${key}=?`);
+    args.push(isExamples ? JSON.stringify(value) : (value as string));
+  }
+  if (sets.length) await getDB().execute({ sql: `UPDATE cards SET ${sets.join(", ")} WHERE id=?`, args: [...args, params.id] });
+  return json({ ok: true });
 }

@@ -47,6 +47,20 @@ const MIGRATIONS: string[][] = [
       word TEXT NOT NULL, language TEXT NOT NULL, PRIMARY KEY (language, word)
     )`,
   ],
+  [
+    "ALTER TABLE cards ADD COLUMN learning INTEGER DEFAULT 0",
+    // Hard used to be stored as 2
+    "UPDATE cards SET last_quality=3 WHERE last_quality=2",
+    // `before` holds the card's schedule from before the review, so it can be undone
+    `CREATE TABLE reviews (
+      id TEXT PRIMARY KEY, card_id TEXT NOT NULL, deck_id TEXT, reviewed_at INTEGER NOT NULL, quality INTEGER NOT NULL,
+      first INTEGER NOT NULL, practice INTEGER NOT NULL, before TEXT NOT NULL
+    )`,
+    "CREATE INDEX reviews_by_deck ON reviews(deck_id, reviewed_at)",
+    "CREATE INDEX reviews_by_card ON reviews(card_id)",
+    "CREATE INDEX cards_by_deck ON cards(deck_id, due_date)",
+    "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+  ],
 ];
 
 // Copies the whole database to backups/ and returns the new file's path

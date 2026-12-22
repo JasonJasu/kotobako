@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { getDB } from "./db";
 import { getDictDB, installedLanguages, type Example } from "./dictionaries";
 import { analyzeJapanese } from "./reading";
-import { difficultyToSRS } from "./srs";
+import { startingEase } from "$lib/srs";
 
 export interface WordData {
   word: string;
@@ -263,13 +263,12 @@ function shuffle<T>(a: T[]): T[] {
 
 export async function saveCard(deckId: string, d: Omit<WordData, "others">, isDiscovery = false): Promise<string> {
   const id = randomUUID();
-  const srs = difficultyToSRS(d.difficulty_hint);
   await getDB().execute({
     sql: `INSERT INTO cards (id,deck_id,word,language,meaning,reading,examples,words,translation,difficulty_hint,
-            frequency_hint,word_class,interval,ease_factor,repetitions,is_discovery)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+            frequency_hint,word_class,ease_factor,is_discovery)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     args: [id, deckId, d.word, d.language, d.meaning, d.reading, JSON.stringify(d.examples), JSON.stringify(d.words),
-      d.translation, d.difficulty_hint, d.frequency_hint, d.word_class, srs.interval, srs.ease_factor, srs.repetitions,
+      d.translation, d.difficulty_hint, d.frequency_hint, d.word_class, startingEase(d.difficulty_hint),
       isDiscovery ? 1 : 0],
   });
   return id;

@@ -1,0 +1,200 @@
+<script lang="ts">
+  import { tick } from 'svelte';
+  import HoverAudio from './HoverAudio.svelte';
+  import { tokenize } from '$lib/tokenize';
+  import { AGAIN, HARD, GOOD, EASY, intervalLabel, type Quality } from '$lib/srs';
+
+  let { card, height, mode, flipped = $bindable(false), selected, showReading, practice, hint, onreview, onhint, onlookup }: {
+    card: any; height: number; mode: string; flipped?: boolean; selected: boolean; showReading: boolean; practice: boolean;
+    hint?: string; onreview: (q: Quality) => void; onhint: () => void; onlookup: (e: MouseEvent, word: string) => void;
+  } = $props();
+
+  const GRADES: [Quality, string, string][] = [[AGAIN, 'Again', 'again'], [HARD, 'Hard', 'hard'], [GOOD, 'Good', 'good'], [EASY, 'Easy', 'easy']];
+  const COLORS: Record<string, string> = {
+    noun: 'blue', verb: 'maroon', adjective: 'green', adverb: 'yellow', expression: 'mauve',
+    beginner: 'green', intermediate: 'peach', advanced: 'red', common: 'green', sometimes: 'yellow', rare: 'red'
+  };
+  const color = (key: string) => `var(--ctp-${COLORS[key] ?? 'overlay1'})`;
+  const examples = $derived(card.examples.slice(0, 2).map((e: string) => { const [text, en] = e.split('\n'); return { text, en }; }));
+  // Definitions are in English, so only text in the card's own script can be looked up
+  const meaning = $derived(['French', 'Spanish', 'Russian'].includes(card.language)
+    ? [{ t: card.meaning ?? '', click: false }] : tokenize(card.meaning ?? '', card.language, card.word, card.words));
+
+  let audio: HoverAudio | undefined = $state();
+  export function play() { audio?.play(); }
+
+  // Swiping
+  let dx = $state(0);
+  let startX: number | null = null;
+  let moved = false;
+  function down(e: PointerEvent) {
+    if ((e.target as HTMLElement).closest('button, input, a, .word-tok')) return;
+    startX = e.clientX; moved = false;
+  }
+  function move(e: PointerEvent) {
+    if (startX === null) return;
+    dx = e.clientX - startX;
+    if (!moved && Math.abs(dx) > 6) {
+      moved = true;
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    }
+  }
+  function up() {
+    if (startX === null) return;
+    startX = null;
+    if (Math.abs(dx) > 80) onreview(dx > 0 ? GOOD : AGAIN);
+    dx = 0;
+  }
+  function flip() { if (!moved) flipped = true; }
+
+  const swipeStyle = $derived(Math.abs(dx) < 4 ? '' :
+    `transform:translateX(${dx}px) rotate(${dx * 0.04}deg);opacity:${Math.max(0.2, 1 - Math.abs(dx) / 300)};transition:none`);
+</script>
+
+{#snippet clickable(tokens: { t: string; click: boolean }[])}
+  {#each tokens as tok}{#if tok.click}<HoverAudio word={tok.t} lang={card.language}><button type="button" class="word-tok" onclick={(e) => onlookup(e, tok.t)}>{tok.t}</button></HoverAudio>{:else}{tok.t}{/if}{/each}
+{/snippet}
+
+<div class="card-wrap" class:selected style="{swipeStyle};height:{height}px" role="group" aria-label="Flashcard {flipped ? card.word : ''}"
+  onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={() => { startX = null; dx = 0; }}>
+  {#if dx > 30}<div class="swipe-ind r">✓ Good</div>{/if}
+  {#if dx < -30}<div class="swipe-ind l">✗ Again</div>{/if}
+  {#if card.is_discovery}<div class="disc-badge" title="Found with Discover">✦</div>{/if}
+  <div class="freq-stripe" style="background:{color(card.frequency_hint)}"></div>
+
+  <div class="card-scene" style="height:{height}px">
+    <div class="card-3d preserve-3d" class:flipped style="height:{height}px">
+      <div class="card-face card-front backface-hidden" inert={flipped} role="button" tabindex="0" aria-label="Show answer"
+        onclick={flip} onkeydown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); flipped = true; } }}>
+        <div class="cf-top">
+          <span class="lang-tag" style="color:{color(card.difficulty_hint)}">{card.language}</span>
+          {#if card.word_class && card.word_class !== 'other'}<span class="pos-tag" style="color:{color(card.word_class)}">{card.word_class}</span>{/if}
+          {#if card.learning}<span class="pos-tag">again</span>{:else if card.last_quality < 0}<span class="pos-tag">new</span>{/if}
+        </div>
+        <div class="cf-center">
+          <HoverAudio bind:this={audio} word={card.word} lang={card.language} reading={card.reading ?? ''} button>
+            <div class="front-word jp">{card.word}</div>
+          </HoverAudio>
+          {#if showReading && card.reading}<div class="front-reading jp">{card.reading}</div>{/if}
+        </div>
+        <div class="cf-bot"><span class="flip-cue">tap to reveal</span></div>
+      </div>
+
+      <div class="card-face card-back backface-hidden rotate-y-180" inert={!flipped}>
+        <div class="cb-inner">
+          <div class="cb-hdr">
+            <div class="cb-word-wrap">
+              <div class="cb-word jp">
+                <HoverAudio word={card.word} lang={card.language} reading={card.reading ?? ''} button>{card.word}</HoverAudio>
+              </div>
+              {#if card.reading}<div class="cb-reading jp">{card.reading}</div>{/if}
+            </div>
+          </div>
+          <div class="cb-body">
+            <div class="meaning-sect">
+              <div class="sect-lbl" style="color:var(--ctp-mauve)">意味</div>
+              <div class="meaning-text jp">{@render clickable(meaning)}</div>
+              {#if card.translation && !card.meaning?.includes(card.translation)}<div class="ex-en">{card.translation}</div>{/if}
+            </div>
+            {#if hint}<div class="mnem-sect"><span class="mnem-ic">💡</span><span class="mnem-txt">{hint}</span></div>{/if}
+            {#if examples.length}
+              <div class="ex-sect">
+                <div class="sect-lbl" style="color:var(--ctp-blue)">例文</div>
+                {#each examples as ex}
+                  <div class="ex-line"><span class="ex-dash">—</span>
+                    <span class="ex-text jp">{@render clickable(tokenize(ex.text, card.language, card.word, card.words))}{#if ex.en}<span class="ex-en">{ex.en}</span>{/if}</span>
+                  </div>
+                {/each}
+              </div>
+            {/if}
+          </div>
+          {#if !hint && card.language === 'Japanese' && /[\u4E00-\u9FFF]/.test(card.word)}
+            <div class="easier-row"><button class="easier-btn" onclick={onhint}>Can't remember? Kanji hint</button></div>
+          {/if}
+          <div class="rev-btns">
+            {#each GRADES as [quality, label, cls], i}
+              <button class="rb {cls}" title="Shortcut: {i + 1}" onclick={() => onreview(quality)}>
+                <span>{label}</span><span class="ri">{practice ? 'practice' : intervalLabel(card, quality)}</span>
+              </button>
+            {/each}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.card-wrap { position:relative; cursor:grab; user-select:none; touch-action:pan-y; }
+.card-wrap:active { cursor:grabbing; }
+.swipe-ind { position:absolute; top:8px; z-index:20; pointer-events:none; padding:2px 9px; border-radius:20px; font-size:11px; font-weight:700; }
+.swipe-ind.r { right:8px; background:rgba(166,227,161,.2); color:var(--ctp-green); border:1px solid rgba(166,227,161,.4); }
+.swipe-ind.l { left:8px;  background:rgba(243,139,168,.2); color:var(--ctp-red);   border:1px solid rgba(243,139,168,.4); }
+.disc-badge { position:absolute; top:-6px; right:9px; z-index:10; padding:1px 7px; background:var(--ctp-lavender); border-radius:10px; font-size:9px; font-weight:800; color:var(--ctp-crust); letter-spacing:.07em; }
+.freq-stripe { position:absolute; bottom:0; left:12px; right:12px; height:3px; border-radius:2px; z-index:10; opacity:.6; }
+.card-scene { perspective:1100px; position:relative; }
+.card-3d { position:relative; width:100%; transition:transform .45s cubic-bezier(0.23,1,0.32,1); }
+.card-3d.flipped { transform:rotateY(180deg); }
+.card-face { position:absolute; inset:0; border-radius:12px; overflow:hidden; }
+.card-front { display:flex; flex-direction:column; padding:12px; background:var(--ctp-mantle); border:1px solid var(--ctp-surface1); cursor:pointer; }
+.cf-top { display:flex; align-items:center; gap:5px; }
+.lang-tag { font-size:9px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+.pos-tag  { font-size:9px; padding:1px 5px; background:var(--ctp-surface0); border-radius:4px; }
+.interval-tag { margin-left:auto; font-size:9px; color:var(--ctp-overlay0); }
+.cf-center { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; }
+.front-word { font-size:clamp(28px,4.5vw,52px); color:var(--ctp-text); line-height:1.1; text-align:center; }
+.front-reading { font-size:12px; color:var(--ctp-blue); letter-spacing:.02em; }
+.cf-bot { display:flex; justify-content:center; padding-top:4px; }
+.flip-cue { font-size:9px; color:var(--ctp-overlay0); letter-spacing:.06em; }
+.word-tok { position:relative; }
+.word-tok:hover .tok-circle,
+.tok-circle.active { display:block; }
+.card-back { background:var(--ctp-mantle); border:1px solid var(--ctp-surface1); }
+.cb-inner { display:flex; flex-direction:column; height:100%; }
+.cb-hdr { display:flex; justify-content:space-between; align-items:flex-start; padding:9px 11px 7px; border-bottom:1px solid var(--ctp-surface0); background:var(--ctp-mantle); flex-shrink:0; }
+.cb-word-wrap { display:flex; flex-direction:column; gap:1px; cursor:default; }
+.cb-word { font-size:22px; color:var(--ctp-text); line-height:1.2; display:inline-flex; align-items:center; gap:5px; }
+.cb-reading { font-size:11px; color:var(--ctp-blue); }
+.cb-body { flex:1; overflow-y:auto; padding:8px 10px; display:flex; flex-direction:column; gap:8px; min-height:0; }
+.sect-lbl { font-size:8px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; margin-bottom:2px; }
+.meaning-sect { display:flex; flex-direction:column; }
+.meaning-text { font-size:14px; color:var(--ctp-text); line-height:1.9; }
+.mnem-sect { display:flex; gap:6px; align-items:flex-start; padding:5px 8px; background:rgba(203,166,247,.07); border-left:3px solid var(--ctp-mauve); border-radius:0 5px 5px 0; }
+.mnem-ic { font-size:11px; flex-shrink:0; }
+.mnem-txt { font-size:12px; color:var(--ctp-subtext1); line-height:1.6; }
+.ex-sect { display:flex; flex-direction:column; gap:4px; }
+.ex-line { display:flex; gap:5px; align-items:flex-start; }
+.ex-dash { color:var(--ctp-overlay0); font-size:11px; flex-shrink:0; padding-top:3px; }
+.ex-text { font-size:13px; color:var(--ctp-subtext1); line-height:1.9; }
+.word-tok { cursor:pointer; border-bottom:1px dashed var(--ctp-overlay1); transition:color .12s,border-color .12s; display:inline-flex; align-items:center; gap:1px; vertical-align:baseline; }
+.word-tok:hover { color:var(--ctp-blue); border-bottom-color:var(--ctp-blue); }
+.easier-row { padding:0 10px 4px; flex-shrink:0; }
+.easier-btn { width:100%; padding:5px; background:none; border:1px dashed var(--ctp-surface2); border-radius:6px; font-size:10px; color:var(--ctp-overlay0); font-family:var(--font-ui); cursor:pointer; transition:color .15s,border-color .15s; }
+.easier-btn:hover { color:var(--ctp-mauve); border-color:var(--ctp-mauve); }
+.rev-btns { display:flex; gap:3px; padding:4px 7px 8px; flex-shrink:0; }
+.rb { flex:1; display:flex; flex-direction:column; align-items:center; gap:1px; padding:6px 1px; border:1px solid transparent; border-radius:8px; cursor:pointer; font-family:var(--font-ui); font-size:11px; font-weight:700; transition:opacity .15s,transform .1s; }
+.rb:active { transform:scale(.93); }
+.ri { font-size:8px; opacity:.6; font-weight:400; }
+.rb.again { background:rgba(243,139,168,.1); color:var(--ctp-red);     border-color:rgba(243,139,168,.2); }
+.rb.hard  { background:rgba(249,226,175,.1); color:var(--ctp-yellow);  border-color:rgba(249,226,175,.2); }
+.rb.good  { background:rgba(166,227,161,.1); color:var(--ctp-green);   border-color:rgba(166,227,161,.2); }
+.rb.easy  { background:rgba(180,190,254,.1); color:var(--ctp-lavender);border-color:rgba(180,190,254,.2); }
+.rb:hover { opacity:.75; }
+.preserve-3d { transform-style:preserve-3d; }
+.backface-hidden { backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+.rotate-y-180 { transform:rotateY(180deg); }
+.meaning-text, .mnem-txt, .wp-meaning { white-space:pre-line; }
+.ex-en { display:block; font-size:.85em; color:var(--ctp-overlay1); }
+.card-wrap.selected .card-face { border-color:var(--ctp-mauve); }
+.card-front:focus-visible { outline:2px solid var(--ctp-mauve); outline-offset:-3px; }
+button.word-tok { background:none; border:none; border-bottom:1px dashed var(--ctp-overlay1); padding:0; color:inherit; font:inherit; }
+.ex-text { min-width:0; }
+.cf-center { min-height:0; }
+@media (max-width: 768px) {
+  .front-word { font-size:clamp(40px, 14vw, 64px); }
+  .rb { font-size:14px; padding:12px 1px; }
+  .ri { font-size:11px; }
+  .meaning-text, .ex-text { font-size:16px; }
+  .easier-btn, .flip-cue, .pos-tag, .lang-tag { font-size:12px; }
+}
+</style>

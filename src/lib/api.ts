@@ -1,0 +1,11 @@
+// fetch + JSON, throwing the server's error message when a request fails
+export async function api<T = any>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const res = await fetch(path, {
+    method,
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }).catch(() => { throw new Error("Can't reach Kotoba. Is it still running?"); });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.error ?? data?.message ?? "Something went wrong");
+  return data;
+}

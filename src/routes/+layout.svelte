@@ -1,17 +1,27 @@
 <script lang="ts">
   import '../app.css';
   import { setContext } from 'svelte';
+  import { api } from '$lib/api';
+  import { formatDays } from '$lib/srs';
   let { children } = $props();
 
   let activeDeckId = $state('');
   let refreshToken = $state(0);
   let sidebarView: 'study' | 'dict' | 'manage' = $state('study');
 
+  let deletedCard = $state('');
+  let settings: any = $state({ new_per_day: 15, show_reading: false });
+
   setContext('app', {
     get deckId() { return activeDeckId; },
     get refresh() { return refreshToken; },
     setDeck(id: string) { activeDeckId = id; },
-    bump() { refreshToken++; }
+    bump() { refreshToken++; },
+    get stats() { return stats; },
+    loadStats,
+    get deletedCard() { return deletedCard; },
+    get settings() { return settings; },
+    async saveSettings(changes: object) { settings = await api('/api/settings', 'PATCH', changes); }
   });
 
   const LANGS = ['Japanese','Chinese','Korean','French','Spanish','Russian','English'];
@@ -27,7 +37,7 @@
   };
 
   let decks: any[] = $state([]);
-  let stats: any = $state({ total: 0, due: 0, learned: 0 });
+  let stats: any = $state({ total: 0, due: 0, learned: 0, reviewedToday: 0, newWaiting: 0, studied: 0 });
   let showImport = $state(false);
   let importText = $state('');
   let importProg: any = $state(null);
@@ -147,18 +157,21 @@
   }
 
   async function loadStats() {
-    if (!activeDeckId) return;
-    stats = await fetch(`/api/stats?deck_id=${activeDeckId}`).then(r => r.json());
+    const id = activeDeckId;
+    if (!id) return;
+    const fresh = await api(`/api/stats?deck_id=${id}`).catch(() => null);
+    if (fresh && id === activeDeckId) stats = fresh;
   }
   async function loadAllCards() {
     if (!activeDeckId) return;
     manageLoading = true;
-    allCards = await fetch(`/api/cards?deck_id=${activeDeckId}&limit=500`).then(r => r.json());
+    allCards = await fetch(`/api/cards?deck_id=${activeDeckId}`).then(r => r.json());
     manageLoading = false;
   }
   async function deleteCard(id: string) {
     await fetch(`/api/cards?id=${id}`, { method: 'DELETE' });
     allCards = allCards.filter(c => c.id !== id);
+    deletedCard = id;
     loadStats(); refreshToken++;
   }
   async function markForgotten(id: string) {
@@ -338,7 +351,7 @@
     } finally { addingWord = { ...addingWord, [word]: false }; }
   }
 
-  $effect(() => { loadDecks(); loadPacks(); });
+  $effect(() => { loadDecks(); loadPacks(); api('/api/settings').then(s => settings = s).catch(() => {}); });
   $effect(() => { const _ = activeDeckId; loadStats(); if (sidebarView === 'manage') loadAllCards(); });
   $effect(() => { if (sidebarView === 'manage') loadAllCards(); });
 
@@ -347,9 +360,9 @@
     : allCards);
 
   function intervalLabel(c: any) {
-    const d = Math.max(0, Math.round((c.due_date - Date.now()/1000) / 86400));
-    if (c.repetitions === 0) return 'new';
-    return d <= 0 ? 'due' : d < 7 ? `${d}d` : d < 30 ? `${Math.round(d/7)}w` : `${Math.round(d/30)}mo`;
+    if (c.last_quality < 0) return 'new';
+    const days = Math.ceil((c.due_date - Date.now() / 1000) / 86400);
+    return days <= 0 || c.learning ? 'due' : formatDays(days);
   }
   function freqColor(f: string) { return f==='common'?'var(--ctp-green)':f==='rare'?'var(--ctp-red)':'var(--ctp-yellow)'; }
   function diffColor(d: string) { return d==='beginner'?'var(--ctp-green)':d==='advanced'?'var(--ctp-red)':'var(--ctp-peach)'; }
