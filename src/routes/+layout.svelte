@@ -13,7 +13,7 @@
   let sidebarView: 'study' | 'dict' | 'manage' = $state('study');
 
   let deletedCard = $state('');
-  let settings: any = $state({ new_per_day: 15, show_reading: false });
+  let settings: any = $state({ new_per_day: 15, show_reading: false, mode: 'flip' });
 
   setContext('app', {
     get deckId() { return activeDeckId; },
@@ -31,7 +31,7 @@
     async saveSettings(changes: object) { settings = await api('/api/settings', 'PATCH', changes); }
   });
 
-  const LINKS = [['/', 'Cards'], ['/settings', 'Settings']];
+  const LINKS = [['/', 'Cards'], ['/kanji', 'Kanji'], ['/progress', 'Progress'], ['/settings', 'Settings']];
   const LANGS = ['Japanese','Chinese','Korean','French','Spanish','Russian','English'];
   const LANG_FLAGS: Record<string,string> = {
     Japanese:'JP', Chinese:'ZH', Korean:'KO', French:'FR',
@@ -156,6 +156,24 @@
     savingDeck = false; showDeckForm = false; editingDeck = null;
     newDeckName = ''; newDeckLang = 'Japanese';
     await loadDecks();
+  }
+  // Ready-made JLPT decks
+  let starters: { level: number; words: number }[] = $state([]);
+  let starterBusy = $state('');
+  let starterError = $state('');
+  $effect(() => { if (showDeckForm) api('/api/starter').then(s => starters = s).catch(() => {}); });
+  async function makeStarter(level: number) {
+    starterError = ''; starterBusy = `Making JLPT N${level}…`;
+    try {
+      const res = await fetch('/api/starter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level }) });
+      if (!res.ok) throw new Error((await res.json()).error);
+      for await (const d of sse(res)) {
+        if (d.status === 'progress') starterBusy = `Making JLPT N${level}: ${d.done} of ${d.total}`;
+        else if (d.status === 'error') throw new Error(d.error);
+        else { await loadDecks(); activeDeckId = d.id; cancelDeckForm(); }
+      }
+    } catch (e: any) { starterError = e.message; }
+    starterBusy = '';
   }
   async function deleteDeck(id: string) {
     if (!confirm('Move this deck to the trash? You can restore it in Settings.')) return;
@@ -413,6 +431,17 @@
             </button>
             <button class="btn-ghost" onclick={cancelDeckForm}>Cancel</button>
           </div>
+          {#if !editingDeck && newDeckLang === 'Japanese'}
+            <div class="deck-form-note">
+              {#if starterBusy}{starterBusy}
+              {:else if starters.length}Or start with a ready-made JLPT deck (easiest first):
+              {:else if hasPack('Japanese')}<button class="spell-chip" onclick={openPacks}>Update the Japanese dictionary to get ready-made JLPT decks →</button>{/if}
+            </div>
+            {#if !starterBusy && starters.length}
+              <div class="spell-chips">{#each starters as s}<button class="spell-chip" title="{s.words} words" onclick={() => makeStarter(s.level)}>N{s.level} · {s.words}</button>{/each}</div>
+            {/if}
+            {#if starterError}<div class="card-err">{starterError}</div>{/if}
+          {/if}
         </div>
       {/if}
 
@@ -728,7 +757,7 @@
       <ManagePanel />
     {/if}
     <div class="side-links">
-      {#each LINKS as [href, label]}<a {href} class:active={page.url.pathname === href}>{label}</a>{/each}
+      {#each LINKS as [href, label]}<a {href} class:active={href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href)}>{label}</a>{/each}
     </div>
   </aside>
 

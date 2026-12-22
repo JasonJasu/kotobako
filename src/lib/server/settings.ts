@@ -3,12 +3,14 @@ import { getDB } from "./db";
 export const DEFAULT_SETTINGS = {
   new_per_day: 15, // per deck
   show_reading: false, // on the front of the card
+  mode: "flip", // how cards are asked: flip, reverse, cloze, type or listen
 };
 export type Settings = typeof DEFAULT_SETTINGS;
 
 const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   new_per_day: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 1000,
   show_reading: (v) => typeof v === "boolean",
+  mode: (v) => ["flip", "reverse", "cloze", "type", "listen"].includes(v as string),
 };
 
 export async function readValue(key: string): Promise<any> {

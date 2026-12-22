@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { tick } from 'svelte';
   import HoverAudio from './HoverAudio.svelte';
+  import { isCorrect } from '$lib/answer';
   import { tokenize } from '$lib/tokenize';
   import { AGAIN, HARD, GOOD, EASY, intervalLabel, type Quality } from '$lib/srs';
 
-  let { card, height, mode, flipped = $bindable(false), selected, showReading, practice, hint, onreview, onhint, onlookup }: {
-    card: any; height: number; mode: string; flipped?: boolean; selected: boolean; showReading: boolean; practice: boolean;
+  let { card, height, mode, flipped = $bindable(false), active, marked, showReading, practice, hint, onreview, onhint, onlookup }: {
+    card: any; height: number; mode: string; flipped?: boolean; active: boolean; marked: boolean; showReading: boolean; practice: boolean;
     hint?: string; onreview: (q: Quality) => void; onhint: () => void; onlookup: (e: MouseEvent, word: string) => void;
   } = $props();
 
@@ -19,6 +19,26 @@
   // Definitions are in English, so only text in the card's own script can be looked up
   const meaning = $derived(['French', 'Spanish', 'Russian'].includes(card.language)
     ? [{ t: card.meaning ?? '', click: false }] : tokenize(card.meaning ?? '', card.language, card.word, card.words));
+
+  // How this card is asked. Cards without a usable sentence or meaning fall back to a simpler question.
+  const HAN = /\p{Script=Han}/u;
+  const gloss = $derived(card.translation || card.meaning);
+  const ask = $derived(mode === 'cloze' && card.cloze ? 'cloze' : ['reverse', 'cloze', 'type'].includes(mode) && !gloss ? 'flip' : mode === 'cloze' ? 'reverse' : mode);
+  const wantsReading = $derived(ask === 'type' && card.language === 'Japanese' && HAN.test(card.word) && !!card.reading);
+  const typed = $derived(ask === 'cloze' || ask === 'type');
+  const accepted: string[] = $derived(ask === 'cloze' ? card.cloze.answers : wantsReading ? [card.reading] : [card.word, card.reading ?? '']);
+  let answer = $state('');
+  let verdict: boolean | null = $state(null);
+  let input: HTMLInputElement | undefined = $state();
+  function check(e: SubmitEvent) {
+    e.preventDefault();
+    if (answer.trim()) verdict = isCorrect(answer, accepted, card.language);
+    flipped = true;
+  }
+  $effect(() => {
+    // Ready to type straight away, without popping up a phone's keyboard
+    if (active && typed && !flipped && input && document.activeElement === document.body && matchMedia('(hover: hover)').matches) input.focus();
+  });
 
   let audio: HoverAudio | undefined = $state();
   export function play() { audio?.play(); }
@@ -45,7 +65,7 @@
     if (Math.abs(dx) > 80) onreview(dx > 0 ? GOOD : AGAIN);
     dx = 0;
   }
-  function flip() { if (!moved) flipped = true; }
+  function flip() { if (!moved && !typed) flipped = true; }
 
   const swipeStyle = $derived(Math.abs(dx) < 4 ? '' :
     `transform:translateX(${dx}px) rotate(${dx * 0.04}deg);opacity:${Math.max(0.2, 1 - Math.abs(dx) / 300)};transition:none`);
@@ -55,7 +75,7 @@
   {#each tokens as tok}{#if tok.click}<HoverAudio word={tok.t} lang={card.language}><button type="button" class="word-tok" onclick={(e) => onlookup(e, tok.t)}>{tok.t}</button></HoverAudio>{:else}{tok.t}{/if}{/each}
 {/snippet}
 
-<div class="card-wrap" class:selected style="{swipeStyle};height:{height}px" role="group" aria-label="Flashcard {flipped ? card.word : ''}"
+<div class="card-wrap" class:selected={marked} style="{swipeStyle};height:{height}px" role="group" aria-label="Flashcard {flipped ? card.word : ''}"
   onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={() => { startX = null; dx = 0; }}>
   {#if dx > 30}<div class="swipe-ind r">✓ Good</div>{/if}
   {#if dx < -30}<div class="swipe-ind l">✗ Again</div>{/if}
@@ -64,7 +84,8 @@
 
   <div class="card-scene" style="height:{height}px">
     <div class="card-3d preserve-3d" class:flipped style="height:{height}px">
-      <div class="card-face card-front backface-hidden" inert={flipped} role="button" tabindex="0" aria-label="Show answer"
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex (only focusable when it is a button) -->
+      <div class="card-face card-front backface-hidden" inert={flipped} role={typed ? 'group' : 'button'} tabindex={typed ? -1 : 0} aria-label={typed ? 'Question' : 'Show answer'}
         onclick={flip} onkeydown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); flipped = true; } }}>
         <div class="cf-top">
           <span class="lang-tag" style="color:{color(card.difficulty_hint)}">{card.language}</span>
@@ -72,12 +93,30 @@
           {#if card.learning}<span class="pos-tag">again</span>{:else if card.last_quality < 0}<span class="pos-tag">new</span>{/if}
         </div>
         <div class="cf-center">
-          <HoverAudio bind:this={audio} word={card.word} lang={card.language} reading={card.reading ?? ''} button>
+          {#if ask === 'flip'}
+            <HoverAudio bind:this={audio} word={card.word} lang={card.language} reading={card.reading ?? ''} button>
+              <div class="front-word jp">{card.word}</div>
+            </HoverAudio>
+            {#if showReading && card.reading}<div class="front-reading jp">{card.reading}</div>{/if}
+          {:else if ask === 'listen'}
+            <HoverAudio bind:this={audio} word={card.word} lang={card.language} reading={card.reading ?? ''} button><span class="ask">Listen, then recall the word</span></HoverAudio>
+          {:else if ask === 'cloze'}
+            <div class="front-sentence jp">{card.cloze.before}<span class="blank"></span>{card.cloze.after}</div>
+            <div class="ask">{card.cloze.en || gloss}</div>
+          {:else if wantsReading}
             <div class="front-word jp">{card.word}</div>
-          </HoverAudio>
-          {#if showReading && card.reading}<div class="front-reading jp">{card.reading}</div>{/if}
+            <div class="ask">How is it read?</div>
+          {:else}
+            <div class="front-gloss">{gloss}</div>
+          {/if}
+          {#if typed}
+            <form class="answer" onsubmit={check}>
+              <input bind:this={input} bind:value={answer} class="jp" aria-label="Your answer" placeholder={card.language === 'Japanese' ? 'kana or romaji' : 'your answer'} autocomplete="off" autocapitalize="off" spellcheck="false" />
+              <button aria-label="Check">↵</button>
+            </form>
+          {/if}
         </div>
-        <div class="cf-bot"><span class="flip-cue">tap to reveal</span></div>
+        <div class="cf-bot">{#if typed}<button class="flip-cue show" onclick={() => flipped = true}>show answer</button>{:else}<span class="flip-cue">tap to reveal</span>{/if}</div>
       </div>
 
       <div class="card-face card-back backface-hidden rotate-y-180" inert={!flipped}>
@@ -88,7 +127,11 @@
                 <HoverAudio word={card.word} lang={card.language} reading={card.reading ?? ''} button>{card.word}</HoverAudio>
               </div>
               {#if card.reading}<div class="cb-reading jp">{card.reading}</div>{/if}
+              {#if verdict !== null}<div class="verdict" class:ok={verdict} role="status">{verdict ? '✓ Correct' : '✗ You typed'}{#if !verdict}{' '}<span class="jp">{answer}</span>{#if ask === 'cloze'}, the sentence has <span class="jp">{card.cloze.answers[0]}</span>{/if}{/if}</div>{/if}
             </div>
+            {#if card.language === 'Japanese' && HAN.test(card.word)}
+              <div class="kanji-links jp">{#each new Set<string>(card.word.match(/\p{Script=Han}/gu)) as k}<a href="/kanji/{k}" title="About {k}">{k}</a>{/each}</div>
+            {/if}
           </div>
           <div class="cb-body">
             <div class="meaning-sect">
@@ -187,12 +230,29 @@
 .card-front:focus-visible { outline:2px solid var(--ctp-mauve); outline-offset:-3px; }
 button.word-tok { background:none; border:none; border-bottom:1px dashed var(--ctp-overlay1); padding:0; color:inherit; font:inherit; }
 .ex-text { min-width:0; }
-.cf-center { min-height:0; }
+.front-sentence { font-size:clamp(17px, 2vw, 22px); line-height:1.7; color:var(--ctp-text); text-align:center; }
+.blank { display:inline-block; width:2.4em; height:1em; margin:0 2px; border-bottom:2px solid var(--ctp-mauve); }
+.front-gloss { font-size:clamp(16px, 2vw, 22px); line-height:1.5; color:var(--ctp-text); text-align:center; white-space:pre-line; }
+.ask { font-size:12px; color:var(--ctp-subtext0); text-align:center; line-height:1.5; }
+.answer { display:flex; gap:4px; width:100%; max-width:260px; margin-top:6px; }
+.answer input { flex:1; min-width:0; padding:8px 10px; font-size:16px; text-align:center; background:var(--ctp-base); border:1px solid var(--ctp-surface2); border-radius:8px; color:var(--ctp-text); }
+.answer button { padding:0 12px; background:var(--ctp-surface0); border:1px solid var(--ctp-surface2); border-radius:8px; color:var(--ctp-text); cursor:pointer; }
+.show { background:none; border:none; cursor:pointer; padding:4px 10px; font-family:var(--font-ui); color:var(--ctp-subtext0); text-decoration:underline; }
+.verdict { font-size:12px; color:var(--ctp-red); }
+.verdict.ok { color:var(--ctp-green); }
+.kanji-links { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; }
+.kanji-links a { padding:2px 7px; font-size:15px; background:var(--ctp-surface0); border-radius:6px; color:var(--ctp-lavender); text-decoration:none; }
+.kanji-links a:hover { color:var(--ctp-blue); }
+.cf-center { min-height:0; overflow-y:auto; }
 @media (max-width: 768px) {
   .front-word { font-size:clamp(40px, 14vw, 64px); }
   .rb { font-size:14px; padding:12px 1px; }
   .ri { font-size:11px; }
   .meaning-text, .ex-text { font-size:16px; }
+  .kanji-links a { padding:8px 13px; font-size:18px; }
+  .front-sentence, .front-gloss { font-size:22px; }
+  .ask, .verdict { font-size:14px; }
+  .answer input { padding:12px; }
   .easier-btn, .flip-cue, .pos-tag, .lang-tag { font-size:12px; }
 }
 </style>

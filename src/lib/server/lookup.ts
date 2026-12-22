@@ -245,20 +245,21 @@ export async function keyWords(texts: string[], word: string, lang: string): Pro
   return [...found];
 }
 
-async function kanjiInfo(word: string) {
+export async function kanjiInfo(word: string) {
   const chars = [...new Set(word.match(KANJI) ?? [])];
   if (!chars.length) return [];
-  const rows = (await (await getDictDB()).execute({
-    sql: `SELECT * FROM kanji WHERE literal IN (${chars.map(() => "?").join(",")})`,
-    args: chars,
-  })).rows as any[];
-  return chars.map((c) => rows.find((r) => r.literal === c)).filter(Boolean);
+  const { rows } = await (await getDictDB()).execute({
+    sql: "SELECT * FROM kanji WHERE literal IN (SELECT value FROM json_each(?))",
+    args: [JSON.stringify(chars)],
+  });
+  const found = new Map(rows.map((r): [string, any] => [String(r.literal), { ...r }]));
+  return chars.map((c) => found.get(c)).filter(Boolean);
 }
 
 // Memory aid: what each kanji in the word means
 export async function kanjiHint(word: string): Promise<string | null> {
   const info = await kanjiInfo(word);
-  return info.length ? info.map((k) => `${k.literal} = ${k.meanings}`).join("\n") : null;
+  return info.length ? info.map((k) => `${k.literal} = ${k.meanings.split(", ").slice(0, 3).join(", ")}`).join("\n") : null;
 }
 
 // Closest spellings for a word that isn't in the dictionary
@@ -316,15 +317,19 @@ function shuffle<T>(a: T[]): T[] {
   return a;
 }
 
-export async function saveCard(deckId: string, d: Omit<WordData, "others">, isDiscovery = false): Promise<string> {
-  const id = randomUUID();
-  await getDB().execute({
+export function cardInsert(deckId: string, d: Omit<WordData, "others">, isDiscovery = false, id: string = randomUUID()) {
+  return {
     sql: `INSERT INTO cards (id,deck_id,word,language,meaning,reading,examples,words,translation,difficulty_hint,
             frequency_hint,word_class,ease_factor,is_discovery)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     args: [id, deckId, d.word, d.language, d.meaning, d.reading, JSON.stringify(d.examples), JSON.stringify(d.words),
       d.translation, d.difficulty_hint, d.frequency_hint, d.word_class, startingEase(d.difficulty_hint),
       isDiscovery ? 1 : 0],
-  });
+  };
+}
+
+export async function saveCard(deckId: string, d: Omit<WordData, "others">, isDiscovery = false): Promise<string> {
+  const id = randomUUID();
+  await getDB().execute(cardInsert(deckId, d, isDiscovery, id));
   return id;
 }

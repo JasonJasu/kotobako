@@ -98,8 +98,11 @@ async function openDB() {
     `CREATE TABLE IF NOT EXISTS kanji (literal TEXT PRIMARY KEY, grade INTEGER,
       meanings TEXT, readings TEXT, pack TEXT)`,
   ], "write");
-  const columns = (await db.execute("PRAGMA table_info(entries)")).rows;
-  if (!columns.some((c) => c.name === "jlpt")) await db.execute("ALTER TABLE entries ADD COLUMN jlpt INTEGER");
+  // Columns added later; empty until the dictionary is updated
+  for (const [table, column] of [["entries", "jlpt"], ["kanji", "strokes"]]) {
+    const columns = (await db.execute(`PRAGMA table_info(${table})`)).rows;
+    if (!columns.some((c) => c.name === column)) await db.execute(`ALTER TABLE ${table} ADD COLUMN ${column} INTEGER`);
+  }
   await db.execute("CREATE INDEX IF NOT EXISTS entries_jlpt ON entries(jlpt) WHERE jlpt IS NOT NULL");
   // Search index over the English meanings; filled here for dictionaries installed before it existed
   const indexed = await db.execute("SELECT 1 FROM sqlite_master WHERE name='glosses'");
@@ -294,8 +297,8 @@ class Writer {
   inflection(form: string, lemma: string) {
     if (form !== lemma) this.push("inflections", [this.pack.language, form, lemma, this.pack.id]);
   }
-  kanji(literal: string, grade: number | null, meanings: string[], readings: string[]) {
-    this.push("kanji", [literal, grade, meanings.join(", "), readings.join("、"), this.pack.id]);
+  kanji(literal: string, grade: number | null, meanings: string[], readings: string[], strokes: number | null) {
+    this.push("kanji", [literal, grade, meanings.join(", "), readings.join("、"), this.pack.id, strokes]);
   }
   async flush() {
     for (const [table, rows] of Object.entries(this.rows)) {
@@ -357,7 +360,7 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
     const groups = k.readingMeaning?.groups ?? [];
     const meanings = groups.flatMap((g: any) => g.meanings).filter((m: any) => m.lang === "en").map((m: any) => m.value);
     const readings = groups.flatMap((g: any) => g.readings).filter((r: any) => r.type.startsWith("ja_")).map((r: any) => r.value);
-    if (meanings.length) w.kanji(k.literal, k.misc.grade ?? null, meanings.slice(0, 3), readings.slice(0, 6));
+    if (meanings.length) w.kanji(k.literal, k.misc.grade ?? null, meanings.slice(0, 8), [...new Set<string>(readings)].slice(0, 12), k.misc.strokeCounts?.[0] ?? null);
   },
 
   cedict(line, w) {

@@ -24,7 +24,11 @@
   let message = $state('');
   let discovering = $state(false);
   let popup: { word: string; lang: string; x: number; y: number } | null = $state(null);
-  const mode = 'flip';
+  const mode = $derived(app.settings.mode);
+  const MODES = [['flip', 'Word → meaning'], ['reverse', 'Meaning → word'], ['cloze', 'Fill in the blank'], ['type', 'Type the answer'], ['listen', 'Listening']];
+  async function setMode(value: string) {
+    try { await app.saveSettings({ mode: value }); await restart(); } catch (e: any) { message = e.message; }
+  }
 
   const stats = $derived(app.stats);
   const empty = $derived(!loading && slots.every((s) => s === null));
@@ -58,7 +62,7 @@
     refilling = refilling.then(async () => {
       const deckId = app.deckId;
       if (!deckId || !slots.includes(null)) return;
-      const cards = await api<any[]>(`/api/cards?deck_id=${deckId}&queue=${practice ? 'practice' : 'due'}&limit=${practice ? 200 : 60}`);
+      const cards = await api<any[]>(`/api/cards?deck_id=${deckId}&queue=${practice ? 'practice' : 'due'}&limit=${practice ? 200 : 60}&mode=${mode}`);
       if (deckId !== app.deckId) return;
       const shown = new Set(slots.map((s) => s?.card.id));
       const next = cards.filter((c) => !shown.has(c.id) && !(practice && practiced.has(c.id)));
@@ -194,6 +198,9 @@
       {#if stats.reviewedToday > 0}<span class="stat-pill ok">✓ {stats.reviewedToday} today</span>{/if}
     </div>
     <div class="tl">
+      <select class="disc-btn" aria-label="How to study" value={mode} onchange={(e) => { const v = e.currentTarget.value; e.currentTarget.blur(); setMode(v); }}>
+        {#each MODES as [value, label]}<option {value}>{label}</option>{/each}
+      </select>
       {#if message}<button class="disc-err" onclick={() => message = ''}>{message} ✕</button>{/if}
       <button class="disc-btn" onclick={undo} disabled={!canUndo} title="Take back the last answer (U)">↶ Undo</button>
       {#if practice}<button class="disc-btn" onclick={() => setPractice(false)}>Stop practice</button>
@@ -210,7 +217,7 @@
       <div class="done">
         <div class="done-mark jp">{stats.total ? '完' : '始'}</div>
         {#if !stats.total}
-          <p>This deck is empty. Add words with <strong>Import words</strong>, or look one up in the 辞書 tab.</p>
+          <p>This deck is empty. Add words with <strong>Import words</strong>, look one up in the 辞書 tab, or make a JLPT starter deck with the <strong>+</strong> next to Decks.</p>
         {:else}
           <p>{practice ? 'You practised every card.' : 'All done for now.'}{#if stats.reviewedToday}{' '}You reviewed {stats.reviewedToday} card{stats.reviewedToday === 1 ? '' : 's'} today.{/if}</p>
           <div class="done-btns">
@@ -222,10 +229,10 @@
       </div>
     {:else}
       {#each slots as slot, i (i)}
-        <div class="cell" style={position(i)} class:cell-out={slot?.leaving} class:cell-in={slot?.entering} role="presentation" onpointerdown={() => selected = i}>
+        <div class="cell" style={position(i)} class:cell-out={slot?.leaving} class:cell-in={slot?.entering} role="presentation" onpointerdown={() => selected = i} onfocusin={() => selected = i}>
           {#if slot}
             {#key slot.card.id}
-              <Card bind:this={cardRefs[i]} card={slot.card} height={grid.h} {mode} bind:flipped={slot.flipped} selected={selected === i && slots.length > 1}
+              <Card bind:this={cardRefs[i]} card={slot.card} height={grid.h} {mode} bind:flipped={slot.flipped} active={selected === i} marked={selected === i && slots.length > 1}
                 showReading={app.settings.show_reading} {practice} hint={hints[slot.card.id]}
                 onreview={(q) => review(i, q)} onhint={() => showHint(slot.card.id)} onlookup={(e, w) => lookUp(e, w, slot.card.language)} />
             {/key}
