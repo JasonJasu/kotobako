@@ -1,6 +1,8 @@
 <script lang="ts">
   import '../app.css';
   import { setContext } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import { api } from '$lib/api';
   import { formatDays } from '$lib/srs';
   let { children } = $props();
@@ -18,12 +20,16 @@
     setDeck(id: string) { activeDeckId = id; },
     bump() { refreshToken++; },
     get stats() { return stats; },
+    get decks() { return decks; },
+    get deck() { return activeDeck(); },
+    loadDecks,
     loadStats,
     get deletedCard() { return deletedCard; },
     get settings() { return settings; },
     async saveSettings(changes: object) { settings = await api('/api/settings', 'PATCH', changes); }
   });
 
+  const LINKS = [['/', 'Cards'], ['/settings', 'Settings']];
   const LANGS = ['Japanese','Chinese','Korean','French','Spanish','Russian','English'];
   const LANG_FLAGS: Record<string,string> = {
     Japanese:'JP', Chinese:'ZH', Korean:'KO', French:'FR',
@@ -133,7 +139,7 @@
   async function loadDecks() {
     const r = await fetch('/api/decks');
     decks = await r.json();
-    if (decks.length && !activeDeckId) activeDeckId = decks[0].id;
+    if (!decks.some(d => d.id === activeDeckId)) activeDeckId = decks[0]?.id ?? '';
     await loadStats();
   }
   async function saveCardEdit(id: string) {
@@ -195,11 +201,10 @@
     await loadDecks();
   }
   async function deleteDeck(id: string) {
-    if (!confirm('Delete this deck and ALL its cards?')) return;
+    if (!confirm('Move this deck to the trash? You can restore it in Settings.')) return;
     await fetch(`/api/decks?id=${id}`, { method: 'DELETE' });
     if (activeDeckId === id) activeDeckId = '';
     await loadDecks();
-    if (!activeDeckId && decks.length) { activeDeckId = decks[0].id; loadStats(); }
     refreshToken++;
   }
   function startEdit(deck: any) {
@@ -380,7 +385,7 @@
     </div>
 
     <nav class="nav-tabs">
-      <button class:active={sidebarView==='study'} onclick={() => sidebarView='study'}>
+      <button class:active={sidebarView==='study'} onclick={() => { sidebarView='study'; if (page.url.pathname !== '/') goto('/'); }}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
         Study
       </button>
@@ -412,7 +417,7 @@
       <div class="deck-list">
         {#each decks as d}
           <div class="deck-row" class:active={activeDeckId===d.id}>
-            <button class="deck-item-btn" onclick={() => { activeDeckId=d.id; refreshToken++; }}>
+            <button class="deck-item-btn" onclick={() => { activeDeckId=d.id; refreshToken++; if (page.url.pathname !== '/') goto('/'); }}>
               <span class="deck-dot"></span>
               <span class="deck-name">{d.name}</span>
               <span class="deck-lang-badge" style="background:{LANG_COLORS[d.language]??'rgba(255,255,255,.08)'}">
@@ -855,6 +860,9 @@
         {/if}
       </div>
     {/if}
+    <div class="side-links">
+      {#each LINKS as [href, label]}<a {href} class:active={page.url.pathname === href}>{label}</a>{/each}
+    </div>
   </aside>
 
 
@@ -1122,5 +1130,9 @@
 .article-row label { flex:1; min-width:0; cursor:pointer; }
 .known-btn { flex-shrink:0; background:none; border:none; padding:3px 0; font-size:10px; font-family:var(--font-ui); color:var(--ctp-overlay1); cursor:pointer; }
 .known-btn:hover { color:var(--ctp-green); }
+.side-links { margin-top:auto; display:flex; flex-wrap:wrap; gap:4px; padding:10px; border-top:1px solid var(--ctp-surface0); flex-shrink:0; }
+.side-links a { flex:1; text-align:center; padding:7px 8px; border-radius:7px; font-size:11px; color:var(--ctp-subtext0); text-decoration:none; white-space:nowrap; }
+.side-links a:hover { background:var(--ctp-surface0); }
+.side-links a.active { background:var(--ctp-surface0); color:var(--ctp-mauve); }
 .article-opt { font-size:11px; color:var(--ctp-subtext0); }
 </style>

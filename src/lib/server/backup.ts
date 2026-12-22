@@ -1,0 +1,42 @@
+// Full export and restore as one JSON file.
+import { backupDatabase, getDB } from "./db";
+
+const FORMAT = 1;
+const TABLES = ["decks", "cards", "known_words", "reviews", "settings"];
+const PRIVATE_SETTINGS = ["password", "sessions"]; // never leave this computer
+
+export async function exportAll() {
+  const db = getDB();
+  const tables: Record<string, unknown[]> = {};
+  for (const table of TABLES) tables[table] = (await db.execute(`SELECT * FROM ${table}`)).rows.map((r) => ({ ...r }));
+  tables.settings = tables.settings.filter((s: any) => !PRIVATE_SETTINGS.includes(s.key));
+  return { app: "kotoba", format: FORMAT, created: new Date().toISOString(), tables };
+}
+
+// Replaces everything. A copy of the current database is saved first, and a bad file changes nothing.
+export async function restoreAll(data: any) {
+  if (data?.app !== "kotoba" || typeof data.tables !== "object" || !Array.isArray(data.tables?.decks) || !Array.isArray(data.tables?.cards)) {
+    throw new Error("This isn't a Kotoba backup file");
+  }
+  if (data.format > FORMAT) throw new Error("This backup was made by a newer version of Kotoba");
+
+  const db = getDB();
+  const statements: { sql: string; args: any[] }[] = [];
+  for (const table of TABLES) {
+    const columns = (await db.execute(`PRAGMA table_info(${table})`)).rows.map((r) => String(r.name));
+    const keep = table === "settings" ? ` WHERE key NOT IN (${PRIVATE_SETTINGS.map((k) => `'${k}'`).join(",")})` : "";
+    // Children first, because cards refer to decks
+    statements.unshift({ sql: `DELETE FROM ${table}${keep}`, args: [] });
+    for (const row of data.tables[table] ?? []) {
+      if (table === "settings" && PRIVATE_SETTINGS.includes(row.key)) continue;
+      const used = columns.filter((c) => row[c] !== undefined);
+      if (!used.length || used.some((c) => row[c] !== null && !["string", "number"].includes(typeof row[c]))) {
+        throw new Error(`The backup has an invalid row in ${table}`);
+      }
+      statements.push({ sql: `INSERT INTO ${table} (${used.join(",")}) VALUES (${used.map(() => "?").join(",")})`, args: used.map((c) => row[c]) });
+    }
+  }
+  await backupDatabase("before-restore");
+  await db.batch(statements, "write");
+  return { decks: data.tables.decks.length, cards: data.tables.cards.length };
+}

@@ -1,0 +1,144 @@
+<script lang="ts">
+  import { getContext, onMount } from 'svelte';
+  import { api } from '$lib/api';
+  import { FIELDS, parseAnki, toCards, type Field, type ParsedAnki } from '$lib/anki';
+
+  const app: any = getContext('app');
+  let notice: { where: string; text: string; bad?: boolean } | null = $state(null);
+  let busy = $state(false);
+
+  // Runs an action and shows its result (or error) next to the button
+  async function run(where: string, action: () => Promise<string>) {
+    busy = true; notice = null;
+    try { notice = { where, text: await action() }; }
+    catch (e: any) { notice = { where, text: e.message, bad: true }; }
+    busy = false;
+  }
+
+  const save = (changes: object) => run('study', async () => { await app.saveSettings(changes); app.loadStats(); return 'Saved'; });
+
+  // Backup
+  function restore(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    run('backup', async () => {
+      let data;
+      try { data = JSON.parse(await file.text()); } catch { throw new Error("This isn't a Kotoba backup file"); }
+      const when = data.created ? new Date(data.created).toLocaleString() : 'an unknown date';
+      if (!confirm(`Replace everything in Kotoba with the backup from ${when}? A copy of your current data is saved first.`)) return 'Nothing changed';
+      const r = await api('/api/backup', 'POST', data);
+      setTimeout(() => location.reload(), 1500);
+      return `Restored ${r.decks} decks and ${r.cards} cards. Reloading…`;
+    });
+  }
+
+  // Anki
+  const LABELS: Record<string, string> = { word: 'Word', reading: 'Reading', meaning: 'Meaning', translation: 'Translation', example: 'Example' };
+  let anki: ParsedAnki | null = $state(null);
+  let fields: (Field | '')[] = $state([]);
+  async function openAnki(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; anki = null; notice = null;
+    if (!file) return;
+    if (/\.(apkg|colpkg)$/i.test(file.name)) {
+      notice = { where: 'anki', bad: true, text: 'In Anki, choose File → Export → "Notes in Plain Text (.txt)" and open that file instead.' };
+      return;
+    }
+    const parsed = parseAnki(await file.text());
+    if (!parsed.rows.length) { notice = { where: 'anki', bad: true, text: 'No cards found in this file' }; return; }
+    fields = parsed.guess; anki = parsed;
+  }
+  const importAnki = () => run('anki', async () => {
+    const r = await api('/api/anki', 'POST', { deck_id: app.deckId, cards: toCards(anki!, fields) });
+    anki = null;
+    app.bump(); app.loadStats();
+    return `Added ${r.added} card${r.added === 1 ? "" : "s"}${r.skipped ? `, skipped ${r.skipped} already in the deck` : ''}`;
+  });
+
+  // Trash
+  let trash: any[] = $state([]);
+  const loadTrash = async () => { trash = await api('/api/decks/trash').catch(() => []); };
+  onMount(loadTrash);
+  $effect(() => { app.decks; loadTrash(); });
+  const restoreDeck = (d: any) => run('trash', async () => {
+    await api('/api/decks/trash', 'POST', { id: d.id });
+    await app.loadDecks();
+    return `Restored ${d.name}`;
+  });
+  function purge(d: any) {
+    if (!confirm(`Permanently delete "${d.name}" and its ${d.cards} cards? This can't be undone.`)) return;
+    run('trash', async () => { await api(`/api/decks/trash?id=${d.id}`, 'DELETE'); await loadTrash(); return `Deleted ${d.name}`; });
+  }
+</script>
+
+{#snippet result(where: string)}
+  {#if notice?.where === where}<p class="notice" class:bad={notice.bad} role="status">{notice.text}</p>{/if}
+{/snippet}
+
+<div class="panel-page">
+  <h1>Settings</h1>
+
+  <section>
+    <h2>Studying</h2>
+    <label class="row"><span>New cards per day <small>for each deck</small></span>
+      <input type="number" min="0" max="1000" value={app.settings.new_per_day}
+        onchange={(e) => { const n = e.currentTarget.valueAsNumber; if (Number.isInteger(n)) save({ new_per_day: n }); }} /></label>
+    <label class="row"><span>Show the reading before flipping <small>makes cards easier</small></span>
+      <input type="checkbox" checked={app.settings.show_reading} onchange={(e) => save({ show_reading: e.currentTarget.checked })} /></label>
+    {@render result('study')}
+  </section>
+
+  <section>
+    <h2>Backup</h2>
+    <p>Saves your decks, cards, review history, known words and settings in one file. Dictionaries aren't included, because you can download them again.</p>
+    <div class="actions">
+      <a class="btn" href="/api/backup" download>Download backup</a>
+      <label class="btn">Restore a backup<input type="file" accept=".json,application/json" onchange={restore} disabled={busy} /></label>
+    </div>
+    {@render result('backup')}
+  </section>
+
+  <section>
+    <h2>Anki</h2>
+    <p>Uses the current deck: <strong>{app.deck?.name ?? '…'}</strong>. Words, readings, meanings and examples are carried over; review progress isn't.</p>
+    <div class="actions">
+      <a class="btn" href="/api/anki?deck_id={app.deckId}" download>Export for Anki</a>
+      <label class="btn">Import a text file<input type="file" accept=".txt,.csv,.tsv,.apkg" onchange={openAnki} /></label>
+    </div>
+    {#if anki}
+      <div class="table"><table>
+        <thead><tr>{#each anki.columns as name, i}<th>{name}
+          <select bind:value={fields[i]} aria-label="Use {name} as"><option value="">Skip</option>{#each FIELDS as f}<option value={f}>{LABELS[f]}</option>{/each}</select></th>{/each}</tr></thead>
+        <tbody>{#each anki.rows.slice(0, 4) as row}<tr>{#each row as cell}<td class="jp">{cell.slice(0, 60)}</td>{/each}</tr>{/each}</tbody>
+      </table></div>
+      <div class="actions">
+        <button class="btn primary" onclick={importAnki} disabled={busy || !fields.includes('word')}>{busy ? 'Adding…' : `Add ${anki.rows.length} cards`}</button>
+        <button class="btn" onclick={() => anki = null}>Cancel</button>
+      </div>
+    {/if}
+    {@render result('anki')}
+  </section>
+
+  <section>
+    <h2>Deleted decks</h2>
+    {#each trash as d (d.id)}
+      <div class="row"><span>{d.name} <small>{d.cards} cards</small></span>
+        <div class="actions"><button class="btn" onclick={() => restoreDeck(d)} disabled={busy}>Restore</button>
+          <button class="btn danger" onclick={() => purge(d)} disabled={busy}>Delete forever</button></div></div>
+    {:else}<p>Nothing here.</p>{/each}
+    {@render result('trash')}
+  </section>
+</div>
+
+<style>
+  label.btn input { position:absolute; opacity:0; width:1px; height:1px; }
+  label.btn:focus-within { outline:2px solid var(--ctp-mauve); }
+  input[type=number] { width:80px; }
+  .table { overflow-x:auto; margin-top:10px; }
+  table { border-collapse:collapse; font-size:13px; }
+  th, td { border:1px solid var(--ctp-surface1); padding:5px 8px; text-align:left; vertical-align:top; }
+  th select { display:block; margin-top:4px; }
+</style>

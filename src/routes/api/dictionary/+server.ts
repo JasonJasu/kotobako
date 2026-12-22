@@ -7,7 +7,7 @@ async function lookupWord(word: string, lang: string | null, entry?: number) {
   const data = await lookup(word, language, entry);
   if (data) {
     const inDeck = await getDB().execute({
-      sql: "SELECT 1 FROM cards WHERE word=? AND language=? AND deck_id IS NOT NULL LIMIT 1",
+      sql: "SELECT 1 FROM cards c JOIN decks d ON d.id=c.deck_id WHERE c.word=? AND c.language=? AND d.deleted_at IS NULL LIMIT 1",
       args: [data.word, language],
     });
     return { ...data, in_deck: inDeck.rows.length > 0 };

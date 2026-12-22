@@ -61,6 +61,7 @@ const MIGRATIONS: string[][] = [
     "CREATE INDEX cards_by_deck ON cards(deck_id, due_date)",
     "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
   ],
+  ["ALTER TABLE decks ADD COLUMN deleted_at INTEGER"], // set while a deck is in the trash
 ];
 
 // Copies the whole database to backups/ and returns the new file's path
@@ -85,7 +86,7 @@ export async function initializeDB(db: Client): Promise<Client> {
     }
   }
 
-  if (!(await db.execute("SELECT id FROM decks LIMIT 1")).rows.length) {
+  if (!(await db.execute("SELECT id FROM decks WHERE deleted_at IS NULL LIMIT 1")).rows.length) {
     await db.execute({
       sql: "INSERT INTO decks (id, name, language) VALUES (?,?,?)",
       args: [randomUUID(), "My Words", "Japanese"],
