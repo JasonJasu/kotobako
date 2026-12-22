@@ -59,6 +59,13 @@ export async function installJapanese() {
 	return d;
 }
 
+export async function installPitch() {
+	const d = await load('/src/lib/server/dictionaries.ts');
+	const path = join(dir, 'accents.txt');
+	writeFileSync(path, '食べる\tたべる\t2\n猫\tねこ\t1\n図書館\tとしょかん\t2\n上手\tじょうず\t3\n上手\tうわて\t0\nケーキ\t\t(名)1,(副)0\nbroken line\n');
+	return d.importPack('pitch-accent', [{ format: 'pitch', path }]);
+}
+
 export async function installFrench() {
 	const d = await load('/src/lib/server/dictionaries.ts');
 	const words = [['au revoir', 'intj', 'goodbye'], ['revoir', 'verb', 'to see again'], ['maison', 'noun', 'house'], ['chat', 'noun', 'cat'], ['pomme de terre', 'noun', 'potato'], ['pomme', 'noun', 'apple']];

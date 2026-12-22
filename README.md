@@ -23,6 +23,8 @@ Next, open **辞書 → Dictionaries** and install the dictionary for your langu
 - **Search** in the language itself, in English, or in romaji (`tabeta` finds 食べる).
 - **Study** in five ways: word → meaning, meaning → word, fill in the blank, typing and listening. All five share one schedule.
 - **Space reviews** with SM-2. Missed cards come back in the same session, and new cards are limited per day.
+- **Read** example sentences with furigana, and see where the pitch falls (install **Pitch accent** under 辞書 → Dictionaries). Furigana is automatic, so it is occasionally wrong.
+- **Learn grammar**: 90 points from N5 to N3 with examples, which can be studied as cards.
 - **Explore** each kanji's readings and common words, and see your streak, accuracy and hardest words under Progress.
 
 | Key | Action |
@@ -49,7 +51,7 @@ If the page doesn't load, allow Node.js on private networks in your firewall. Tr
 | `dictionaries.db` | Installed dictionaries, which can be downloaded again |
 | `backups/` | Copies made automatically before an upgrade or a restore (the last 20) |
 
-**Settings → Backup** saves everything in one file and restores it. Deleted decks stay in **Settings → Deleted decks** until you remove them there.
+**Settings → Backup** saves everything in one file and restores it. Deleted cards and decks stay in **Settings** until you remove them there.
 
 Pronunciation uses your device's own voices. If it has none for the language, the word is sent to Google Translate to fetch the audio. Nothing else you study leaves your computer. The typefaces load from Google Fonts when you are online.
 
@@ -82,5 +84,6 @@ Dictionaries are defined in `src/lib/server/dictionaries.ts`. To support another
 
 - Japanese: [JMdict and KANJIDIC](https://www.edrdg.org/) © EDRDG, CC BY-SA 4.0, through [jmdict-simplified](https://github.com/scriptin/jmdict-simplified). Example sentences: [Tatoeba](https://tatoeba.org), CC BY 2.0.
 - JLPT levels: Jonathan Waller's lists from [tanos.co.uk](https://www.tanos.co.uk/jlpt/), CC BY, linked to JMdict by [yomitan-jlpt-vocab](https://github.com/stephenmk/yomitan-jlpt-vocab), CC BY-SA 4.0. There are no official lists, so the levels are estimates.
+- Pitch accent: [Kanjium](https://github.com/mifunetoshiro/kanjium) by Uros O., CC BY-SA 4.0.
 - Chinese: [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cedict), CC BY-SA 4.0.
 - Other languages: [Wiktionary](https://www.wiktionary.org) through [kaikki.org](https://kaikki.org), CC BY-SA.

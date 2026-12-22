@@ -9,10 +9,11 @@ import { join } from "node:path";
 import { PassThrough, Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
+import { toHiragana } from "$lib/romaji";
 
 const DICT_DB_PATH = process.env.DICT_DB_PATH ?? join(process.cwd(), "dictionaries.db");
 
-type Format = "jlpt" | "jmdict" | "kanjidic" | "cedict" | "wiktionary";
+type Format = "pitch" | "jlpt" | "jmdict" | "kanjidic" | "cedict" | "wiktionary";
 type Source = { format: Format; url: string; level?: number } | { format: Format; repo: string; asset: RegExp };
 interface Pack {
   id: string;
@@ -20,6 +21,7 @@ interface Pack {
   name: string;
   downloadMB: number;
   credit: string;
+  extra?: boolean; // adds to a dictionary instead of being one
   sources: Source[];
 }
 
@@ -49,6 +51,15 @@ export const PACKS: Pack[] = [
       { format: "jmdict", repo: JMDICT_REPO, asset: /^jmdict-examples-eng-.*\.json\.tgz$/ },
       { format: "kanjidic", repo: JMDICT_REPO, asset: /^kanjidic2-en-.*\.json\.tgz$/ },
     ],
+  },
+  {
+    id: "pitch-accent",
+    language: "Japanese",
+    name: "Pitch accent",
+    downloadMB: 3,
+    credit: "Kanjium by Uros O., CC BY-SA 4.0",
+    extra: true,
+    sources: [{ format: "pitch", url: "https://raw.githubusercontent.com/mifunetoshiro/kanjium/685d4d723d6d20bf9beb169103aeac188eb067ad/data/source_files/raw/accents.txt" }],
   },
   {
     id: "cc-cedict",
@@ -97,6 +108,8 @@ async function openDB() {
     `CREATE INDEX IF NOT EXISTS inflections_lookup ON inflections(language, form)`,
     `CREATE TABLE IF NOT EXISTS kanji (literal TEXT PRIMARY KEY, grade INTEGER,
       meanings TEXT, readings TEXT, pack TEXT)`,
+    `CREATE TABLE IF NOT EXISTS pitch (word TEXT, reading TEXT, accents TEXT, pack TEXT)`,
+    `CREATE INDEX IF NOT EXISTS pitch_lookup ON pitch(word)`,
   ], "write");
   // Columns added later; empty until the dictionary is updated
   for (const [table, column] of [["entries", "jlpt"], ["kanji", "strokes"]]) {
@@ -125,10 +138,12 @@ export async function listPacks() {
 }
 
 export async function installedLanguages(): Promise<string[]> {
-  return (await (await getDictDB()).execute("SELECT DISTINCT language FROM packs")).rows.map((r) => String(r.language));
+  const extras = PACKS.filter((p) => p.extra).map((p) => p.id);
+  const { rows } = await (await getDictDB()).execute("SELECT id, language FROM packs");
+  return [...new Set(rows.filter((r) => !extras.includes(String(r.id))).map((r) => String(r.language)))];
 }
 
-const TABLES = ["entries", "forms", "inflections", "kanji"];
+const TABLES = ["entries", "forms", "inflections", "kanji", "pitch"];
 
 async function clearPack(tx: Transaction, id: string) {
   await tx.execute({ sql: "DELETE FROM glosses WHERE rowid IN (SELECT id FROM entries WHERE pack=?)", args: [id] });
@@ -229,7 +244,7 @@ export async function importPack(
     const w = new Writer(tx, pack, Number(maxId), onEntries);
     for (const { format, path, level } of files) {
       w.level = level ?? 0;
-      const gunzip = format === "jlpt" ? new PassThrough() : createGunzip();
+      const gunzip = ["jlpt", "pitch"].includes(format) ? new PassThrough() : createGunzip();
       createReadStream(path).on("error", (e) => gunzip.destroy(e)).pipe(gunzip);
       gunzip.setEncoding("utf8");
       let rest = "";
@@ -274,7 +289,7 @@ class Writer {
   pending = 0;
   level = 0; // of the JLPT list being read
   levels = new Map<string, number>(); // JMdict id → JLPT level
-  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [] };
+  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [] };
   constructor(
     private tx: Transaction,
     private pack: Pack,
@@ -300,6 +315,10 @@ class Writer {
   kanji(literal: string, grade: number | null, meanings: string[], readings: string[], strokes: number | null) {
     this.push("kanji", [literal, grade, meanings.join(", "), readings.join("、"), this.pack.id, strokes]);
   }
+  pitch(word: string, reading: string, accents: number[]) {
+    this.entries++;
+    this.push("pitch", [word, reading, JSON.stringify(accents), this.pack.id]);
+  }
   async flush() {
     for (const [table, rows] of Object.entries(this.rows)) {
       for (let i = 0; i < rows.length; i += 200) {
@@ -319,6 +338,13 @@ class Writer {
 // ── Parsers: one line of a source file → rows ───────────────────────────
 
 const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
+  // word, reading, accents: "0" or "1,2" or "(名)0,(副)1"
+  pitch(line, w) {
+    const [word, reading, accents] = line.trim().split("\t");
+    const numbers = [...new Set(accents?.match(/\d+/g)?.map(Number))];
+    if (word && numbers.length) w.pitch(word, toHiragana(reading || word), numbers);
+  },
+
   jlpt(line, w) {
     const id = line.match(/^(\d+),/)?.[1];
     if (id && !w.levels.has(id)) w.levels.set(id, w.level);

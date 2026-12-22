@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { call, cleanup, installJapanese, installPitch, load, openDatabase } from './setup.mjs';
+
+let db, deck, present;
+before(async () => {
+	db = await openDatabase();
+	deck = (await db.execute('SELECT id FROM decks')).rows[0].id;
+	present = await load('/src/lib/server/present.ts');
+});
+after(cleanup);
+
+test('puts furigana over the kanji only', () => {
+	assert.deepEqual(present.ruby('食べる', 'タベル'), [['食', 'た'], ['べる', null]]);
+	assert.deepEqual(present.ruby('取り引き', 'とりひき'), [['取', 'と'], ['り', null], ['引', 'ひ'], ['き', null]]);
+	assert.deepEqual(present.ruby('お茶', 'おちゃ'), [['お', null], ['茶', 'ちゃ']]);
+	assert.deepEqual(present.ruby('ねこ', 'ねこ'), [['ねこ', null]]);
+	assert.deepEqual(present.ruby('１０日', 'とおか'), [['１０日', 'とおか']], 'readings that do not line up go over the whole word');
+});
+
+test('sentences keep their text, and particles are not clickable', async () => {
+	const tokens = await present.annotate('昼食を食べました。');
+	assert.equal(tokens.map((t) => t.t).join(''), '昼食を食べました。');
+	assert.deepEqual(tokens.map((t) => [t.t, t.click]), [['昼食', true], ['を', false], ['食べました', true], ['。', false]]);
+	assert.deepEqual(tokens[2].ruby[0], ['食', 'た']);
+});
+
+test('reads numbers with their counters, and other known trouble spots', async () => {
+	const read = async (text) => (await present.annotate(text)).map((t) => t.ruby.map(([a, r]) => r ?? a).join('')).join('');
+	assert.equal(await read('姉が二人います。'), 'あねがふたりいます。');
+	assert.equal(await read('七時から九時まで本を十冊読んだ。'), 'しちじからくじまでほんをじゅっさつよんだ。');
+	assert.equal(await read('寝ている間に雨が降りそうです。'), 'ねているあいだにあめがふりそうです。');
+	assert.equal(await read('日本の駅で電車を降りた。'), 'にほんのえきででんしゃをおりた。');
+});
+
+test('pitch accent is optional and matches the reading', async () => {
+	const { installedLanguages } = await load('/src/lib/server/dictionaries.ts');
+	const { pitchAccent } = await load('/src/lib/server/lookup.ts');
+	assert.equal(await pitchAccent('猫', 'ねこ'), null);
+	assert.equal(await installPitch(), 6);
+	assert.deepEqual(await installedLanguages(), [], 'it is not a dictionary');
+	await installJapanese();
+	assert.deepEqual(await pitchAccent('猫', 'ねこ'), [1]);
+	assert.deepEqual([await pitchAccent('上手', 'じょうず'), await pitchAccent('上手', 'うわて')], [[3], [0]]);
+	assert.deepEqual(await pitchAccent('ケーキ', null), [1, 0]);
+	assert.deepEqual((await call('dictionary', 'GET', { query: { word: '食べた', lang: 'Japanese' } })).body.pitch, [2]);
+});
+
+test('every grammar point is complete and can be asked as a blank', async () => {
+	const { GRAMMAR, grammarCard } = await load('/src/lib/server/grammar.ts');
+	const { makeCloze } = await load('/src/lib/server/cloze.ts');
+	assert.equal(new Set(GRAMMAR.map((p) => p.pattern)).size, GRAMMAR.length, 'no duplicates');
+	assert.equal(GRAMMAR.length, 90);
+	for (const p of GRAMMAR) {
+		assert.ok(p.meaning && p.form && p.examples.length === 2 && p.examples.every((e) => e.en && /[。]$/.test(e.text)), p.pattern);
+		const cloze = await makeCloze(grammarCard(p));
+		assert.equal(cloze.before + cloze.answers[0] + cloze.after, p.examples[0].text);
+	}
+});
+
+test('studies grammar as cards', async () => {
+	const { isCorrect } = await load('/src/lib/answer.ts');
+	assert.ok(isCorrect('tekara', ['〜てから'], 'Japanese') && isCorrect('そうだ', ['〜そうだ（様子）'], 'Japanese'));
+	await call('grammar', 'POST', { body: { pattern: '〜てから', deck_id: deck } });
+	await call('grammar', 'POST', { body: { pattern: '〜てから', deck_id: deck } });
+	const { body } = await call('grammar', 'GET', { query: { deck_id: deck } });
+	assert.deepEqual(body.filter((p) => p.in_deck).map((p) => p.pattern), ['〜てから']);
+	const [card] = (await call('cards', 'GET', { query: { deck_id: deck, queue: 'due', mode: 'cloze' } })).body;
+	assert.equal(card.cloze.answers[0], 'てから');
+	const made = await call('grammar', 'POST', { body: { level: 4 } });
+	assert.equal((await call('cards', 'GET', { query: { deck_id: made.body.id } })).body.length, made.body.added);
+	assert.equal((await call('grammar', 'POST', { body: { level: 4 } })).status, 409);
+});

@@ -1,6 +1,7 @@
 import { json } from "@sveltejs/kit";
 import { getDB } from "$lib/server/db";
 import { makeCloze } from "$lib/server/cloze";
+import { present } from "$lib/server/present";
 import { trashCard } from "$lib/server/trash";
 import { parseCard, practiceQueue, studyQueue } from "$lib/server/study";
 
@@ -12,8 +13,8 @@ export async function GET({ url }) {
   const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit")) || 80));
   if (queue === "due" || queue === "practice") {
     const cards = await (queue === "due" ? studyQueue : practiceQueue)(deck_id, limit);
-    if (url.searchParams.get("mode") !== "cloze") return json(cards);
-    return json(await Promise.all(cards.map(async (c) => ({ ...c, cloze: await makeCloze(c) }))));
+    const cloze = url.searchParams.get("mode") === "cloze";
+    return json(await Promise.all(cards.map(async (c) => ({ ...(await present(c)), cloze: cloze ? await makeCloze(c) : null }))));
   }
   const { rows } = await getDB().execute({ sql: "SELECT * FROM cards WHERE deck_id=? ORDER BY due_date, created_at", args: [deck_id] });
   return json(rows.map(parseCard));

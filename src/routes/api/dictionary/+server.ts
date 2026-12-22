@@ -1,4 +1,5 @@
 import { json } from "@sveltejs/kit";
+import { present } from "$lib/server/present";
 import { getDB } from "$lib/server/db";
 import { detectLanguage, findBaseForm, hasDictionary, lookup, saveCard, searchEnglish, searchRomaji, splitWords, suggest } from "$lib/server/lookup";
 
@@ -10,7 +11,7 @@ async function lookupWord(word: string, lang: string | null, entry?: number) {
       sql: "SELECT 1 FROM cards c JOIN decks d ON d.id=c.deck_id WHERE c.word=? AND c.language=? AND d.deleted_at IS NULL LIMIT 1",
       args: [data.word, language],
     });
-    return { ...data, in_deck: inDeck.rows.length > 0 };
+    return { ...(await present(data)), in_deck: inDeck.rows.length > 0 };
   }
   if (!(await hasDictionary(language))) {
     return { word, language, code: "no_dictionary", error: `No ${language} dictionary installed` };

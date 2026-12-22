@@ -5,6 +5,8 @@
   import { page } from '$app/state';
   import { api } from '$lib/api';
   import { playWord } from '$lib/audio';
+  import Pitch from '$lib/components/Pitch.svelte';
+  import Sentence from '$lib/components/Sentence.svelte';
   import ManagePanel from '$lib/components/ManagePanel.svelte';
   let { children } = $props();
 
@@ -14,7 +16,7 @@
 
   let deletedCard = $state('');
   let settingsLoaded = $state(false);
-  let settings: any = $state({ new_per_day: 15, show_reading: false, mode: 'flip' });
+  let settings: any = $state({ new_per_day: 15, show_reading: false, furigana: true, mode: 'flip' });
 
   setContext('app', {
     get deckId() { return activeDeckId; },
@@ -33,7 +35,7 @@
     async saveSettings(changes: object) { settings = await api('/api/settings', 'PATCH', changes); }
   });
 
-  const LINKS = [['/', 'Cards'], ['/kanji', 'Kanji'], ['/progress', 'Progress'], ['/settings', 'Settings']];
+  const LINKS = [['/', 'Cards'], ['/kanji', 'Kanji'], ['/grammar', 'Grammar'], ['/progress', 'Progress'], ['/settings', 'Settings']];
   const LANGS = ['Japanese','Chinese','Korean','French','Spanish','Russian','English'];
   const LANG_FLAGS: Record<string,string> = {
     Japanese:'JP', Chinese:'ZH', Korean:'KO', French:'FR',
@@ -90,7 +92,7 @@
     packs = await fetch('/api/dictionaries').then(r => r.json());
   }
   function hasPack(lang: string) {
-    return !packs.length || packs.some(p => p.language === lang && p.installed);
+    return !packs.length || packs.some(p => p.language === lang && p.installed && !p.extra);
   }
   function openPacks() { sidebarView = 'dict'; showPacks = true; }
 
@@ -632,7 +634,7 @@
                 {editing ? '✕' : '✎'}
               </button>
             </div>
-            {#if dictSingleResult.reading}<div class="dict-reading jp">{dictSingleResult.reading}</div>{/if}
+            {#if dictSingleResult.reading}<div class="dict-reading jp"><Pitch reading={dictSingleResult.reading} accents={dictSingleResult.pitch} /></div>{/if}
 
             {#if editing}
               <textarea class="dict-edit-field jp" rows="3"
@@ -650,8 +652,8 @@
               {#if !dictSingleResult.meaning.includes(dictSingleResult.translation)}<div class="dict-eng">🌐 {dictSingleResult.translation}</div>{/if}
               {#if dictSingleResult.examples?.length}
                 <div class="dict-examples">
-                  {#each dictSingleResult.examples.slice(0,2) as ex}
-                    <div class="dict-ex jp">— {ex}</div>
+                  {#each dictSingleResult.examples.slice(0,2) as ex, i}
+                    <div class="dict-ex jp">— {#if dictSingleResult.sentences}<Sentence tokens={dictSingleResult.sentences[i]} lang="Japanese" furigana={settings.furigana} /><br>{ex.split('\n')[1] ?? ''}{:else}{ex}{/if}</div>
                   {/each}
                 </div>
               {/if}
@@ -976,8 +978,8 @@
   .import-meta, .dict-hint, .pack-info, .pack-credit, .section-hdr, .stat-l { font-size:12px; }
   .side-links a { font-size:14px; padding:13px 8px; }
 }
-.side-links { margin-top:auto; display:flex; flex-wrap:wrap; gap:4px; padding:10px; border-top:1px solid var(--ctp-surface0); flex-shrink:0; }
-.side-links a { flex:1; text-align:center; padding:7px 8px; border-radius:7px; font-size:11px; color:var(--ctp-subtext0); text-decoration:none; white-space:nowrap; }
+.side-links { margin-top:auto; display:flex; flex-wrap:wrap; gap:2px; padding:10px 8px; border-top:1px solid var(--ctp-surface0); flex-shrink:0; }
+.side-links a { flex:1; text-align:center; padding:7px 3px; border-radius:7px; font-size:10.5px; color:var(--ctp-subtext0); text-decoration:none; white-space:nowrap; }
 .side-links a:hover { background:var(--ctp-surface0); }
 .side-links a.active { background:var(--ctp-surface0); color:var(--ctp-mauve); }
 .article-opt { font-size:11px; color:var(--ctp-subtext0); }

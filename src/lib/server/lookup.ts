@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { getDB } from "./db";
 import { getDictDB, installedLanguages, type Example } from "./dictionaries";
 import { analyzeJapanese } from "./reading";
-import { romajiToKana, toKatakana } from "$lib/romaji";
+import { romajiToKana, toHiragana, toKatakana } from "$lib/romaji";
 import { segmentChinese } from "./chinese";
 import { startingEase } from "$lib/srs";
 
@@ -143,6 +143,13 @@ export async function lookup(word: string, lang: string, entryId = 0): Promise<W
     word_class: top.word_class,
     others: rest.map((r) => ({ entry_id: r.id, word: r.word, reading: r.reading, translation: JSON.parse(r.senses)[0] })),
   };
+}
+
+// Where the pitch falls (0 = it doesn't), most common first; null without the pitch accent add-on
+export async function pitchAccent(word: string, reading: string | null): Promise<number[] | null> {
+  const { rows } = await (await getDictDB()).execute({ sql: "SELECT reading, accents FROM pitch WHERE word=?", args: [word] });
+  const row = rows.find((r) => r.reading === toHiragana(reading ?? word));
+  return row ? JSON.parse(String(row.accents)) : null;
 }
 
 // ── English → word search ───────────────────────────────────────────────

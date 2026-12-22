@@ -1,0 +1,78 @@
+// Adds what the screen shows beside the stored card: furigana and pitch accent.
+import { pitchAccent } from "./lookup";
+import { analyzeJapanese, isEnding, type JapaneseToken } from "./reading";
+import { toHiragana } from "$lib/romaji";
+
+export type Ruby = [text: string, reading: string | null][];
+export interface SentenceToken { t: string; click: boolean; ruby: Ruby }
+
+const HAN = /[\p{Script=Han}ヶ]/u;
+
+// 食べ + たべ → 食(た)べ
+export function ruby(text: string, reading: string | null | undefined): Ruby {
+  if (!reading || !HAN.test(text)) return [[text, null]];
+  const parts = text.match(/[\p{Script=Han}ヶ]+|[^\p{Script=Han}ヶ]+/gu)!;
+  const pattern = parts.map((p) => (HAN.test(p) ? "(.+?)" : toHiragana(p).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("");
+  const found = toHiragana(reading).match(new RegExp(`^${pattern}$`));
+  if (!found) return [[text, toHiragana(reading)]];
+  let n = 1;
+  return parts.map((p) => [p, HAN.test(p) ? found[n++] : null]);
+}
+
+// Readings the analyzer gets wrong because it reads number and counter separately
+const NUMBERS: Record<string, string> = {
+  一人: "ひとり", 二人: "ふたり", 四人: "よにん", 七人: "しちにん", 四時: "よじ", 七時: "しちじ", 九時: "くじ", 四月: "しがつ", 七月: "しちがつ", 九月: "くがつ",
+  二日: "ふつか", 三日: "みっか", 四日: "よっか", 五日: "いつか", 六日: "むいか", 七日: "なのか", 八日: "ようか", 九日: "ここのか", 十日: "とおか",
+  一分: "いっぷん", 三分: "さんぷん", 四分: "よんぷん", 六分: "ろっぷん", 八分: "はっぷん", 一本: "いっぽん", 三本: "さんぼん", 六本: "ろっぽん", 八本: "はっぽん", 十本: "じゅっぽん",
+  一匹: "いっぴき", 三匹: "さんびき", 六匹: "ろっぴき", 八匹: "はっぴき", 十匹: "じゅっぴき", 一杯: "いっぱい", 三杯: "さんばい", 一冊: "いっさつ", 八冊: "はっさつ", 十冊: "じゅっさつ",
+  一回: "いっかい", 六回: "ろっかい", 八回: "はっかい", 十回: "じゅっかい", 一歳: "いっさい", 八歳: "はっさい", 二十歳: "はたち", 三百: "さんびゃく", 六百: "ろっぴゃく", 八百: "はっぴゃく", 三千: "さんぜん", 八千: "はっせん",
+};
+
+function correctReading(tokens: JapaneseToken[], i: number): string | null {
+  const { surface_form: s, pos } = tokens[i];
+  if (s === "日本") return "にほん";
+  if (s === "間" && pos === "名詞" && ["は", "に", "、", "も", "ずっと"].includes(tokens[i + 1]?.surface_form)) return "あいだ";
+  if (s === "降り" && ["雨", "雪"].includes(tokens[i - 2]?.surface_form)) return "ふり"; // not 降(お)りる
+  return null;
+}
+
+// Splits a Japanese sentence into words with furigana. `own` fixes the reading of the card's word.
+export async function annotate(text: string, own?: { word: string; reading: string | null }): Promise<SentenceToken[]> {
+  const out: SentenceToken[] = [];
+  const tokens = await analyzeJapanese(text);
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    let surface = t.surface_form;
+    let reading = correctReading(tokens, i) ?? t.reading ?? null;
+    const isNumber = (x?: JapaneseToken) => x?.pos_detail_1 === "数";
+    if (isNumber(t) && !isNumber(tokens[i - 1])) {
+      const n = [3, 2].find((n) => NUMBERS[tokens.slice(i, i + n).map((x) => x.surface_form).join("")]);
+      if (n) {
+        surface = tokens.slice(i, i + n).map((x) => x.surface_form).join("");
+        out.push({ t: surface, click: true, ruby: [[surface, NUMBERS[surface]]] });
+        i += n - 1;
+        continue;
+      }
+    }
+    const content = !["助詞", "助動詞", "記号"].includes(t.pos) && t.pos_detail_1 !== "数" && /[\u3040-\u30FF\p{Script=Han}]/u.test(surface);
+    if (surface === own?.word && own.reading) reading = own.reading;
+    if (["動詞", "形容詞"].includes(t.pos)) {
+      while (i + 1 < tokens.length && isEnding(tokens[i + 1])) {
+        const next = tokens[++i];
+        surface += next.surface_form;
+        if (reading) reading += next.reading ?? next.surface_form;
+      }
+    }
+    out.push({ t: surface, click: content && surface !== own?.word, ruby: ruby(surface, reading) });
+  }
+  return out;
+}
+
+export async function present<T extends { word: string; reading: string | null; language: string; examples: string[] }>(card: T) {
+  if (card.language !== "Japanese") return card;
+  return {
+    ...card,
+    pitch: await pitchAccent(card.word, card.reading),
+    sentences: await Promise.all(card.examples.slice(0, 2).map((e) => annotate(e.split("\n")[0], card))),
+  };
+}

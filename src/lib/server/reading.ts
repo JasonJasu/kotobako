@@ -48,3 +48,7 @@ export interface JapaneseToken {
 export async function analyzeJapanese(text: string): Promise<JapaneseToken[]> {
 	return (await getKuroshiro())._analyzer.parse(text);
 }
+
+// Verb and adjective endings, which belong to the word before them: 食べ+た, 食べ+て+いる
+export const isEnding = (t: JapaneseToken) =>
+	t.pos === '助動詞' || (t.pos === '動詞' && ['接尾', '非自立'].includes(t.pos_detail_1)) || (t.pos_detail_1 === '接続助詞' && ['て', 'で', 'ば'].includes(t.surface_form));

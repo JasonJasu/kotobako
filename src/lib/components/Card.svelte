@@ -1,21 +1,27 @@
 <script lang="ts">
   import HoverAudio from './HoverAudio.svelte';
+  import Pitch from './Pitch.svelte';
+  import Sentence from './Sentence.svelte';
   import { isCorrect } from '$lib/answer';
   import { tokenize } from '$lib/tokenize';
   import { AGAIN, HARD, GOOD, EASY, intervalLabel, type Quality } from '$lib/srs';
 
-  let { card, height, mode, flipped = $bindable(false), active, marked, showReading, practice, hint, onreview, onhint, onlookup }: {
-    card: any; height: number; mode: string; flipped?: boolean; active: boolean; marked: boolean; showReading: boolean; practice: boolean;
+  let { card, height, mode, flipped = $bindable(false), active, marked, showReading, furigana, practice, hint, onreview, onhint, onlookup }: {
+    card: any; height: number; mode: string; flipped?: boolean; active: boolean; marked: boolean; showReading: boolean; furigana: boolean; practice: boolean;
     hint?: string; onreview: (q: Quality) => void; onhint: () => void; onlookup: (e: MouseEvent, word: string) => void;
   } = $props();
 
   const GRADES: [Quality, string, string][] = [[AGAIN, 'Again', 'again'], [HARD, 'Hard', 'hard'], [GOOD, 'Good', 'good'], [EASY, 'Easy', 'easy']];
   const COLORS: Record<string, string> = {
     noun: 'blue', verb: 'maroon', adjective: 'green', adverb: 'yellow', expression: 'mauve',
+    grammar: 'teal',
     beginner: 'green', intermediate: 'peach', advanced: 'red', common: 'green', sometimes: 'yellow', rare: 'red'
   };
   const color = (key: string) => `var(--ctp-${COLORS[key] ?? 'overlay1'})`;
-  const examples = $derived(card.examples.slice(0, 2).map((e: string) => { const [text, en] = e.split('\n'); return { text, en }; }));
+  const examples = $derived(card.examples.slice(0, 2).map((e: string, i: number) => {
+    const [text, en] = e.split('\n');
+    return { en, tokens: card.sentences?.[i] ?? tokenize(text, card.language, card.word, card.words) };
+  }));
   // Definitions are in English, so only text in the card's own script can be looked up
   const meaning = $derived(['French', 'Spanish', 'Russian'].includes(card.language)
     ? [{ t: card.meaning ?? '', click: false }] : tokenize(card.meaning ?? '', card.language, card.word, card.words));
@@ -71,10 +77,6 @@
     `transform:translateX(${dx}px) rotate(${dx * 0.04}deg);opacity:${Math.max(0.2, 1 - Math.abs(dx) / 300)};transition:none`);
 </script>
 
-{#snippet clickable(tokens: { t: string; click: boolean }[])}
-  {#each tokens as tok}{#if tok.click}<HoverAudio word={tok.t} lang={card.language}><button type="button" class="word-tok" onclick={(e) => onlookup(e, tok.t)}>{tok.t}</button></HoverAudio>{:else}{tok.t}{/if}{/each}
-{/snippet}
-
 <div class="card-wrap" class:selected={marked} style="{swipeStyle};height:{height}px" role="group" aria-label="Flashcard {flipped ? card.word : ''}"
   onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={() => { startX = null; dx = 0; }}>
   {#if dx > 30}<div class="swipe-ind r">✓ Good</div>{/if}
@@ -126,7 +128,7 @@
               <div class="cb-word jp">
                 <HoverAudio word={card.word} lang={card.language} reading={card.reading ?? ''} button>{card.word}</HoverAudio>
               </div>
-              {#if card.reading}<div class="cb-reading jp">{card.reading}</div>{/if}
+              {#if card.reading}<div class="cb-reading jp"><Pitch reading={card.reading} accents={card.pitch} /></div>{/if}
               {#if verdict !== null}<div class="verdict" class:ok={verdict} role="status">{verdict ? '✓ Correct' : '✗ You typed'}{#if !verdict}{' '}<span class="jp">{answer}</span>{#if ask === 'cloze'}, the sentence has <span class="jp">{card.cloze.answers[0]}</span>{/if}{/if}</div>{/if}
             </div>
             {#if card.language === 'Japanese' && HAN.test(card.word)}
@@ -136,7 +138,7 @@
           <div class="cb-body">
             <div class="meaning-sect">
               <div class="sect-lbl" style="color:var(--ctp-mauve)">意味</div>
-              <div class="meaning-text jp">{@render clickable(meaning)}</div>
+              <div class="meaning-text jp"><Sentence tokens={meaning} lang={card.language} {furigana} onword={onlookup} /></div>
               {#if card.translation && !card.meaning?.includes(card.translation)}<div class="ex-en">{card.translation}</div>{/if}
             </div>
             {#if hint}<div class="mnem-sect"><span class="mnem-ic">💡</span><span class="mnem-txt">{hint}</span></div>{/if}
@@ -145,7 +147,7 @@
                 <div class="sect-lbl" style="color:var(--ctp-blue)">例文</div>
                 {#each examples as ex}
                   <div class="ex-line"><span class="ex-dash">—</span>
-                    <span class="ex-text jp">{@render clickable(tokenize(ex.text, card.language, card.word, card.words))}{#if ex.en}<span class="ex-en">{ex.en}</span>{/if}</span>
+                    <span class="ex-text jp"><Sentence tokens={ex.tokens} lang={card.language} {furigana} onword={onlookup} />{#if ex.en}<span class="ex-en">{ex.en}</span>{/if}</span>
                   </div>
                 {/each}
               </div>
@@ -189,7 +191,6 @@
 .front-reading { font-size:12px; color:var(--ctp-blue); letter-spacing:.02em; }
 .cf-bot { display:flex; justify-content:center; padding-top:4px; }
 .flip-cue { font-size:9px; color:var(--ctp-overlay0); letter-spacing:.06em; }
-.word-tok { position:relative; }
 .card-back { background:var(--ctp-mantle); border:1px solid var(--ctp-surface1); }
 .cb-inner { display:flex; flex-direction:column; height:100%; }
 .cb-hdr { display:flex; justify-content:space-between; align-items:flex-start; padding:9px 11px 7px; border-bottom:1px solid var(--ctp-surface0); background:var(--ctp-mantle); flex-shrink:0; }
@@ -207,8 +208,6 @@
 .ex-line { display:flex; gap:5px; align-items:flex-start; }
 .ex-dash { color:var(--ctp-overlay0); font-size:11px; flex-shrink:0; padding-top:3px; }
 .ex-text { font-size:13px; color:var(--ctp-subtext1); line-height:1.9; }
-.word-tok { cursor:pointer; border-bottom:1px dashed var(--ctp-overlay1); transition:color .12s,border-color .12s; display:inline-flex; align-items:center; gap:1px; vertical-align:baseline; }
-.word-tok:hover { color:var(--ctp-blue); border-bottom-color:var(--ctp-blue); }
 .easier-row { padding:0 10px 4px; flex-shrink:0; }
 .easier-btn { width:100%; padding:5px; background:none; border:1px dashed var(--ctp-surface2); border-radius:6px; font-size:10px; color:var(--ctp-overlay0); font-family:var(--font-ui); cursor:pointer; transition:color .15s,border-color .15s; }
 .easier-btn:hover { color:var(--ctp-mauve); border-color:var(--ctp-mauve); }
@@ -228,7 +227,6 @@
 .ex-en { display:block; font-size:.85em; color:var(--ctp-overlay1); }
 .card-wrap.selected .card-face { border-color:var(--ctp-mauve); }
 .card-front:focus-visible { outline:2px solid var(--ctp-mauve); outline-offset:-3px; }
-button.word-tok { background:none; border:none; border-bottom:1px dashed var(--ctp-overlay1); padding:0; color:inherit; font:inherit; }
 .ex-text { min-width:0; }
 .front-sentence { font-size:clamp(17px, 2vw, 22px); line-height:1.7; color:var(--ctp-text); text-align:center; }
 .blank { display:inline-block; width:2.4em; height:1em; margin:0 2px; border-bottom:2px solid var(--ctp-mauve); }

@@ -29,7 +29,7 @@ export function stopAudio() {
 export async function playWord(word: string, lang: string, reading = ""): Promise<void> {
   stopAudio();
   // The reading settles how kanji are pronounced
-  const text = lang === "Japanese" && reading ? reading : word;
+  const text = (lang === "Japanese" && reading ? reading : word).replace(/（.*?）|〜/g, " ").trim(); // grammar cards: 〜そうだ（様子）
   const voice = await deviceVoice(lang);
   if (voice) {
     return new Promise((resolve, reject) => {

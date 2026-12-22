@@ -112,6 +112,8 @@
         onchange={(e) => { const n = e.currentTarget.valueAsNumber; if (Number.isInteger(n)) save({ new_per_day: n }); }} /></label>
     <label class="row"><span>Show the reading before flipping <small>makes cards easier</small></span>
       <input type="checkbox" checked={app.settings.show_reading} onchange={(e) => save({ show_reading: e.currentTarget.checked })} /></label>
+    <label class="row"><span>Furigana on example sentences <small>Japanese</small></span>
+      <input type="checkbox" checked={app.settings.furigana} onchange={(e) => save({ furigana: e.currentTarget.checked })} /></label>
     {@render result('study')}
   </section>
 

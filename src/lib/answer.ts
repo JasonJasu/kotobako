@@ -1,6 +1,6 @@
 import { romajiToKana, toHiragana } from "./romaji";
 
-const plain = (s: string) => toHiragana(s.normalize("NFKC").toLowerCase().replace(/[\s。、.,!?！？]+/g, ""));
+const plain = (s: string) => toHiragana(s.normalize("NFKC").toLowerCase().replace(/\(.*?\)/g, "").replace(/[\s〜~。、.,!?！？]+/g, ""));
 
 // Whether a typed answer matches; Japanese may be typed as kanji, kana or romaji
 export function isCorrect(input: string, accepted: string[], lang: string): boolean {

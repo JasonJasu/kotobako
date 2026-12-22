@@ -1,4 +1,5 @@
 import { json } from "@sveltejs/kit";
+import { present } from "$lib/server/present";
 import { getDB } from "$lib/server/db";
 import { discover, hasDictionary, saveCard } from "$lib/server/lookup";
 
@@ -17,5 +18,5 @@ export async function POST({ request }) {
 
   const id = await saveCard(deck_id, data, true);
   const row = (await db.execute({ sql: "SELECT * FROM cards WHERE id=?", args: [id] })).rows[0];
-  return json({ ...row, examples: data.examples, words: data.words });
+  return json(await present({ ...(row as any), examples: data.examples, words: data.words }));
 }
