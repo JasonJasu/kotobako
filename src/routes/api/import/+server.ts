@@ -1,16 +1,16 @@
 import { getDB } from "$lib/server/db";
-import { detectLanguage, hasDictionary, lookup, saveCard, suggest } from "$lib/server/lookup";
+import { detectLanguage, hasDictionary, lookup, saveCard, splitWords, suggest } from "$lib/server/lookup";
 import { getJapaneseReading } from "$lib/server/reading";
 
 export async function POST({ request }) {
   // confirmed = words to add even though the dictionary doesn't have them
   const { words, deck_id, confirmed } = await request.json();
   const confirmedSet = new Set<string>(confirmed ?? []);
-  const wordList = (words as string).split(/[\s\u3000]+/).filter(Boolean);
-  const total = wordList.length;
   const db = getDB();
   const deckRow = await db.execute({ sql: "SELECT language FROM decks WHERE id=?", args: [deck_id] });
   const deckLang = String(deckRow.rows[0]?.language ?? "Japanese");
+  const wordList = await splitWords(words, deckLang);
+  const total = wordList.length;
   const existing = new Set(
     (await db.execute({ sql: "SELECT word FROM cards WHERE deck_id=?", args: [deck_id] })).rows.map((r) => String(r.word)),
   );

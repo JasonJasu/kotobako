@@ -59,6 +59,12 @@ export async function installJapanese() {
 	return d;
 }
 
+export async function installFrench() {
+	const d = await load('/src/lib/server/dictionaries.ts');
+	const words = [['au revoir', 'intj', 'goodbye'], ['revoir', 'verb', 'to see again'], ['maison', 'noun', 'house'], ['chat', 'noun', 'cat'], ['pomme de terre', 'noun', 'potato'], ['pomme', 'noun', 'apple']];
+	await d.importPack('wiktionary-french', [{ format: 'wiktionary', path: dictFile('fr.gz', words.map(([word, pos, g]) => JSON.stringify({ word, pos, senses: [{ glosses: [g] }] })).join('\n')) }]);
+}
+
 export async function installChinese() {
 	const d = await load('/src/lib/server/dictionaries.ts');
 	const lines = ['# CC-CEDICT', '好 好 [hao3] /good/', '很 很 [hen3] /very/', '王 王 [Wang2] /surname Wang/', '王 王 [wang2] /king/',

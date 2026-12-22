@@ -67,6 +67,25 @@ export async function findEntries(forms: Iterable<string>, lang: string): Promis
   return byForm;
 }
 
+// Splits a pasted word list. Where words are separated by spaces, phrases the dictionary has stay whole: au revoir
+export async function splitWords(text: string, lang: string): Promise<string[]> {
+  if (["Japanese", "Chinese"].includes(lang)) return text.split(/[\s,，、;；]+/).filter(Boolean);
+  const out: string[] = [];
+  for (const line of text.split(/[\n\r\t,;，；]+/)) {
+    const parts = line.trim().split(/\s+/).filter(Boolean);
+    for (let i = 0; i < parts.length;) {
+      let n = Math.min(5, parts.length - i);
+      for (; n > 1; n--) {
+        const phrase = parts.slice(i, i + n).join(" ");
+        if ((await isForm(phrase, lang)) || (await isForm(phrase.toLowerCase(), lang))) break;
+      }
+      out.push(parts.slice(i, i + n).join(" "));
+      i += n;
+    }
+  }
+  return out;
+}
+
 // Dictionary form of a word (潤んだ → 潤む), or null if no installed dictionary has it
 export async function findBaseForm(word: string, lang: string): Promise<string | null> {
   if (await isForm(word, lang)) return word;

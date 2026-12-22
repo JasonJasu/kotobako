@@ -62,6 +62,12 @@ const MIGRATIONS: string[][] = [
     "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
   ],
   ["ALTER TABLE decks ADD COLUMN deleted_at INTEGER"], // set while a deck is in the trash
+  [
+    // `data` is the whole card as JSON
+    `CREATE TABLE deleted_cards (
+      id TEXT PRIMARY KEY, deck_id TEXT, word TEXT NOT NULL, data TEXT NOT NULL, deleted_at INTEGER DEFAULT (unixepoch())
+    )`,
+  ],
 ];
 
 // Copies the whole database to backups/ and returns the new file's path

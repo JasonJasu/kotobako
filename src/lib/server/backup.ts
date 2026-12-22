@@ -2,7 +2,7 @@
 import { backupDatabase, getDB } from "./db";
 
 const FORMAT = 1;
-const TABLES = ["decks", "cards", "known_words", "reviews", "settings"];
+const TABLES = ["decks", "cards", "deleted_cards", "known_words", "reviews", "settings"];
 const PRIVATE_SETTINGS = ["password", "sessions"]; // never leave this computer
 
 export async function exportAll() {

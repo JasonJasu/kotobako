@@ -72,9 +72,21 @@
 
   // Trash
   let trash: any[] = $state([]);
-  const loadTrash = async () => { trash = await api('/api/decks/trash').catch(() => []); };
+  let cardTrash: any[] = $state([]);
+  const loadTrash = async () => {
+    [trash, cardTrash] = await Promise.all([api('/api/decks/trash').catch(() => []), api('/api/cards/trash').catch(() => [])]);
+  };
+  const restoreCard = (c: any) => run('cards', async () => {
+    await api('/api/cards/trash', 'POST', { id: c.id });
+    await loadTrash(); app.bump(); app.loadStats();
+    return `Restored ${c.word} to ${c.deck}`;
+  });
+  function purgeCards(c?: any) {
+    if (!confirm(`Permanently delete ${c ? c.word : `all ${cardTrash.length} cards in the trash`}? This can't be undone.`)) return;
+    run('cards', async () => { await api(`/api/cards/trash${c ? `?id=${c.id}` : ''}`, 'DELETE'); await loadTrash(); return 'Deleted'; });
+  }
   onMount(loadTrash);
-  $effect(() => { app.decks; loadTrash(); });
+  $effect(() => { app.decks; app.deletedCard; app.refresh; loadTrash(); });
   const restoreDeck = (d: any) => run('trash', async () => {
     await api('/api/decks/trash', 'POST', { id: d.id });
     await app.loadDecks();
@@ -155,6 +167,18 @@
       </div>
     {/if}
     {@render result('anki')}
+  </section>
+
+  <section>
+    <h2>Deleted cards</h2>
+    {#each cardTrash.slice(0, 50) as c (c.id)}
+      <div class="row"><span><span class="jp">{c.word}</span> <small>{c.meaning} · {c.deck}</small></span>
+        <div class="actions"><button class="btn" onclick={() => restoreCard(c)} disabled={busy}>Restore</button>
+          <button class="btn danger" onclick={() => purgeCards(c)} disabled={busy}>Delete forever</button></div></div>
+    {:else}<p>Nothing here.</p>{/each}
+    {#if cardTrash.length > 50}<p>…and {cardTrash.length - 50} older ones</p>{/if}
+    {#if cardTrash.length > 1}<div class="actions"><button class="btn danger" onclick={() => purgeCards()} disabled={busy}>Empty the trash</button></div>{/if}
+    {@render result('cards')}
   </section>
 
   <section>

@@ -16,6 +16,7 @@
   let drafts: Record<string, Draft> = $state({});
   let saving = $state(false);
   let error = $state('');
+  let trashed: any = $state(null); // the card just deleted, for the undo link
 
   $effect(() => {
     app.refresh;
@@ -66,12 +67,16 @@
     catch (e: any) { error = e.message; }
   }
   async function remove(c: any) {
-    if (!confirm(`Delete the card for ${c.word}? This can't be undone.`)) return;
     try {
       await api(`/api/cards?id=${c.id}`, 'DELETE');
       cards = cards.filter((x) => x.id !== c.id);
       app.cardDeleted(c.id);
+      trashed = c; error = '';
     } catch (e: any) { error = e.message; }
+  }
+  async function undoRemove() {
+    try { await api('/api/cards/trash', 'POST', { id: trashed.id }); trashed = null; app.bump(); app.loadStats(); }
+    catch (e: any) { error = e.message; }
   }
 
   function due(c: any) {
@@ -92,6 +97,7 @@
     <input class="search-input" bind:value={search} placeholder="Word, romaji or English…" aria-label="Filter cards" />
     <span class="manage-count">{filtered.length}</span>
   </div>
+  {#if trashed}<div class="mc-note" role="status">Deleted <span class="jp">{trashed.word}</span> <button class="btn" onclick={undoRemove}>Undo</button></div>{/if}
   {#if error}<div class="mc-err" role="alert">{error}</div>{/if}
   {#if loading}
     <div class="manage-loading">Loading…</div>
@@ -157,6 +163,7 @@
 .mc-srs { font-size:11px; color:var(--ctp-overlay1); }
 .mc-actions { display:flex; gap:8px; }
 .mc-actions .btn { flex:1; }
+.mc-note { display:flex; align-items:center; justify-content:space-between; padding:6px 12px; font-size:12px; color:var(--ctp-subtext1); }
 .mc-err { padding:8px 12px; font-size:12px; color:var(--ctp-red); }
 @media (max-width: 768px) {
   .search-input, .mc-detail input, .mc-detail textarea { font-size:16px; padding:10px; }

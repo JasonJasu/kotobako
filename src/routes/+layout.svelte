@@ -292,7 +292,7 @@
   $effect(() => { activeDeckId; articleFound = null; articleMsg = ''; });
 
   function useSuggestion(original: string, replacement: string) {
-    importText = importText.split(/\s+/).map(w => w === original ? replacement : w).join('\n');
+    importText = importText.split('\n').map(w => w.trim() === original ? replacement : w).join('\n');
     notFound = notFound.filter(w => w.word !== original);
   }
   function addAnyway(word: string) {
@@ -520,7 +520,7 @@
             {#if articleMsg}<div class="import-meta" role="status">{articleMsg}</div>{/if}
           {:else}
           <textarea bind:value={importText}
-            placeholder="不審者　極寒　爽やか&#10;Words split by spaces, newlines, or 全角spaces" rows="5"></textarea>
+            placeholder="不審者　極寒　爽やか&#10;One per line, or separated by spaces or commas" rows="5"></textarea>
           <div class="import-meta">Looked up in the {activeDeck()?.language ?? ''} dictionary. Words you already have are skipped.</div>
           {#if activeDeck() && !hasPack(activeDeck().language)}
             <button class="spell-chip" onclick={openPacks}>Install the {activeDeck().language} dictionary first →</button>

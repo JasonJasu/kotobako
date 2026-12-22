@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { call, cleanup, installJapanese, load, openDatabase } from './setup.mjs';
+import { call, cleanup, installFrench, installJapanese, load, openDatabase } from './setup.mjs';
 
 let db, deck, anki;
 before(async () => {
@@ -70,4 +70,34 @@ test('Anki import fills gaps from the dictionary and skips duplicates', async ()
 	const cards = (await call('cards', 'GET', { query: { deck_id: deck } })).body;
 	assert.equal(cards.find((c) => c.word === '図書館').meaning, 'library');
 	assert.equal(cards.find((c) => c.word === 'ほげ').meaning, 'nonsense');
+});
+
+test('deleted cards go to a trash and come back with their schedule', async () => {
+	const card = (await call('cards', 'GET', { query: { deck_id: deck } })).body.find((c) => c.word === '食べる');
+	await call('cards/[id]', 'POST', { params: { id: card.id }, query: { action: 'review' }, body: { quality: 5 } });
+	const before = (await call('cards', 'GET', { query: { deck_id: deck } })).body.find((c) => c.id === card.id);
+	assert.equal((await call('cards', 'DELETE', { query: { id: card.id } })).status, 200);
+	assert.ok(!(await words()).includes('食べる'));
+	const { body: backup } = await call('backup', 'GET');
+	assert.equal((await call('backup', 'POST', { body: backup })).status, 200, 'the trash survives a backup');
+	assert.deepEqual((await call('cards/trash', 'GET')).body.map((c) => [c.word, c.deck]), [['食べる', 'My Words']]);
+
+	await call('import', 'POST', { body: { words: '食べる', deck_id: deck } });
+	assert.equal((await call('cards/trash', 'POST', { body: { id: card.id } })).status, 409, 'not next to a newer copy');
+	const twin = (await call('cards', 'GET', { query: { deck_id: deck } })).body.find((c) => c.word === '食べる');
+	await call('cards', 'DELETE', { query: { id: twin.id } });
+	assert.equal((await call('cards/trash', 'POST', { body: { id: card.id } })).status, 200);
+	assert.deepEqual((await call('cards', 'GET', { query: { deck_id: deck } })).body.find((c) => c.id === card.id), before);
+	await call('cards/trash', 'DELETE');
+	assert.deepEqual((await call('cards/trash', 'GET')).body, []);
+	assert.ok((await words()).includes('食べる'));
+});
+
+test('word lists keep phrases together', async () => {
+	await installFrench();
+	const { splitWords } = await load('/src/lib/server/lookup.ts');
+	assert.deepEqual(await splitWords('Au revoir maison chat\npomme de terre, pomme', 'French'), ['Au revoir', 'maison', 'chat', 'pomme de terre', 'pomme']);
+	assert.deepEqual(await splitWords('猫　犬、鳥\n魚', 'Japanese'), ['猫', '犬', '鳥', '魚']);
+	assert.equal((await call('dictionary', 'GET', { query: { word: 'au revoir', lang: 'French' } })).body.translation, 'goodbye');
+	assert.equal((await call('dictionary', 'GET', { query: { word: 'to see again', lang: 'French' } })).body.matches[0].word, 'revoir', 'English phrases still work');
 });

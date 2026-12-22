@@ -22,6 +22,7 @@ export async function DELETE({ url }) {
   if (!deck) return json({ error: "That deck isn't in the trash" }, { status: 404 });
   await db.batch([
     { sql: "DELETE FROM reviews WHERE deck_id=?", args: [id] },
+    { sql: "DELETE FROM deleted_cards WHERE deck_id=?", args: [id] },
     { sql: "DELETE FROM cards WHERE deck_id=?", args: [id] },
     { sql: "DELETE FROM decks WHERE id=?", args: [id] },
   ], "write");

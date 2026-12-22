@@ -1,6 +1,7 @@
 import { json } from "@sveltejs/kit";
 import { getDB } from "$lib/server/db";
 import { makeCloze } from "$lib/server/cloze";
+import { trashCard } from "$lib/server/trash";
 import { parseCard, practiceQueue, studyQueue } from "$lib/server/study";
 
 // ?queue=due → what to study now, ?queue=practice → extra practice, otherwise every card in the deck
@@ -18,9 +19,9 @@ export async function GET({ url }) {
   return json(rows.map(parseCard));
 }
 
+// Moves a card to the trash
 export async function DELETE({ url }) {
   const id = url.searchParams.get("id");
   if (!id) return json({ error: "id required" }, { status: 400 });
-  await getDB().execute({ sql: "DELETE FROM cards WHERE id=?", args: [id] });
-  return json({ deleted: true });
+  return (await trashCard(id)) ? json({ deleted: true }) : json({ error: "Card not found" }, { status: 404 });
 }
