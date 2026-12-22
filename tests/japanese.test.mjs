@@ -73,3 +73,14 @@ test('studies grammar as cards', async () => {
 	assert.equal((await call('cards', 'GET', { query: { deck_id: made.body.id } })).body.length, made.body.added);
 	assert.equal((await call('grammar', 'POST', { body: { level: 4 } })).status, 409);
 });
+
+test('finds する verbs under their noun', async () => {
+	const { findBaseForm } = await load('/src/lib/server/lookup.ts');
+	for (const word of ['勉強する', '勉強した', '勉強しています', '勉強しなかった', '勉強できる']) {
+		assert.equal(await findBaseForm(word, 'Japanese'), '勉強', word);
+	}
+	assert.equal(await findBaseForm('説明しました', 'Japanese'), '説明');
+	assert.equal(await findBaseForm('不審車', 'Japanese'), null);
+	const { body } = await call('dictionary', 'GET', { query: { word: '勉強した', lang: 'Japanese' } });
+	assert.deepEqual([body.word, body.reading], ['勉強', 'べんきょう']);
+});

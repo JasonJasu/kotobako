@@ -97,11 +97,14 @@ export async function findBaseForm(word: string, lang: string): Promise<string |
     const tokens = await analyzeJapanese(word);
     for (let i = tokens.length - 1; i >= 0; i--) {
       const stem = tokens.slice(0, i).map((t) => t.surface_form).join("");
-      for (const last of [tokens[i].basic_form, tokens[i].surface_form]) {
-        if (last && last !== "*" && (await isForm(stem + last, lang))) return stem + last;
+      const { pos, pos_detail_1, basic_form, surface_form } = tokens[i];
+      // 勉強する is listed as 勉強; trying that before the surface keeps 説明しました from finding 説明し
+      const isSuru = tokens[i - 1]?.pos === "名詞" && ["する", "できる", "出来る"].includes(basic_form);
+      for (const last of isSuru ? [basic_form, "", surface_form] : [basic_form, surface_form]) {
+        if (last !== undefined && last !== "*" && (await isForm(stem + last, lang))) return stem + last;
       }
       // Only endings may be dropped: 不審車 must not turn into 不審
-      const { pos, pos_detail_1 } = tokens[i];
+      if (isSuru) continue;
       if (!["助詞", "助動詞"].includes(pos) && !(pos === "動詞" && ["非自立", "接尾"].includes(pos_detail_1))) break;
     }
     return null;

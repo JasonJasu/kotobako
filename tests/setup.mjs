@@ -35,7 +35,10 @@ const words = [
 	entry(8, ['上手'], ['うわて'], 'n', ['upper part'], { common: false }),
 	entry(9, ['気をつける'], ['きをつける'], 'exp', ['to be careful']),
 	entry(10, ['気'], ['き'], 'n', ['spirit; mind']),
-	entry(11, ['行く'], ['いく'], 'v5k-s', ['to go'])
+	entry(11, ['行く'], ['いく'], 'v5k-s', ['to go']),
+	entry(12, ['勉強'], ['べんきょう'], 'n', ['study']),
+	entry(13, ['説明'], ['せつめい'], 'n', ['explanation']),
+	entry(14, ['説明し'], ['せつめいし'], 'n', ['made-up entry that must not win'])
 ];
 const kanji = [['食', 2, 'eat'], ['不', 4, 'negative'], ['審', 8, 'hearing'], ['者', 3, 'person'], ['猫', 8, 'cat']]
 	.map(([literal, grade, m]) => JSON.stringify({ literal, misc: { grade, strokeCounts: [9] }, readingMeaning: { groups: [{ readings: [{ type: 'ja_on', value: 'テスト' }], meanings: [{ lang: 'en', value: m }] }] } }));
