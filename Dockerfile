@@ -16,7 +16,7 @@ COPY . .
 RUN npm run build
 
 # Prune node_modules down to only essential production packages
-RUN npm prune --production
+RUN npm prune --omit=dev
 
 
 # --- Stage 2: Final Lean Runtime Layer ---
@@ -32,6 +32,12 @@ COPY --from=builder /app/package.json ./package.json
 # Define environmental configuration defaults
 ENV NODE_ENV=production
 ENV PORT=3000
+ENV BODY_SIZE_LIMIT=200M
+
+# Decks, dictionaries and automatic backups live here; mount a volume to keep them
+ENV DB_PATH=/data/kotoba.db
+ENV DICT_DB_PATH=/data/dictionaries.db
+VOLUME /data
 
 EXPOSE 3000
 

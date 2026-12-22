@@ -1,5 +1,5 @@
 // Builds Kotoba when the code has changed, then serves it to this computer and the home network.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -32,3 +32,9 @@ if (process.env.HOST === '0.0.0.0') {
 	for (const a of addresses) console.log(`  http://${a.address}:${process.env.PORT}`);
 }
 console.log('Close this window to stop Kotoba.\n');
+
+if (process.argv.includes('--open')) {
+	const url = `http://localhost:${process.env.PORT}`;
+	const [command, ...args] = { win32: ['cmd', '/c', 'start', url], darwin: ['open', url] }[process.platform] ?? ['xdg-open', url];
+	spawn(command, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+}

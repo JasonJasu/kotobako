@@ -14,7 +14,6 @@
 		"test": "node --test \"tests/*.test.mjs\""
 	},
 	"devDependencies": {
-		"@sveltejs/adapter-auto": "^7.0.1",
 		"@sveltejs/kit": "^2.63.0",
 		"@sveltejs/vite-plugin-svelte": "^7.1.2",
 		"svelte": "^5.56.1",
@@ -28,7 +27,6 @@
 		"@tailwindcss/vite": "^4.3.1",
 		"kuroshiro": "^1.2.0",
 		"kuroshiro-analyzer-kuromoji": "^1.1.0",
-		"tailwindcss": "^4.3.1",
-		"uuid": "^14.0.1"
+		"tailwindcss": "^4.3.1"
 	}
 }

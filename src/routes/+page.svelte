@@ -170,7 +170,7 @@
   $effect(() => {
     app.refresh; // cards were added or removed in the sidebar
     const deckId = app.deckId;
-    if (!deckId) return;
+    if (!deckId || !app.settingsLoaded) return; // the study mode decides what to load
     untrack(() => {
       if (deckId !== loadedDeck) { loadedDeck = deckId; practice = false; restart(); }
       else if (!loading) refill();

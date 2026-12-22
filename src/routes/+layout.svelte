@@ -13,6 +13,7 @@
   let sidebarView: 'study' | 'dict' | 'manage' = $state('study');
 
   let deletedCard = $state('');
+  let settingsLoaded = $state(false);
   let settings: any = $state({ new_per_day: 15, show_reading: false, mode: 'flip' });
 
   setContext('app', {
@@ -28,6 +29,7 @@
     get deletedCard() { return deletedCard; },
     cardDeleted(id: string) { deletedCard = id; loadStats(); },
     get settings() { return settings; },
+    get settingsLoaded() { return settingsLoaded; },
     async saveSettings(changes: object) { settings = await api('/api/settings', 'PATCH', changes); }
   });
 
@@ -334,7 +336,7 @@
   let menuOpen = $state(false); // only matters on phones
   afterNavigate(() => { menuOpen = false; });
 
-  $effect(() => { if (page.url.pathname === '/login') return; loadDecks(); loadPacks(); api('/api/settings').then(s => settings = s).catch(() => {}); });
+  $effect(() => { if (page.url.pathname === '/login') return; loadDecks(); loadPacks(); api('/api/settings').then(s => settings = s).catch(() => {}).finally(() => settingsLoaded = true); });
   $effect(() => { activeDeckId; loadStats(); });
 
   function activeDeck() { return decks.find(d => d.id === activeDeckId); }
