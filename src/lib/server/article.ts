@@ -1,7 +1,8 @@
 // Finds the dictionary words used in a piece of text.
-import { getDictDB } from "./dictionaries";
-import { difficulty, findBaseForm } from "./lookup";
+import { segmentChinese } from "./chinese";
+import { difficulty, findBaseForm, findEntries, type Entry } from "./lookup";
 import { analyzeJapanese, type JapaneseToken } from "./reading";
+import { toHiragana } from "$lib/romaji";
 
 export interface ArticleWord {
   entry_id: number;
@@ -9,14 +10,13 @@ export interface ArticleWord {
   reading: string | null;
   translation: string;
   difficulty_hint: string;
+  jlpt: number | null;
   count: number;
   sentence: string | null; // where it was found, if short enough for a card
 }
 
-interface Entry { id: number; form: string; word: string; reading: string | null; common: number; senses: string }
-
 const MAX_SENTENCE = 100;
-const MAX_COMPOUND = 4; // tokens
+const MAX_COMPOUND = 5; // tokens
 const LOCALES: Record<string, string> = { Japanese: "ja", Chinese: "zh", Korean: "ko", French: "fr", Spanish: "es", Russian: "ru", English: "en" };
 
 export async function extractWords(text: string, lang: string): Promise<ArticleWord[]> {
@@ -38,7 +38,8 @@ export async function extractWords(text: string, lang: string): Promise<ArticleW
       word,
       reading: entry.reading,
       translation: JSON.parse(entry.senses)[0],
-      difficulty_hint: await difficulty(word, lang, !!entry.common),
+      jlpt: entry.jlpt,
+      difficulty_hint: await difficulty(word, lang, !!entry.common, entry.jlpt),
       count: 1,
       sentence: usable,
     });
@@ -48,26 +49,9 @@ export async function extractWords(text: string, lang: string): Promise<ArticleW
 
 type Hit = { entry: Entry; word: string; sentence: string };
 
-async function findEntries(forms: Iterable<string>, lang: string): Promise<Map<string, Entry[]>> {
-  const db = await getDictDB();
-  const all = [...new Set(forms)];
-  const byForm = new Map<string, Entry[]>();
-  for (let i = 0; i < all.length; i += 500) {
-    const chunk = all.slice(i, i + 500);
-    const rows = (await db.execute({
-      sql: `SELECT e.id, e.word, e.common, e.senses, f.form, f.reading FROM forms f JOIN entries e ON e.id=f.entry_id
-            WHERE f.language=? AND f.form IN (${chunk.map(() => "?").join(",")}) ORDER BY f.rank, e.id`,
-      args: [lang, ...chunk],
-    })).rows as unknown as Entry[];
-    for (const row of rows) byForm.set(row.form, [...(byForm.get(row.form) ?? []), row]);
-  }
-  return byForm;
-}
-
 // ── Japanese ────────────────────────────────────────────────────────────
 
 const base = (t: JapaneseToken) => (t.basic_form && t.basic_form !== "*" ? t.basic_form : t.surface_form);
-const toHiragana = (s: string) => s.replace(/[\u30A1-\u30F6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 
 function isContent(t: JapaneseToken) {
   if (["名詞", "動詞", "形容詞"].includes(t.pos)) return !["非自立", "接尾", "代名詞", "数"].includes(t.pos_detail_1);
@@ -87,15 +71,22 @@ async function japaneseWords(sentences: string[]): Promise<Hit[]> {
     const part = tokens.slice(at, at + n);
     return part.slice(0, -1).map((t) => t.surface_form).join("") + base(part[n - 1]);
   };
-  const longest = (tokens: JapaneseToken[], at: number) => {
-    let n = 1;
-    while (n < MAX_COMPOUND && at + n < tokens.length && canJoin(tokens[at + n])) n++;
-    return n;
+  // Lengths to try from a token, longest first. Set phrases may contain particles: 気+を+つける
+  const lengths = (tokens: JapaneseToken[], at: number) => {
+    const found = [1];
+    let phrase = false;
+    for (let n = 2; n <= MAX_COMPOUND && at + n <= tokens.length; n++) {
+      const t = tokens[at + n - 1];
+      if (t.pos === "助詞" && tokens[at + n - 2].pos !== "助詞") phrase = true;
+      else if (!canJoin(t)) break;
+      else if (!phrase || ["動詞", "形容詞"].includes(t.pos)) found.unshift(n);
+    }
+    return found;
   };
 
   const forms = new Set<string>();
   for (const { tokens } of parsed) tokens.forEach((t, i) => {
-    if (isContent(t)) for (let n = longest(tokens, i); n > 0; n--) forms.add(compound(tokens, i, n));
+    if (isContent(t)) for (const n of lengths(tokens, i)) forms.add(compound(tokens, i, n));
   });
   const entries = await findEntries(forms, "Japanese");
 
@@ -103,7 +94,7 @@ async function japaneseWords(sentences: string[]): Promise<Hit[]> {
   for (const { sentence, tokens } of parsed) {
     for (let i = 0; i < tokens.length; i++) {
       if (!isContent(tokens[i])) continue;
-      for (let n = longest(tokens, i); n > 0; n--) {
+      for (const n of lengths(tokens, i)) {
         const word = compound(tokens, i, n);
         const options = entries.get(word);
         if (!options) continue;
@@ -113,7 +104,8 @@ async function japaneseWords(sentences: string[]): Promise<Hit[]> {
         const entry = options.find((o) => o.reading && toHiragana(o.reading) === reading) ?? options[0];
         const isName = part.every((t) => t.pos_detail_1 === "固有名詞") && !entry.common;
         if (word !== "する" && !/^[\u3040-\u30FF]$/.test(word) && !isName) hits.push({ entry, word, sentence });
-        i += n - 1;
+        // The words inside a phrase are worth learning too: 雨が降る, 雨, 降る
+        if (!part.some((t) => t.pos === "助詞")) i += n - 1;
         break;
       }
     }
@@ -125,8 +117,9 @@ async function japaneseWords(sentences: string[]): Promise<Hit[]> {
 
 async function otherWords(sentences: string[], lang: string, locale: string): Promise<Hit[]> {
   const segmenter = new Intl.Segmenter(locale, { granularity: "word" });
-  const tokens = sentences.flatMap((sentence) =>
-    [...segmenter.segment(sentence)].filter((s) => s.isWordLike && /\p{L}/u.test(s.segment)).map((s) => ({ sentence, token: s.segment })));
+  const split = lang === "Chinese" ? await segmentChinese(sentences)
+    : sentences.map((s) => [...segmenter.segment(s)].filter((x) => x.isWordLike && /\p{L}/u.test(x.segment)).map((x) => x.segment));
+  const tokens = sentences.flatMap((sentence, i) => split[i].map((token) => ({ sentence, token })));
   const bases = new Map<string, string | null>();
   for (const { token } of tokens) if (!bases.has(token)) bases.set(token, await findBaseForm(token, lang));
   const entries = await findEntries([...bases.values()].filter((b) => b !== null), lang);

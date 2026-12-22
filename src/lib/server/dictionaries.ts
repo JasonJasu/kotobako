@@ -6,14 +6,14 @@ import { createReadStream, createWriteStream } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Readable, Transform } from "node:stream";
+import { PassThrough, Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
 
 const DICT_DB_PATH = process.env.DICT_DB_PATH ?? join(process.cwd(), "dictionaries.db");
 
-type Format = "jmdict" | "kanjidic" | "cedict" | "wiktionary";
-type Source = { format: Format; url: string } | { format: Format; repo: string; asset: RegExp };
+type Format = "jlpt" | "jmdict" | "kanjidic" | "cedict" | "wiktionary";
+type Source = { format: Format; url: string; level?: number } | { format: Format; repo: string; asset: RegExp };
 interface Pack {
   id: string;
   language: string;
@@ -33,6 +33,7 @@ const wiktionary = (language: string, downloadMB: number): Pack => ({
 });
 
 const JMDICT_REPO = "scriptin/jmdict-simplified";
+const JLPT_LISTS = "https://raw.githubusercontent.com/stephenmk/yomitan-jlpt-vocab/b062d4e38c4bdd0950ae1d4ec55f04b176182e03/original_data";
 
 // To support another language, add an entry here (and a parser if the format is new).
 export const PACKS: Pack[] = [
@@ -41,8 +42,10 @@ export const PACKS: Pack[] = [
     language: "Japanese",
     name: "JMdict + KANJIDIC",
     downloadMB: 16,
-    credit: "JMdict/KANJIDIC © EDRDG, CC BY-SA 4.0. Examples: Tatoeba, CC BY 2.0",
+    credit: "JMdict/KANJIDIC © EDRDG, CC BY-SA 4.0. Examples: Tatoeba, CC BY 2.0. JLPT levels (unofficial): Jonathan Waller, tanos.co.uk, CC BY",
     sources: [
+      // Before the dictionary, which links each word to its level
+      ...[5, 4, 3, 2, 1].map((level): Source => ({ format: "jlpt", level, url: `${JLPT_LISTS}/n${level}.csv` })),
       { format: "jmdict", repo: JMDICT_REPO, asset: /^jmdict-examples-eng-.*\.json\.tgz$/ },
       { format: "kanjidic", repo: JMDICT_REPO, asset: /^kanjidic2-en-.*\.json\.tgz$/ },
     ],
@@ -95,6 +98,9 @@ async function openDB() {
     `CREATE TABLE IF NOT EXISTS kanji (literal TEXT PRIMARY KEY, grade INTEGER,
       meanings TEXT, readings TEXT, pack TEXT)`,
   ], "write");
+  const columns = (await db.execute("PRAGMA table_info(entries)")).rows;
+  if (!columns.some((c) => c.name === "jlpt")) await db.execute("ALTER TABLE entries ADD COLUMN jlpt INTEGER");
+  await db.execute("CREATE INDEX IF NOT EXISTS entries_jlpt ON entries(jlpt) WHERE jlpt IS NOT NULL");
   // Search index over the English meanings; filled here for dictionaries installed before it existed
   const indexed = await db.execute("SELECT 1 FROM sqlite_master WHERE name='glosses'");
   if (!indexed.rows.length) {
@@ -150,11 +156,11 @@ export async function installPack(id: string, onProgress: Progress) {
   if (!pack) throw new Error("Unknown dictionary");
   if (installing.size) throw new Error("Another dictionary is already being installed");
   installing.add(id);
-  const files: { format: Format; path: string }[] = [];
+  const files: SourceFile[] = [];
   try {
     for (const source of pack.sources) {
       const path = join(tmpdir(), `kotoba-${randomUUID()}.gz`);
-      files.push({ format: source.format, path });
+      files.push({ format: source.format, path, level: "level" in source ? source.level : undefined });
       await download(source, path, onProgress);
     }
     return await importPack(id, files, (done) => onProgress({ phase: "import", done, total: 0 }));
@@ -201,10 +207,12 @@ async function download(source: Source, path: string, onProgress: Progress) {
   if (sha256 && hash.digest("hex") !== sha256) throw new Error("Download was corrupted, please try again");
 }
 
+type SourceFile = { format: Format; path: string; level?: number };
+
 // Replaces the pack in one transaction, so a failed import leaves the old data intact.
 export async function importPack(
   id: string,
-  files: { format: Format; path: string }[],
+  files: SourceFile[],
   onEntries: (n: number) => void = () => {},
 ) {
   const pack = PACKS.find((p) => p.id === id);
@@ -216,8 +224,9 @@ export async function importPack(
     await clearPack(tx, id);
     const maxId = (await tx.execute("SELECT COALESCE(MAX(id),0) n FROM entries")).rows[0].n;
     const w = new Writer(tx, pack, Number(maxId), onEntries);
-    for (const { format, path } of files) {
-      const gunzip = createGunzip();
+    for (const { format, path, level } of files) {
+      w.level = level ?? 0;
+      const gunzip = format === "jlpt" ? new PassThrough() : createGunzip();
       createReadStream(path).on("error", (e) => gunzip.destroy(e)).pipe(gunzip);
       gunzip.setEncoding("utf8");
       let rest = "";
@@ -254,11 +263,14 @@ interface NewEntry {
   senses: string[];
   examples?: Example[];
   forms: { form: string; rank: number; reading: string | null }[];
+  jlpt?: number;
 }
 
 class Writer {
   entries = 0;
   pending = 0;
+  level = 0; // of the JLPT list being read
+  levels = new Map<string, number>(); // JMdict id → JLPT level
   private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [] };
   constructor(
     private tx: Transaction,
@@ -276,7 +288,7 @@ class Writer {
     const id = ++this.lastId;
     this.entries++;
     this.push("entries", [id, pack, language, e.word, e.wordClass, e.common ? 1 : 0,
-      JSON.stringify(e.senses.slice(0, 8)), JSON.stringify((e.examples ?? []).slice(0, 4))]);
+      JSON.stringify(e.senses.slice(0, 8)), JSON.stringify((e.examples ?? []).slice(0, 4)), e.jlpt ?? null]);
     for (const f of e.forms) this.push("forms", [language, f.form, f.rank, id, f.reading, pack]);
   }
   inflection(form: string, lemma: string) {
@@ -304,6 +316,11 @@ class Writer {
 // ── Parsers: one line of a source file → rows ───────────────────────────
 
 const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
+  jlpt(line, w) {
+    const id = line.match(/^(\d+),/)?.[1];
+    if (id && !w.levels.has(id)) w.levels.set(id, w.level);
+  },
+
   jmdict(line, w) {
     if (!line.startsWith('{"id":')) return;
     const e = JSON.parse(trimRecord(line));
@@ -330,6 +347,7 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
       wordClass: jmdictClass(e.sense[0].partOfSpeech),
       common: [...e.kanji, ...e.kana].some((k: any) => k.common),
       senses, examples, forms,
+      jlpt: w.levels.get(e.id),
     });
   },
 
@@ -349,7 +367,9 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
     const senses = defs.split("/").filter((d) => d && !d.startsWith("CL:"));
     if (!senses.length) return;
     const reading = pinyin.split(" ").map(toneMark).join(" ");
-    const rank = /^(surname|variant of|old variant|archaic)/.test(senses[0]) ? 10 : 0;
+    // Names and bound or literary uses are rarely the meaning someone is looking for
+    const rank = /^[A-Z]/.test(pinyin) || /^(surname|variant of|old variant|archaic|used in)/.test(senses[0]) ? 10
+      : /^\((bound form|literary|archaic|old)/.test(senses[0]) ? 5 : 0;
     w.entry({
       word: simplified,
       wordClass: senses[0].startsWith("to ") ? "verb" : "other",

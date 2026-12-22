@@ -147,8 +147,6 @@
 .cf-bot { display:flex; justify-content:center; padding-top:4px; }
 .flip-cue { font-size:9px; color:var(--ctp-overlay0); letter-spacing:.06em; }
 .word-tok { position:relative; }
-.word-tok:hover .tok-circle,
-.tok-circle.active { display:block; }
 .card-back { background:var(--ctp-mantle); border:1px solid var(--ctp-surface1); }
 .cb-inner { display:flex; flex-direction:column; height:100%; }
 .cb-hdr { display:flex; justify-content:space-between; align-items:flex-start; padding:9px 11px 7px; border-bottom:1px solid var(--ctp-surface0); background:var(--ctp-mantle); flex-shrink:0; }

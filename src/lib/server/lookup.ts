@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { getDB } from "./db";
 import { getDictDB, installedLanguages, type Example } from "./dictionaries";
 import { analyzeJapanese } from "./reading";
+import { romajiToKana, toKatakana } from "$lib/romaji";
+import { segmentChinese } from "./chinese";
 import { startingEase } from "$lib/srs";
 
 export interface WordData {
@@ -18,6 +20,7 @@ export interface WordData {
   frequency_hint: string;
   word_class: string;
   entry_id?: number;
+  jlpt?: number | null; // 5 (easiest) to 1
   others: { entry_id: number; word: string; reading: string | null; translation: string }[];
 }
 
@@ -43,6 +46,25 @@ export async function detectLanguage(word: string, deckLang?: string | null): Pr
 async function isForm(form: string, lang: string) {
   const r = await (await getDictDB()).execute({ sql: "SELECT 1 FROM forms WHERE language=? AND form=? LIMIT 1", args: [lang, form] });
   return r.rows.length > 0;
+}
+
+export interface Entry { id: number; form: string; word: string; reading: string | null; common: number; jlpt: number | null; word_class: string; senses: string }
+
+// All entries for each spelling, best match first
+export async function findEntries(forms: Iterable<string>, lang: string): Promise<Map<string, Entry[]>> {
+  const db = await getDictDB();
+  const all = [...new Set(forms)];
+  const byForm = new Map<string, Entry[]>();
+  for (let i = 0; i < all.length; i += 500) {
+    const chunk = all.slice(i, i + 500);
+    const rows = (await db.execute({
+      sql: `SELECT e.id, e.word, e.common, e.jlpt, e.word_class, e.senses, f.form, f.reading FROM forms f JOIN entries e ON e.id=f.entry_id
+            WHERE f.language=? AND f.form IN (${chunk.map(() => "?").join(",")}) ORDER BY f.rank, e.id`,
+      args: [lang, ...chunk],
+    })).rows as unknown as Entry[];
+    for (const row of rows) byForm.set(row.form, [...(byForm.get(row.form) ?? []), row]);
+  }
+  return byForm;
 }
 
 // Dictionary form of a word (潤んだ → 潤む), or null if no installed dictionary has it
@@ -88,6 +110,7 @@ export async function lookup(word: string, lang: string, entryId = 0): Promise<W
   const examples = (JSON.parse(top.examples) as Example[]).slice(0, 2);
   return {
     entry_id: top.id,
+    jlpt: top.jlpt,
     word: base,
     originalWord: base !== word ? word : undefined,
     language: lang,
@@ -96,7 +119,7 @@ export async function lookup(word: string, lang: string, entryId = 0): Promise<W
     translation: senses[0],
     examples: examples.map((x) => (x.en ? `${x.text}\n${x.en}` : x.text)),
     words: await keyWords(examples.map((x) => x.text), base, lang),
-    difficulty_hint: await difficulty(base, lang, !!top.common),
+    difficulty_hint: await difficulty(base, lang, !!top.common, top.jlpt),
     frequency_hint: lang !== "Japanese" ? "sometimes" : top.common ? "common" : examples.length ? "sometimes" : "rare",
     word_class: top.word_class,
     others: rest.map((r) => ({ entry_id: r.id, word: r.word, reading: r.reading, translation: JSON.parse(r.senses)[0] })),
@@ -112,6 +135,23 @@ export interface EnglishMatch {
   translation: string;
   word_class: string;
   common: boolean;
+  exact?: boolean; // the meaning is just the query
+}
+
+// Japanese words typed in Latin letters: neko, tabeta, rāmen
+export async function searchRomaji(query: string): Promise<EnglishMatch[]> {
+  const found = new Map<number, EnglishMatch>();
+  for (const kana of new Set([romajiToKana(query), romajiToKana(query, "お")])) {
+    if (!kana) continue;
+    for (const spelling of [kana, toKatakana(kana), toKatakana(kana).replace(/([オコソトノホモヨロゴゾドボポョ])ウ/g, "$1ー")]) {
+      const base = await findBaseForm(spelling, "Japanese");
+      if (!base) continue;
+      for (const e of ((await findEntries([base], "Japanese")).get(base) ?? []).slice(0, 5)) {
+        if (!found.has(e.id)) found.set(e.id, { entry_id: e.id, word: e.word, reading: e.reading, translation: JSON.parse(e.senses)[0], word_class: e.word_class, common: !!e.common });
+      }
+    }
+  }
+  return [...found.values()].sort((a, b) => Number(b.common) - Number(a.common)).slice(0, 8);
 }
 
 const normalizeGloss = (s: string) =>
@@ -131,14 +171,26 @@ export async function searchEnglish(query: string, lang: string): Promise<Englis
     .map((row) => ({ row, ...scoreSenses(JSON.parse(row.senses), q) }))
     .map((m) => ({ ...m, score: m.score + (m.row.common ? 30 : 0) + m.row.examples * 2 }))
     .sort((a, b) => b.score - a.score)
-    .slice(0, 20);
+    .slice(0, lang === "Chinese" ? 100 : 20);
   if (!best.length) return [];
+  if (lang === "Chinese") {
+    // The Chinese dictionary doesn't say which words are common, but common words start many others: 吃, 吃饭, 吃惊…
+    for (const m of best) {
+      const { n } = (await (await getDictDB()).execute({
+        sql: "SELECT COUNT(*) n FROM (SELECT 1 FROM forms WHERE language=? AND form>=? AND form<? LIMIT 200)",
+        args: [lang, m.row.word, m.row.word + "\uFFFF"],
+      })).rows[0];
+      m.score += Math.log2(Number(n) + 1) * 4;
+    }
+    best.sort((a, b) => b.score - a.score).splice(20);
+  }
   const readings = (await (await getDictDB()).execute({
     sql: `SELECT f.entry_id, f.reading FROM forms f JOIN entries e ON e.id=f.entry_id AND f.form=e.word
           WHERE f.language=? AND f.form IN (${best.map(() => "?").join(",")})`,
     args: [lang, ...best.map((m) => m.row.word)],
   })).rows;
-  return best.map(({ row, sense }) => ({
+  return best.map(({ row, sense, exact }) => ({
+    exact,
     entry_id: row.id,
     word: row.word,
     reading: (readings.find((r) => r.entry_id === row.id)?.reading as string) ?? null,
@@ -150,20 +202,21 @@ export async function searchEnglish(query: string, lang: string): Promise<Englis
 
 // A meaning that is exactly the query beats one that mentions it, and earlier meanings beat later ones
 function scoreSenses(senses: string[], q: string) {
-  let best = { score: 0, sense: senses[0] };
+  let best = { score: 0, sense: senses[0], exact: false };
   senses.forEach((sense, i) => sense.split("; ").forEach((gloss, j) => {
     const g = normalizeGloss(gloss);
     const score = g === q ? 100 - i * 10 - j * 3
       : ` ${g} `.includes(` ${q} `) ? 45 - i * 5 - j - Math.min(g.length - q.length, 20)
       : 0;
-    if (score > best.score) best = { score, sense };
+    if (score > best.score) best = { score, sense, exact: g === q };
   }));
   return best;
 }
 
 // Only Japanese data says how common a word is and in which school year its kanji are taught
-export async function difficulty(word: string, lang: string, common: boolean) {
+export async function difficulty(word: string, lang: string, common: boolean, jlpt: number | null = null) {
   if (lang !== "Japanese") return "intermediate";
+  if (jlpt) return jlpt >= 4 ? "beginner" : jlpt >= 2 ? "intermediate" : "advanced";
   if (!common) return "advanced";
   const grades = (await kanjiInfo(word)).map((k) => k.grade ?? 99);
   return grades.every((g) => g <= 4) ? "beginner" : "intermediate";
@@ -178,7 +231,9 @@ export async function keyWords(texts: string[], word: string, lang: string): Pro
       .filter((t) => ["名詞", "動詞", "形容詞", "副詞"].includes(t.pos) && !["非自立", "代名詞", "数", "接尾"].includes(t.pos_detail_1))
       .map((t) => (t.basic_form === "*" ? t.surface_form : t.basic_form))
       .filter((t) => t !== "する");
-  } else if (lang !== "Chinese") {
+  } else if (lang === "Chinese") {
+    candidates = (await segmentChinese(texts)).flat();
+  } else {
     candidates = texts.join(" ").match(/\p{L}[\p{L}\p{M}'’-]*/gu)?.filter((t) => lang === "Korean" || t.length > 3) ?? [];
   }
   const found = new Set<string>();
@@ -232,8 +287,8 @@ function distance(a: string, b: string): number {
 }
 
 // A dictionary word related to the deck: shares a kanji, or appears in its example sentences
-export async function discover(cards: { word: string; words: string[] }[], lang: string): Promise<WordData | null> {
-  const owned = new Set(cards.map((c) => c.word));
+export async function discover(cards: { word: string; words: string[] }[], lang: string, known: string[] = []): Promise<WordData | null> {
+  const owned = new Set([...cards.map((c) => c.word), ...known]);
   const candidates = new Set(cards.flatMap((c) => c.words));
   if (lang === "Japanese") {
     const kanji = shuffle([...new Set(cards.flatMap((c) => c.word.match(KANJI) ?? []))]).slice(0, 5);

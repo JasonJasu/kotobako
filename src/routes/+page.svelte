@@ -244,7 +244,7 @@
 <style>
 .page { display:flex; flex-direction:column; height:100%; overflow:hidden; background:var(--ctp-base); }
 .toolbar { display:flex; align-items:center; justify-content:space-between; padding:8px 14px; border-bottom:1px solid var(--ctp-surface0); flex-shrink:0; gap:10px; }
-.tl,.tr { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+.tl { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
 .page-title { font-size:13px; font-weight:600; color:var(--ctp-text); letter-spacing:.04em; }
 .stat-pill { font-size:10px; padding:2px 8px; border-radius:20px; }
 .stat-pill.due { background:rgba(243,139,168,.12); color:var(--ctp-red); border:1px solid rgba(243,139,168,.2); }
@@ -264,15 +264,11 @@
 .cell-in  { animation:fade-in .38s cubic-bezier(0.23,1,0.32,1) both; }
 @keyframes fade-in { from { opacity:0; transform:scale(.96); } }
 .sk-cell { border-radius:12px; background:var(--ctp-mantle); border:1px solid var(--ctp-surface0); padding:14px; display:flex; flex-direction:column; gap:10px; }
-.disc-badge { position:absolute; top:-6px; right:9px; z-index:10; padding:1px 7px; background:var(--ctp-lavender); border-radius:10px; font-size:9px; font-weight:800; color:var(--ctp-crust); letter-spacing:.07em; }
-.sk-row { display:flex; align-items:center; gap:8px; }
 .sk-word { height:20px; width:55%; border-radius:5px; }
 .sk-word.big { height:36px; width:50%; }
-.sk-badge { height:16px; width:20%; border-radius:4px; }
 .sk-line { height:11px; width:90%; border-radius:4px; }
 .sk-line.short { width:60%; }
-.sk-line.short2 { width:40%; }
-.sk-word,.sk-word.big,.sk-badge,.sk-line { background:linear-gradient(90deg,var(--ctp-surface0) 25%,var(--ctp-surface1) 50%,var(--ctp-surface0) 75%); background-size:200%; animation:shimmer 1.3s infinite; }
+.sk-word, .sk-word.big, .sk-line { background:linear-gradient(90deg,var(--ctp-surface0) 25%,var(--ctp-surface1) 50%,var(--ctp-surface0) 75%); background-size:200%; animation:shimmer 1.3s infinite; }
 @keyframes shimmer { to { background-position:-200% 0; } }
 .legend { display:flex; justify-content:space-between; padding:5px 14px; border-top:1px solid var(--ctp-surface0); font-size:9px; color:var(--ctp-overlay0); flex-shrink:0; }
 .disc-err { background:none; border:none; font-family:var(--font-ui); font-size:12px; color:var(--ctp-peach); }

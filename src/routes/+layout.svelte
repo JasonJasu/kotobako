@@ -4,7 +4,8 @@
   import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import { api } from '$lib/api';
-  import { formatDays } from '$lib/srs';
+  import { playWord } from '$lib/audio';
+  import ManagePanel from '$lib/components/ManagePanel.svelte';
   let { children } = $props();
 
   let activeDeckId = $state('');
@@ -25,6 +26,7 @@
     loadDecks,
     loadStats,
     get deletedCard() { return deletedCard; },
+    cardDeleted(id: string) { deletedCard = id; loadStats(); },
     get settings() { return settings; },
     async saveSettings(changes: object) { settings = await api('/api/settings', 'PATCH', changes); }
   });
@@ -75,14 +77,6 @@
   let dictMatches: any = $state(null); // English search results
   let addingWord: Record<string, boolean> = $state({});
   let addedWords: Set<string> = $state(new Set());
-  // Manage
-  let allCards: any[] = $state([]);
-  let manageLoading = $state(false);
-  let manageSearch = $state('');
-  let expandedCard: string | null = $state(null);
-  let cardEdits: Record<string, { meaning: string; translation: string }> = $state({});
-  let savingCard: string | null = $state(null);
-
   // Dictionary add-ons
   let packs: any[] = $state([]);
   let showPacks = $state(false);
@@ -142,49 +136,12 @@
     if (!decks.some(d => d.id === activeDeckId)) activeDeckId = decks[0]?.id ?? '';
     await loadStats();
   }
-  async function saveCardEdit(id: string) {
-    const edits = cardEdits[id];
-    if (!edits) return;
-    savingCard = id;
-    try {
-      const r = await fetch(`/api/cards/${id}`, {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(edits)
-      });
-      if (r.ok) {
-        allCards = allCards.map(c => c.id === id ? { ...c, ...edits } : c);
-        const { [id]: _, ...rest } = cardEdits;
-        cardEdits = rest;
-        refreshToken++;
-      }
-    } finally { savingCard = null; }
-  }
-  function editCard(c: any, change: Partial<{ meaning: string; translation: string }>) {
-    cardEdits = { ...cardEdits, [c.id]: { ...(cardEdits[c.id] ?? { meaning: c.meaning ?? '', translation: c.translation ?? '' }), ...change } };
-  }
-
   async function loadStats() {
     const id = activeDeckId;
     if (!id) return;
     const fresh = await api(`/api/stats?deck_id=${id}`).catch(() => null);
     if (fresh && id === activeDeckId) stats = fresh;
   }
-  async function loadAllCards() {
-    if (!activeDeckId) return;
-    manageLoading = true;
-    allCards = await fetch(`/api/cards?deck_id=${activeDeckId}`).then(r => r.json());
-    manageLoading = false;
-  }
-  async function deleteCard(id: string) {
-    await fetch(`/api/cards?id=${id}`, { method: 'DELETE' });
-    allCards = allCards.filter(c => c.id !== id);
-    deletedCard = id;
-    loadStats(); refreshToken++;
-  }
-  async function markForgotten(id: string) {
-    await fetch(`/api/cards/${id}?action=mark-forgotten`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-    await loadAllCards(); loadStats(); refreshToken++;
-  }
-
   // Deck CRUD
   async function saveDeck() {
     if (!newDeckName.trim()) return;
@@ -360,20 +317,8 @@
   afterNavigate(() => { menuOpen = false; });
 
   $effect(() => { if (page.url.pathname === '/login') return; loadDecks(); loadPacks(); api('/api/settings').then(s => settings = s).catch(() => {}); });
-  $effect(() => { const _ = activeDeckId; loadStats(); if (sidebarView === 'manage') loadAllCards(); });
-  $effect(() => { if (sidebarView === 'manage') loadAllCards(); });
+  $effect(() => { activeDeckId; loadStats(); });
 
-  let filteredCards = $derived(manageSearch
-    ? allCards.filter(c => c.word.includes(manageSearch) || c.translation?.toLowerCase().includes(manageSearch.toLowerCase()))
-    : allCards);
-
-  function intervalLabel(c: any) {
-    if (c.last_quality < 0) return 'new';
-    const days = Math.ceil((c.due_date - Date.now() / 1000) / 86400);
-    return days <= 0 || c.learning ? 'due' : formatDays(days);
-  }
-  function freqColor(f: string) { return f==='common'?'var(--ctp-green)':f==='rare'?'var(--ctp-red)':'var(--ctp-yellow)'; }
-  function diffColor(d: string) { return d==='beginner'?'var(--ctp-green)':d==='advanced'?'var(--ctp-red)':'var(--ctp-peach)'; }
   function activeDeck() { return decks.find(d => d.id === activeDeckId); }
 </script>
 
@@ -403,7 +348,7 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
         辞書
       </button>
-      <button class:active={sidebarView==='manage'} onclick={() => { sidebarView='manage'; loadAllCards(); }}>
+      <button class:active={sidebarView==='manage'} onclick={() => sidebarView='manage'}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
         Manage
       </button>
@@ -419,7 +364,7 @@
 
       <div class="section-hdr-row">
         <span class="section-hdr">Decks</span>
-        <button class="icon-btn" onclick={() => { showDeckForm=true; editingDeck=null; newDeckName=''; newDeckLang='Japanese'; }} title="New deck">
+        <button class="icon-btn" onclick={() => { showDeckForm=true; editingDeck=null; newDeckName=''; newDeckLang='Japanese'; }} title="New deck" aria-label="New deck">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
         </button>
       </div>
@@ -454,17 +399,13 @@
             {#each LANGS as lg}
               <button class="lang-sel-btn" class:on={newDeckLang===lg}
                 style={newDeckLang===lg ? `background:${LANG_COLORS[lg]};border-color:currentColor` : ''}
-                onclick={() => newDeckLang=lg}>
+                title={lg} aria-label={lg} aria-pressed={newDeckLang===lg} onclick={() => newDeckLang=lg}>
                 {LANG_FLAGS[lg]}
               </button>
             {/each}
           </div>
           <div class="deck-form-note">
-            {newDeckLang === 'Japanese' ? 'Kanji → Japanese (default). Overrides auto-detect for this deck.' :
-             newDeckLang === 'Chinese'  ? 'Kanji → Chinese. French accents stay French.' :
-             newDeckLang === 'French'   ? 'French accents (è,ê,î,œ) detected first. Ambiguous → French.' :
-             newDeckLang === 'Spanish'  ? 'Spanish signals (ñ,¿) detected first. Ambiguous accents → French.' :
-             `All words treated as ${newDeckLang}.`}
+            Words are looked up in the {newDeckLang} dictionary.
           </div>
           <div class="deck-form-btns">
             <button class="btn-primary" onclick={saveDeck} disabled={!newDeckName.trim()||savingDeck}>
@@ -474,10 +415,6 @@
           </div>
         </div>
       {/if}
-
-      <div class="lang-priority-note">
-        <strong>Lang priority:</strong> JP kana > kanji (JP) > KO > RU > FR accents > ES signals > FR fallback > EN
-      </div>
 
       <button class="import-toggle" onclick={() => showImport=!showImport}>
         {#if showImport}
@@ -553,7 +490,7 @@
           {:else}
           <textarea bind:value={importText}
             placeholder="不審者　極寒　爽やか&#10;Words split by spaces, newlines, or 全角spaces" rows="5"></textarea>
-          <div class="import-meta">Deck lang: <strong>{activeDeck()?.language ?? '?'}</strong> · dupe-safe · difficulty SRS</div>
+          <div class="import-meta">Looked up in the {activeDeck()?.language ?? ''} dictionary. Words you already have are skipped.</div>
           {#if activeDeck() && !hasPack(activeDeck().language)}
             <button class="spell-chip" onclick={openPacks}>Install the {activeDeck().language} dictionary first →</button>
           {/if}
@@ -615,7 +552,7 @@
             <button class="search-btn jp" onclick={() => dictLookup()}>検</button>
           {/if}
         </div>
-        <div class="dict-hint">Search in the deck's language or in English</div>
+        <div class="dict-hint">{activeDeck()?.language === 'Japanese' ? 'Japanese, romaji or English' : "Search in the deck's language or in English"}</div>
 
         {#if dictError}
           <div class="spell-box">
@@ -651,8 +588,10 @@
           <div class="dict-card">
             <div class="dict-word-row">
               <span class="dict-word jp">{word}</span>
+              {#if dictSingleResult.jlpt}<span class="pos-badge" title="JLPT level (unofficial)">N{dictSingleResult.jlpt}</span>{/if}
+              <button class="dict-edit-btn" aria-label="Play" onclick={() => playWord(word, dictSingleResult.language, dictSingleResult.reading ?? '').catch(() => {})}>🔈</button>
               {#if dictSingleResult.word_class}<span class="pos-badge">{dictSingleResult.word_class}</span>{/if}
-              <button class="dict-edit-btn" class:active={editing}
+              <button class="dict-edit-btn" class:active={editing} aria-label={editing ? 'Cancel edit' : 'Edit'}
                 onclick={() => {
                   if (!editing) {
                     dictEdits = { ...dictEdits, [word]: { meaning: dictSingleResult.meaning, translation: dictSingleResult.translation } };
@@ -786,95 +725,12 @@
 
     <!-- ── MANAGE TAB — inside sidebar ── -->
     {:else}
-      <div class="manage-inner">
-        <div class="manage-search-row">
-          <div class="search-wrap" style="flex:1">
-            <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-            <input class="search-input" bind:value={manageSearch} placeholder="Filter words…" />
-          </div>
-          <span class="manage-count">{filteredCards.length}</span>
-        </div>
-        {#if manageLoading}
-          <div class="manage-loading"><div class="search-spinner" style="margin:0 auto"></div></div>
-        {:else}
-          <div class="mc-list">
-            {#each filteredCards as c (c.id)}
-              {@const isExpanded = expandedCard === c.id}
-              <div class="mc-item" class:mc-item-open={isExpanded}>
-                <div class="mc-row" onclick={() => expandedCard = isExpanded ? null : c.id}>
-                  <div class="mc-main">
-                    <span class="mc-word jp">{c.word}</span>
-                    {#if c.reading}<span class="mc-reading jp">{c.reading}</span>{/if}
-                  </div>
-                  <div class="mc-badges">
-                    <span class="freq-dot" style="background:{freqColor(c.frequency_hint??'sometimes')}" title={c.frequency_hint}></span>
-                    <span class="mc-badge" style={intervalLabel(c)==='due'||intervalLabel(c)==='new'?'color:var(--ctp-red)':''}>{intervalLabel(c)}</span>
-                    <svg class="expand-chevron" class:rotated={isExpanded} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
-                  </div>
-                </div>
-                {#if isExpanded}
-                  <div class="mc-detail">
-                    <div class="mc-fields">
-                      <div class="mc-field">
-                        <div class="mc-flabel">意味</div>
-                        <div class="mc-fval jp">{c.meaning}</div>
-                      </div>
-                      {#if c.translation}
-                        <div class="mc-field">
-                          <div class="mc-flabel">EN</div>
-                          <div class="mc-fval">{c.translation}</div>
-                        </div>
-                      {/if}
-                      {#if (Array.isArray(c.examples) ? c.examples : JSON.parse(c.examples||'[]')).length}
-                        <div class="mc-field">
-                          <div class="mc-flabel">例文</div>
-                          <div class="mc-fval">
-                            {#each (Array.isArray(c.examples) ? c.examples : JSON.parse(c.examples||'[]')).slice(0,2) as ex}
-                              <div class="jp mc-ex">— {ex}</div>
-                            {/each}
-                          </div>
-                        </div>
-                      {/if}
-                      <div class="mc-field">
-                        <div class="mc-flabel">SRS</div>
-                        <div class="mc-fval mc-srs">{c.word_class} · {c.difficulty_hint} · ×{c.repetitions}</div>
-                      </div>
-                    </div>
-                    <div class="mc-actions-row">
-                      <button class="mc-act-btn forgotten" onclick={() => markForgotten(c.id)}>
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0"/><path d="M12 8v4M12 16h.01"/></svg>
-                        Forgot
-                      </button>
-                      <button class="mc-act-btn delete" onclick={() => deleteCard(c.id)}>
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-                        Delete
-                      </button>
-                    </div>
-                    <div class="mc-rewrite">
-                      <textarea class="mc-prompt" placeholder="Meaning" rows="3"
-                        value={cardEdits[c.id]?.meaning ?? c.meaning ?? ''}
-                        oninput={(e) => editCard(c, { meaning: e.currentTarget.value })}></textarea>
-                      <input class="dict-edit-eng" type="text" placeholder="English translation"
-                        value={cardEdits[c.id]?.translation ?? c.translation ?? ''}
-                        oninput={(e) => editCard(c, { translation: e.currentTarget.value })} />
-                      <button class="mc-rewrite-btn" disabled={!cardEdits[c.id] || savingCard === c.id}
-                        onclick={() => saveCardEdit(c.id)}>
-                        {savingCard === c.id ? 'Saving…' : 'Save changes'}
-                      </button>
-                    </div>
-                  </div>
-                {/if}
-              </div>
-            {/each}
-          </div>
-        {/if}
-      </div>
+      <ManagePanel />
     {/if}
     <div class="side-links">
       {#each LINKS as [href, label]}<a {href} class:active={page.url.pathname === href}>{label}</a>{/each}
     </div>
   </aside>
-
 
   <main class="main">
     {@render children()}
@@ -937,9 +793,6 @@
 .btn-ghost { padding:8px 12px; background:none; border:1px solid var(--ctp-surface1); border-radius:7px; color:var(--ctp-subtext0); font-size:12px; font-family:var(--font-ui); cursor:pointer; transition:border-color .15s,color .15s; }
 .btn-ghost:hover { border-color:var(--ctp-surface2); color:var(--ctp-text); }
 
-.lang-priority-note { padding:6px 12px; font-size:9px; color:var(--ctp-overlay0); line-height:1.6; border-top:1px solid var(--ctp-surface0); margin-top:2px; }
-.lang-priority-note strong { color:var(--ctp-subtext0); }
-
 .import-toggle { margin:6px 10px 0; padding:7px 10px; display:flex; align-items:center; justify-content:center; gap:5px; background:none; border:1px dashed var(--ctp-surface2); border-radius:7px; color:var(--ctp-overlay0); font-size:11px; cursor:pointer; font-family:var(--font-ui); transition:border-color .2s,color .2s; }
 .import-toggle:hover { border-color:var(--ctp-mauve); color:var(--ctp-mauve); }
 .import-panel { padding:8px 10px; display:flex; flex-direction:column; gap:7px; }
@@ -985,7 +838,6 @@
 @keyframes spin { to { transform:rotate(360deg); } }
 
 .dict-hint { font-size:10px; color:var(--ctp-overlay0); padding:0 2px; flex-shrink:0; }
-.dict-hint kbd { background:var(--ctp-surface0); border:1px solid var(--ctp-surface2); border-radius:3px; padding:0 4px; font-size:10px; font-family:var(--font-ui); }
 
 .dict-card { background:var(--ctp-base); border:1px solid var(--ctp-surface1); border-radius:10px; padding:11px; display:flex; flex-direction:column; gap:5px; flex-shrink:0; }
 .card-loading { opacity:.7; }
@@ -1027,8 +879,6 @@
 }
 .dict-action-btn.apply { background:var(--ctp-surface1); color:var(--ctp-text); }
 .dict-action-btn.apply:hover { background:var(--ctp-surface2); }
-.dict-action-btn.generate { background:var(--ctp-mauve); color:var(--ctp-crust); }
-.dict-action-btn.generate:hover:not(:disabled) { opacity:.85; }
 .dict-action-btn:disabled { opacity:.4; cursor:not-allowed; }
 .dict-word { font-size:24px; color:var(--ctp-text); }
 .pos-badge { font-size:9px; padding:1px 6px; background:var(--ctp-surface0); border-radius:4px; color:var(--ctp-mauve); letter-spacing:.07em; }
@@ -1046,84 +896,15 @@
 .btn-save-deck:hover:not(:disabled) { opacity:.85; }
 .btn-save-deck:disabled { opacity:.4; cursor:not-allowed; }
 
-/* Manage inside sidebar */
-.manage-inner { display:flex; flex-direction:column; flex:1; min-height:0; overflow:hidden; }
-.manage-search-row { display:flex; align-items:center; gap:8px; padding:8px 10px; border-bottom:1px solid var(--ctp-surface0); flex-shrink:0; }
-.manage-count { font-size:11px; color:var(--ctp-overlay0); white-space:nowrap; flex-shrink:0; }
-.manage-loading { display:flex; align-items:center; justify-content:center; padding:40px; }
-.mc-list { flex:1; overflow-y:auto; padding:8px 10px; display:flex; flex-direction:column; gap:5px; }
-
-/* Individual word item */
-.mc-item {
-  border-radius:10px; background:var(--ctp-mantle); border:1px solid var(--ctp-surface0);
-  transition:border-color .15s;
-}
-.mc-item:hover { border-color:var(--ctp-surface2); }
-.mc-item.mc-item-open { border-color:var(--ctp-mauve); background:var(--ctp-base); }
-.mc-row {
-  display:flex; align-items:center; justify-content:space-between;
-  padding:8px 10px; cursor:pointer; gap:8px; user-select:none;
-}
-.mc-main { display:flex; align-items:baseline; gap:10px; flex:1; min-width:0; }
-.mc-word { font-size:15px; color:var(--ctp-text); line-height:1.3; flex-shrink:0; font-family:var(--font-jp); }
-.mc-reading { font-size:11px; color:var(--ctp-blue); font-family:var(--font-jp); }
-.mc-badges { display:flex; align-items:center; gap:7px; flex-shrink:0; }
-.mc-badge { font-size:10px; padding:2px 7px; background:var(--ctp-surface0); border-radius:4px; color:var(--ctp-subtext0); }
-.freq-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
-.expand-chevron { color:var(--ctp-overlay0); transition:transform .2s; flex-shrink:0; }
-.expand-chevron.rotated { transform:rotate(180deg); }
-.interval-badge { font-size:9px; padding:2px 6px; background:var(--ctp-surface0); border-radius:4px; color:var(--ctp-subtext0); }
-
-/* Expanded detail */
-.mc-detail {
-  padding:12px 14px 14px; border-top:1px solid var(--ctp-surface0);
-  display:flex; flex-direction:column; gap:12px;
-}
-.mc-fields { display:flex; flex-direction:column; gap:8px; }
-.mc-field { display:flex; gap:12px; align-items:flex-start; }
 .mc-flabel {
   font-size:9px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
   color:var(--ctp-mauve); min-width:30px; flex-shrink:0; padding-top:3px;
 }
-.mc-fval { font-size:13px; color:var(--ctp-subtext1); line-height:1.7; flex:1; }
-.mc-ex { font-size:12px; color:var(--ctp-overlay1); line-height:1.8; }
-.mc-srs { font-size:11px !important; color:var(--ctp-overlay0) !important; }
-
-.mc-actions-row { display:flex; gap:8px; }
-.mc-act-btn {
-  display:flex; align-items:center; gap:6px;
-  padding:7px 12px; border:none; border-radius:7px;
-  font-size:12px; font-family:var(--font-ui); cursor:pointer; transition:all .15s;
-}
-.mc-act-btn.forgotten { background:rgba(249,226,175,.1); color:var(--ctp-yellow); border:1px solid rgba(249,226,175,.2); }
-.mc-act-btn.forgotten:hover { background:rgba(249,226,175,.18); }
-.mc-act-btn.delete { background:rgba(243,139,168,.1); color:var(--ctp-red); border:1px solid rgba(243,139,168,.2); }
-.mc-act-btn.delete:hover { background:rgba(243,139,168,.18); }
-
-.mc-rewrite { display:flex; flex-direction:column; gap:6px; border-top:1px solid var(--ctp-surface0); padding-top:12px; }
-.mc-prompt {
-  width:100%; background:var(--ctp-base); border:1px solid var(--ctp-surface1);
-  border-radius:7px; color:var(--ctp-text); font-family:var(--font-ui);
-  font-size:12px; padding:8px 10px; resize:vertical; outline:none; line-height:1.5;
-  min-height:60px;
-}
-.mc-prompt:focus { border-color:var(--ctp-mauve); }
-.mc-rewrite-btn {
-  padding:8px 14px; background:var(--ctp-surface0); border:1px solid var(--ctp-surface2);
-  border-radius:7px; color:var(--ctp-lavender); font-size:12px; font-family:var(--font-ui);
-  cursor:pointer; transition:all .15s; align-self:flex-start;
-}
-.mc-rewrite-btn:hover:not(:disabled) { background:var(--ctp-surface1); border-color:var(--ctp-lavender); }
-.mc-rewrite-btn:disabled { opacity:.4; cursor:not-allowed; }
 
 /* Dict prompt area */
-.dict-prompt-wrap { display:flex; flex-direction:column; gap:6px; margin-top:4px; border-top:1px solid var(--ctp-surface0); padding-top:8px; }
-.mc-prompt-btn { padding:6px 12px; background:var(--ctp-surface0); border:1px solid var(--ctp-surface2); border-radius:6px; color:var(--ctp-lavender); font-size:11px; font-family:var(--font-ui); cursor:pointer; transition:all .15s; }
-.mc-prompt-btn:hover:not(:disabled) { background:var(--ctp-surface1); border-color:var(--ctp-lavender); }
-.mc-prompt-btn:disabled { opacity:.4; cursor:not-allowed; }
 
 .main { flex:1; overflow:hidden; display:flex; flex-direction:column; min-width:0; }
-.dict-meaning, .dict-ex, .mc-fval, .mc-ex { white-space:pre-line; }
+.dict-meaning, .dict-ex { white-space:pre-line; }
 .dict-others { font-size:11px; color:var(--ctp-subtext0); margin:8px 0; }
 .packs { display:flex; flex-direction:column; gap:6px; }
 .pack { display:flex; align-items:center; gap:5px; padding:8px; background:var(--ctp-base); border-radius:7px; }
@@ -1157,11 +938,11 @@
   .nav-tabs button { font-size:14px; padding:14px 2px; }
   .deck-item-btn { font-size:16px; padding:13px 10px; }
   .icon-btn, .icon-btn-sm { padding:12px; }
-  .import-toggle, .btn-primary, .btn-ghost, .btn-save-deck, .mc-act-btn, .mc-rewrite-btn { font-size:14px; padding:12px; }
-  .import-panel textarea, .search-input, .deck-form-input, .mc-prompt, .dict-edit-field, .dict-edit-eng { font-size:16px; }
+  .import-toggle, .btn-primary, .btn-ghost, .btn-save-deck { font-size:14px; padding:12px; }
+  .import-panel textarea, .search-input, .deck-form-input, .dict-edit-field, .dict-edit-eng { font-size:16px; }
   .spell-chip, .dict-word-chip, .known-btn { font-size:14px; padding:9px 13px; }
-  .dict-meaning, .dict-ex, .mc-fval, .match { font-size:14px; }
-  .import-meta, .dict-hint, .pack-info, .pack-credit, .lang-priority-note, .section-hdr, .stat-l { font-size:12px; }
+  .dict-meaning, .dict-ex, .match { font-size:14px; }
+  .import-meta, .dict-hint, .pack-info, .pack-credit, .section-hdr, .stat-l { font-size:12px; }
   .side-links a { font-size:14px; padding:13px 8px; }
 }
 .side-links { margin-top:auto; display:flex; flex-wrap:wrap; gap:4px; padding:10px; border-top:1px solid var(--ctp-surface0); flex-shrink:0; }

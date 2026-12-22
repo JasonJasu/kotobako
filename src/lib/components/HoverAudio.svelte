@@ -58,15 +58,10 @@
   position:absolute; top:-13px; right:-15px;
   width:22px; height:22px; pointer-events:none; z-index:5;
 }
-.audio-circle.sm {
-  position:absolute; top:-8px; right:-10px;
-  width:16px; height:16px;
-}
 .arc-bg   { fill:none; stroke:var(--ctp-surface1); stroke-width:2; }
 .arc-fill { stroke:var(--ctp-mauve); }
 .arc-dot  { fill:var(--ctp-mauve); }
-.audio-circle.playing .arc-dot,
-.audio-circle.sm.playing .arc-dot { animation:pulse-dot .6s ease infinite alternate; }
+.audio-circle.playing .arc-dot { animation:pulse-dot .6s ease-in-out infinite alternate; }
 @keyframes pulse-dot { from { r:2; } to { r:4; } }
 .wrap { position:relative; display:inline-flex; align-items:center; }
 .speak { background:none; border:none; cursor:pointer; font-size:15px; line-height:1; padding:6px; opacity:.6; }

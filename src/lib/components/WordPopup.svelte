@@ -71,7 +71,6 @@
 </div>
 
 <style>
-.sk-cell { border-radius:12px; background:var(--ctp-mantle); border:1px solid var(--ctp-surface0); padding:14px; display:flex; flex-direction:column; gap:10px; }
 .word-popup { position:fixed; z-index:500; width:260px; background:var(--ctp-mantle); border:1px solid var(--ctp-surface1); border-radius:12px; padding:12px; box-shadow:0 12px 40px rgba(0,0,0,.7); display:flex; flex-direction:column; gap:7px; pointer-events:all; }
 .wp-shimmer { display:flex; flex-direction:column; gap:8px; }
 .wp-header { display:flex; align-items:baseline; gap:7px; flex-wrap:wrap; }
@@ -97,14 +96,10 @@
 .wp-add { padding:7px; background:var(--ctp-mauve); border:none; border-radius:7px; color:var(--ctp-crust); font-size:11px; font-family:var(--font-ui); font-weight:700; cursor:pointer; transition:opacity .15s; }
 .wp-add:hover:not(:disabled) { opacity:.85; }
 .wp-add:disabled { opacity:.4; cursor:not-allowed; }
-.sk-row { display:flex; align-items:center; gap:8px; }
 .sk-word { height:20px; width:55%; border-radius:5px; }
-.sk-word.big { height:36px; width:50%; }
-.sk-badge { height:16px; width:20%; border-radius:4px; }
 .sk-line { height:11px; width:90%; border-radius:4px; }
 .sk-line.short { width:60%; }
-.sk-line.short2 { width:40%; }
-.sk-word,.sk-word.big,.sk-badge,.sk-line { background:linear-gradient(90deg,var(--ctp-surface0) 25%,var(--ctp-surface1) 50%,var(--ctp-surface0) 75%); background-size:200%; animation:shimmer 1.3s infinite; }
+.sk-word, .sk-line { background:linear-gradient(90deg,var(--ctp-surface0) 25%,var(--ctp-surface1) 50%,var(--ctp-surface0) 75%); background-size:200%; animation:shimmer 1.3s infinite; }
 @keyframes shimmer { to { background-position:-200% 0; } }
 .word-popup { max-height:60vh; overflow-y:auto; }
 @media (max-width: 768px) {

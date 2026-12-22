@@ -1,6 +1,6 @@
 import { json } from "@sveltejs/kit";
 import { getDB } from "$lib/server/db";
-import { detectLanguage, findBaseForm, hasDictionary, lookup, saveCard, searchEnglish, suggest } from "$lib/server/lookup";
+import { detectLanguage, findBaseForm, hasDictionary, lookup, saveCard, searchEnglish, searchRomaji, suggest } from "$lib/server/lookup";
 
 async function lookupWord(word: string, lang: string | null, entry?: number) {
   const language = await detectLanguage(word, lang);
@@ -19,16 +19,20 @@ async function lookupWord(word: string, lang: string | null, entry?: number) {
 }
 
 // One word → its data; several → an array in the same order. Misses carry an `error`.
-// Latin text that isn't a word in the language is searched as English → { matches }.
+// Latin text that isn't a word in the language is searched as English and romaji → { matches }.
 export async function GET({ url }) {
   const words = (url.searchParams.get("word") ?? "").split(/[\s\u3000]+/).filter(Boolean);
   const lang = url.searchParams.get("lang");
   if (!words.length) return json({ error: "word required" }, { status: 400 });
   const query = words.join(" ");
-  if (lang && lang !== "English" && /^[\x20-\x7E]*[a-z][\x20-\x7E]*$/i.test(query) && (await hasDictionary(lang))) {
+  if (lang && lang !== "English" && /^[\x20-\x7Eāēōūâêôû]*[a-z][\x20-\x7Eāēōūâêôû]*$/i.test(query) && (await hasDictionary(lang))) {
     const direct = await Promise.all(words.map((w) => findBaseForm(w, lang)));
     if (!direct.some(Boolean)) {
-      const matches = await searchEnglish(query, lang);
+      const english = await searchEnglish(query, lang);
+      const romaji = lang === "Japanese" ? await searchRomaji(query) : [];
+      // "sake" is both: words that mean exactly that come first, then words read that way
+      const all = [...english.filter((m) => m.exact).slice(0, romaji.length ? 5 : 20), ...romaji, ...english];
+      const matches = all.filter((m, i) => all.findIndex((x) => x.entry_id === m.entry_id) === i).slice(0, 20);
       if (matches.length) return json({ query, language: lang, matches });
     }
   }

@@ -49,11 +49,21 @@ const asArray = (rows) => `{\n"words": [\n${rows.join(',\n')}]\n}`;
 
 export async function installJapanese() {
 	const d = await load('/src/lib/server/dictionaries.ts');
+	const jlpt = join(dir, 'n5.csv');
+	writeFileSync(jlpt, 'jmdict_seq,kana,kanji,waller_definition\n1,たべる,食べる,to eat\n6,ねこ,猫,cat\n5,ふしんしゃ,不審者,"suspicious, odd person"\n');
 	await d.importPack('jmdict', [
+		{ format: 'jlpt', path: jlpt, level: 5 },
 		{ format: 'jmdict', path: dictFile('jm.gz', asArray(words)) },
 		{ format: 'kanjidic', path: dictFile('kd.gz', asArray(kanji)) }
 	]);
 	return d;
+}
+
+export async function installChinese() {
+	const d = await load('/src/lib/server/dictionaries.ts');
+	const lines = ['# CC-CEDICT', '好 好 [hao3] /good/', '很 很 [hen3] /very/', '王 王 [Wang2] /surname Wang/', '王 王 [wang2] /king/',
+		'學習 学习 [xue2 xi2] /to learn; to study/', '中文 中文 [Zhong1 wen2] /Chinese language/', '我 我 [wo3] /I; me/'];
+	await d.importPack('cc-cedict', [{ format: 'cedict', path: dictFile('cc.gz', lines.join('\n')) }]);
 }
 
 export async function openDatabase() {
