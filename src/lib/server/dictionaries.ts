@@ -1,0 +1,424 @@
+// Installable dictionary add-ons. Data lives in its own SQLite file so it can be
+// removed or rebuilt without touching decks and review history.
+import { createClient, type Client, type InValue, type Transaction } from "@libsql/client";
+import { createHash, randomUUID } from "node:crypto";
+import { createReadStream, createWriteStream } from "node:fs";
+import { rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { createGunzip } from "node:zlib";
+
+const DICT_DB_PATH = process.env.DICT_DB_PATH ?? join(process.cwd(), "dictionaries.db");
+
+type Format = "jmdict" | "kanjidic" | "cedict" | "wiktionary";
+type Source = { format: Format; url: string } | { format: Format; repo: string; asset: RegExp };
+interface Pack {
+  id: string;
+  language: string;
+  name: string;
+  downloadMB: number;
+  credit: string;
+  sources: Source[];
+}
+
+const wiktionary = (language: string, downloadMB: number): Pack => ({
+  id: `wiktionary-${language.toLowerCase()}`,
+  language,
+  name: "Wiktionary",
+  downloadMB,
+  credit: "Wiktionary via kaikki.org, CC BY-SA",
+  sources: [{ format: "wiktionary", url: `https://kaikki.org/dictionary/${language}/kaikki.org-dictionary-${language}.jsonl.gz` }],
+});
+
+const JMDICT_REPO = "scriptin/jmdict-simplified";
+
+// To support another language, add an entry here (and a parser if the format is new).
+export const PACKS: Pack[] = [
+  {
+    id: "jmdict",
+    language: "Japanese",
+    name: "JMdict + KANJIDIC",
+    downloadMB: 16,
+    credit: "JMdict/KANJIDIC © EDRDG, CC BY-SA 4.0. Examples: Tatoeba, CC BY 2.0",
+    sources: [
+      { format: "jmdict", repo: JMDICT_REPO, asset: /^jmdict-examples-eng-.*\.json\.tgz$/ },
+      { format: "kanjidic", repo: JMDICT_REPO, asset: /^kanjidic2-en-.*\.json\.tgz$/ },
+    ],
+  },
+  {
+    id: "cc-cedict",
+    language: "Chinese",
+    name: "CC-CEDICT",
+    downloadMB: 4,
+    credit: "CC-CEDICT via MDBG, CC BY-SA 4.0",
+    sources: [{ format: "cedict", url: "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz" }],
+  },
+  wiktionary("Korean", 22),
+  wiktionary("French", 59),
+  wiktionary("Spanish", 103),
+  wiktionary("Russian", 91),
+  wiktionary("English", 534),
+];
+
+// ── Database ────────────────────────────────────────────────────────────
+
+let dbPromise: Promise<Client> | null = null;
+
+export function getDictDB(): Promise<Client> {
+  dbPromise ??= openDB().catch((e) => {
+    dbPromise = null;
+    throw e;
+  });
+  return dbPromise;
+}
+
+async function openDB() {
+  const db = createClient({ url: `file:${DICT_DB_PATH}` });
+  // WAL keeps lookups working while a dictionary is being installed
+  await db.execute("PRAGMA journal_mode=WAL");
+  await db.batch([
+    `CREATE TABLE IF NOT EXISTS packs (id TEXT PRIMARY KEY, language TEXT NOT NULL,
+      entries INTEGER NOT NULL, installed_at INTEGER DEFAULT (unixepoch()))`,
+    `CREATE TABLE IF NOT EXISTS entries (id INTEGER PRIMARY KEY, pack TEXT NOT NULL,
+      language TEXT NOT NULL, word TEXT NOT NULL, word_class TEXT NOT NULL,
+      common INTEGER NOT NULL, senses TEXT NOT NULL, examples TEXT NOT NULL)`,
+    `CREATE INDEX IF NOT EXISTS entries_pack ON entries(pack, common)`,
+    // Every spelling of an entry; the lowest rank is the best match for that spelling
+    `CREATE TABLE IF NOT EXISTS forms (language TEXT, form TEXT, rank REAL, entry_id INTEGER,
+      reading TEXT, pack TEXT)`,
+    `CREATE INDEX IF NOT EXISTS forms_lookup ON forms(language, form, rank)`,
+    // Inflected form → dictionary form (Japanese uses kuromoji instead)
+    `CREATE TABLE IF NOT EXISTS inflections (language TEXT, form TEXT, lemma TEXT, pack TEXT)`,
+    `CREATE INDEX IF NOT EXISTS inflections_lookup ON inflections(language, form)`,
+    `CREATE TABLE IF NOT EXISTS kanji (literal TEXT PRIMARY KEY, grade INTEGER,
+      meanings TEXT, readings TEXT, pack TEXT)`,
+  ], "write");
+  // Search index over the English meanings; filled here for dictionaries installed before it existed
+  const indexed = await db.execute("SELECT 1 FROM sqlite_master WHERE name='glosses'");
+  if (!indexed.rows.length) {
+    await db.batch([
+      "CREATE VIRTUAL TABLE glosses USING fts5(senses, content='', contentless_delete=1, tokenize='porter unicode61')",
+      "INSERT INTO glosses(rowid, senses) SELECT id, senses FROM entries WHERE language<>'English'",
+    ], "write");
+    await db.execute("PRAGMA wal_checkpoint(TRUNCATE)");
+  }
+  return db;
+}
+
+export async function listPacks() {
+  const rows = (await (await getDictDB()).execute("SELECT * FROM packs")).rows;
+  return PACKS.map(({ sources, ...pack }) => {
+    const row = rows.find((r) => r.id === pack.id);
+    return { ...pack, installed: !!row, entries: Number(row?.entries ?? 0), installing: installing.has(pack.id) };
+  });
+}
+
+export async function installedLanguages(): Promise<string[]> {
+  return (await (await getDictDB()).execute("SELECT DISTINCT language FROM packs")).rows.map((r) => String(r.language));
+}
+
+const TABLES = ["entries", "forms", "inflections", "kanji"];
+
+async function clearPack(tx: Transaction, id: string) {
+  await tx.execute({ sql: "DELETE FROM glosses WHERE rowid IN (SELECT id FROM entries WHERE pack=?)", args: [id] });
+  for (const table of TABLES) await tx.execute({ sql: `DELETE FROM ${table} WHERE pack=?`, args: [id] });
+  await tx.execute({ sql: "DELETE FROM packs WHERE id=?", args: [id] });
+}
+
+export async function removePack(id: string) {
+  if (installing.size) throw new Error("Wait for the current install to finish");
+  const db = await getDictDB();
+  const tx = await db.transaction("write");
+  try {
+    await clearPack(tx, id);
+    await tx.commit();
+  } finally {
+    tx.close();
+  }
+  await db.execute("VACUUM");
+}
+
+// ── Installing ──────────────────────────────────────────────────────────
+
+type Progress = (p: { phase: "download" | "import"; done: number; total: number }) => void;
+const installing = new Set<string>();
+
+export async function installPack(id: string, onProgress: Progress) {
+  const pack = PACKS.find((p) => p.id === id);
+  if (!pack) throw new Error("Unknown dictionary");
+  if (installing.size) throw new Error("Another dictionary is already being installed");
+  installing.add(id);
+  const files: { format: Format; path: string }[] = [];
+  try {
+    for (const source of pack.sources) {
+      const path = join(tmpdir(), `kotoba-${randomUUID()}.gz`);
+      files.push({ format: source.format, path });
+      await download(source, path, onProgress);
+    }
+    return await importPack(id, files, (done) => onProgress({ phase: "import", done, total: 0 }));
+  } finally {
+    installing.delete(id);
+    await Promise.all(files.map((f) => rm(f.path, { force: true })));
+  }
+}
+
+async function download(source: Source, path: string, onProgress: Progress) {
+  let url: string;
+  let sha256: string | undefined;
+  if ("url" in source) url = source.url;
+  else {
+    const res = await fetch(`https://api.github.com/repos/${source.repo}/releases/latest`, {
+      headers: { "User-Agent": "kotoba" },
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!res.ok) throw new Error(`Could not find the latest dictionary release (${res.status})`);
+    const asset = (await res.json()).assets?.find((a: any) => source.asset.test(a.name));
+    if (!asset) throw new Error("The latest dictionary release has no matching file");
+    url = asset.browser_download_url;
+    sha256 = asset.digest?.match(/^sha256:(.+)$/)?.[1];
+  }
+
+  const res = await fetch(url, { headers: { "User-Agent": "kotoba" } });
+  if (!res.ok || !res.body) throw new Error(`Download failed (${res.status})`);
+  const total = Number(res.headers.get("content-length") ?? 0);
+  const hash = createHash("sha256");
+  let done = 0;
+  let lastReport = 0;
+  const meter = new Transform({
+    transform(chunk, _enc, cb) {
+      hash.update(chunk);
+      done += chunk.length;
+      if (done - lastReport > 500_000 || done === total) {
+        lastReport = done;
+        onProgress({ phase: "download", done, total });
+      }
+      cb(null, chunk);
+    },
+  });
+  await pipeline(Readable.fromWeb(res.body as any), meter, createWriteStream(path));
+  if (sha256 && hash.digest("hex") !== sha256) throw new Error("Download was corrupted, please try again");
+}
+
+// Replaces the pack in one transaction, so a failed import leaves the old data intact.
+export async function importPack(
+  id: string,
+  files: { format: Format; path: string }[],
+  onEntries: (n: number) => void = () => {},
+) {
+  const pack = PACKS.find((p) => p.id === id);
+  if (!pack) throw new Error("Unknown dictionary");
+  const db = await getDictDB();
+  const tx = await db.transaction("write");
+  let entries = 0;
+  try {
+    await clearPack(tx, id);
+    const maxId = (await tx.execute("SELECT COALESCE(MAX(id),0) n FROM entries")).rows[0].n;
+    const w = new Writer(tx, pack, Number(maxId), onEntries);
+    for (const { format, path } of files) {
+      const gunzip = createGunzip();
+      createReadStream(path).on("error", (e) => gunzip.destroy(e)).pipe(gunzip);
+      gunzip.setEncoding("utf8");
+      let rest = "";
+      // Iterating the stream directly (not via readline) makes a corrupt file throw here
+      for await (const chunk of gunzip) {
+        const lines = (rest + chunk).split("\n");
+        rest = lines.pop()!;
+        for (const line of lines) PARSERS[format](line, w);
+        if (w.pending >= 5000) await w.flush();
+      }
+      if (rest) PARSERS[format](rest, w);
+    }
+    await w.flush();
+    if (!w.entries) throw new Error("The dictionary file had no usable entries");
+    await tx.execute({
+      sql: "INSERT INTO glosses(rowid, senses) SELECT id, senses FROM entries WHERE pack=? AND language<>'English'",
+      args: [id],
+    });
+    await tx.execute({ sql: "INSERT INTO packs (id,language,entries) VALUES (?,?,?)", args: [id, pack.language, w.entries] });
+    await tx.commit();
+    entries = w.entries;
+  } finally {
+    tx.close();
+  }
+  await db.execute("PRAGMA wal_checkpoint(TRUNCATE)");
+  return entries;
+}
+
+export type Example = { text: string; en?: string };
+interface NewEntry {
+  word: string;
+  wordClass: string;
+  common?: boolean;
+  senses: string[];
+  examples?: Example[];
+  forms: { form: string; rank: number; reading: string | null }[];
+}
+
+class Writer {
+  entries = 0;
+  pending = 0;
+  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [] };
+  constructor(
+    private tx: Transaction,
+    private pack: Pack,
+    private lastId: number,
+    private onEntries: (n: number) => void,
+  ) {}
+
+  private push(table: string, row: InValue[]) {
+    this.rows[table].push(row);
+    this.pending++;
+  }
+  entry(e: NewEntry) {
+    const { id: pack, language } = this.pack;
+    const id = ++this.lastId;
+    this.entries++;
+    this.push("entries", [id, pack, language, e.word, e.wordClass, e.common ? 1 : 0,
+      JSON.stringify(e.senses.slice(0, 8)), JSON.stringify((e.examples ?? []).slice(0, 4))]);
+    for (const f of e.forms) this.push("forms", [language, f.form, f.rank, id, f.reading, pack]);
+  }
+  inflection(form: string, lemma: string) {
+    if (form !== lemma) this.push("inflections", [this.pack.language, form, lemma, this.pack.id]);
+  }
+  kanji(literal: string, grade: number | null, meanings: string[], readings: string[]) {
+    this.push("kanji", [literal, grade, meanings.join(", "), readings.join("、"), this.pack.id]);
+  }
+  async flush() {
+    for (const [table, rows] of Object.entries(this.rows)) {
+      for (let i = 0; i < rows.length; i += 200) {
+        const chunk = rows.slice(i, i + 200);
+        const tuple = `(${chunk[0].map(() => "?").join(",")})`;
+        await this.tx.execute({ sql: `INSERT INTO ${table} VALUES ${chunk.map(() => tuple).join(",")}`, args: chunk.flat() });
+      }
+      this.rows[table] = [];
+    }
+    this.pending = 0;
+    this.onEntries(this.entries);
+    // The SQLite driver is synchronous: let the server answer other requests between batches
+    await new Promise((r) => setImmediate(r));
+  }
+}
+
+// ── Parsers: one line of a source file → rows ───────────────────────────
+
+const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
+  jmdict(line, w) {
+    if (!line.startsWith('{"id":')) return;
+    const e = JSON.parse(trimRecord(line));
+    const senses: string[] = e.sense.map((s: any) => s.gloss.map((g: any) => g.text).join("; ")).filter(Boolean);
+    if (!senses.length) return;
+    const examples: Example[] = e.sense.flatMap((s: any) => s.examples ?? []).map((x: any) => ({
+      text: x.sentences.find((s: any) => s.lang === "jpn")?.text ?? "",
+      en: x.sentences.find((s: any) => s.lang === "eng")?.text,
+    })).filter((x: Example) => x.text);
+    const usuallyKana = e.sense[0].misc?.includes("uk");
+    const bonus = Math.min(examples.length, 9) / 10;
+    const forms: NewEntry["forms"] = [];
+    e.kanji.forEach((k: any, i: number) => {
+      const reading = e.kana.find((r: any) => r.appliesToKanji.some((a: string) => a === "*" || a === k.text)) ?? e.kana[0];
+      const unusual = k.tags.some((t: string) => ["sK", "rK", "iK", "oK"].includes(t));
+      forms.push({ form: k.text, reading: reading?.text ?? null, rank: (k.common ? 0 : 20) + (unusual ? 10 : 0) + Math.min(i, 5) - bonus });
+    });
+    e.kana.forEach((k: any, i: number) => {
+      forms.push({ form: k.text, reading: k.text, rank: (k.common ? 0 : 20) + (e.kanji.length && !usuallyKana ? 6 : 0) + Math.min(i, 5) - bonus });
+    });
+    const main = usuallyKana ? e.kana[0] : (e.kanji[0] ?? e.kana[0]);
+    w.entry({
+      word: main.text,
+      wordClass: jmdictClass(e.sense[0].partOfSpeech),
+      common: [...e.kanji, ...e.kana].some((k: any) => k.common),
+      senses, examples, forms,
+    });
+  },
+
+  kanjidic(line, w) {
+    if (!line.startsWith('{"literal":')) return;
+    const k = JSON.parse(trimRecord(line));
+    const groups = k.readingMeaning?.groups ?? [];
+    const meanings = groups.flatMap((g: any) => g.meanings).filter((m: any) => m.lang === "en").map((m: any) => m.value);
+    const readings = groups.flatMap((g: any) => g.readings).filter((r: any) => r.type.startsWith("ja_")).map((r: any) => r.value);
+    if (meanings.length) w.kanji(k.literal, k.misc.grade ?? null, meanings.slice(0, 3), readings.slice(0, 6));
+  },
+
+  cedict(line, w) {
+    const m = line.match(/^(\S+) (\S+) \[([^\]]*)\] \/(.*)\/\s*$/);
+    if (!m) return;
+    const [, traditional, simplified, pinyin, defs] = m;
+    const senses = defs.split("/").filter((d) => d && !d.startsWith("CL:"));
+    if (!senses.length) return;
+    const reading = pinyin.split(" ").map(toneMark).join(" ");
+    const rank = /^(surname|variant of|old variant|archaic)/.test(senses[0]) ? 10 : 0;
+    w.entry({
+      word: simplified,
+      wordClass: senses[0].startsWith("to ") ? "verb" : "other",
+      senses,
+      forms: [...new Set([simplified, traditional])].map((form) => ({ form, rank, reading })),
+    });
+  },
+
+  wiktionary(line, w) {
+    if (!line.startsWith("{")) return;
+    const e = JSON.parse(line);
+    if (!e.word || ["name", "character", "symbol", "romanization"].includes(e.pos)) return;
+    const word = plainForm(e.word);
+    const senses: string[] = [];
+    const examples: Example[] = [];
+    let dated = true;
+    for (const s of e.senses ?? []) {
+      const base = s.form_of?.[0]?.word;
+      if (base) {
+        w.inflection(word, plainForm(base));
+        continue;
+      }
+      const gloss = s.glosses?.at(-1);
+      if (!gloss) continue;
+      senses.push(gloss);
+      if (!s.tags?.some((t: string) => ["archaic", "obsolete", "dated", "rare"].includes(t))) dated = false;
+      for (const x of s.examples ?? []) {
+        if (x.text && x.text.length < 160) examples.push({ text: x.text, en: x.english ?? x.translation });
+      }
+    }
+    if (!senses.length) return;
+    let romanized: string | undefined;
+    for (const f of e.forms ?? []) {
+      const tags: string[] = f.tags ?? [];
+      if (tags.includes("romanization")) romanized ??= f.form;
+      else if (f.form && !/[\s-]/.test(f.form) && !tags.some((t) => ["table-tags", "inflection-template", "class"].includes(t)))
+        w.inflection(plainForm(f.form), word);
+    }
+    const reading = romanized ?? e.sounds?.find((s: any) => s.ipa)?.ipa ?? null;
+    const wordClass = ({ noun: "noun", verb: "verb", adj: "adjective", adv: "adverb", phrase: "expression", proverb: "expression", intj: "expression" } as Record<string, string>)[e.pos] ?? "other";
+    w.entry({ word, wordClass, senses, examples, forms: [{ form: word, reading, rank: dated ? 20 : 0 }] });
+  },
+};
+
+// Records are array items: "{…},", or "{…}]" for the last one
+const trimRecord = (line: string) => line.slice(0, line.lastIndexOf("}") + 1);
+
+// Russian headwords mark stress with a combining accent that nobody types
+const plainForm = (s: string) => s.replace(/(?<=[\u0400-\u04FF])\u0301/g, "");
+
+function jmdictClass(pos: string[]): string {
+  for (const p of pos) {
+    if (/^(v\d|vk|vz|vn|vr|vs-|vi$|vt$|v-)/.test(p)) return "verb";
+    if (/^adj-/.test(p) && p !== "adj-no") return "adjective";
+    if (/^adv/.test(p)) return "adverb";
+    if (p === "exp" || p === "int") return "expression";
+    if (/^(n$|n-|pn$)/.test(p)) return "noun";
+  }
+  return "other";
+}
+
+// "hao3" → "hǎo"
+export function toneMark(syllable: string): string {
+  const m = syllable.replace(/u:/g, "ü").replace(/U:/g, "Ü").match(/^([a-zü]+)([1-5])$/i);
+  if (!m) return syllable;
+  const [, s, tone] = m;
+  if (tone === "5") return s;
+  const at = /[ae]/i.test(s) ? s.search(/[ae]/i) : /ou/i.test(s) ? s.search(/o/i) : s.search(/[aeiouü](?!.*[aeiouü])/i);
+  if (at < 0) return s;
+  const mark = ["\u0304", "\u0301", "\u030C", "\u0300"][Number(tone) - 1];
+  return (s.slice(0, at + 1) + mark + s.slice(at + 1)).normalize("NFC");
+}

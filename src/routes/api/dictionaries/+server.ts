@@ -1,0 +1,44 @@
+import { json } from "@sveltejs/kit";
+import { installPack, listPacks, removePack } from "$lib/server/dictionaries";
+
+export async function GET() {
+  return json(await listPacks());
+}
+
+// Installs a dictionary add-on, streaming progress
+export async function POST({ request }) {
+  const { id } = await request.json();
+  let open = true;
+  const stream = new ReadableStream({
+    async start(controller) {
+      const enc = new TextEncoder();
+      const send = (obj: object) => {
+        if (open) controller.enqueue(enc.encode(`data: ${JSON.stringify(obj)}\n\n`));
+      };
+      try {
+        const entries = await installPack(id, (p) => send({ status: "progress", ...p }));
+        send({ status: "complete", entries });
+      } catch (e: any) {
+        console.error("[dictionaries] install failed:", e);
+        send({ status: "error", error: e.message });
+      }
+      if (open) controller.close();
+    },
+    // Closing the page doesn't stop the install
+    cancel() { open = false; },
+  });
+  return new Response(stream, {
+    headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" },
+  });
+}
+
+export async function DELETE({ url }) {
+  const id = url.searchParams.get("id");
+  if (!id) return json({ error: "id required" }, { status: 400 });
+  try {
+    await removePack(id);
+  } catch (e: any) {
+    return json({ error: e.message }, { status: 409 });
+  }
+  return json({ deleted: true });
+}

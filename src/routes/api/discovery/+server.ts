@@ -1,0 +1,20 @@
+import { json } from "@sveltejs/kit";
+import { getDB } from "$lib/server/db";
+import { discover, hasDictionary, saveCard } from "$lib/server/lookup";
+
+export async function POST({ request }) {
+  const { deck_id, language } = await request.json();
+  const db = getDB();
+  const rows = (await db.execute({ sql: "SELECT word, language, words FROM cards WHERE deck_id=?", args: [deck_id] })).rows as any[];
+  if (!rows.length) return json({ error: "No words in deck yet" }, { status: 400 });
+
+  const lang = language ?? rows[0].language;
+  if (!(await hasDictionary(lang))) return json({ error: `No ${lang} dictionary installed` }, { status: 404 });
+  const cards = rows.filter((r) => r.language === lang).map((r) => ({ word: r.word, words: JSON.parse(r.words || "[]") }));
+  const data = await discover(cards, lang);
+  if (!data) return json({ error: "No related words found, add a few more words first" }, { status: 404 });
+
+  const id = await saveCard(deck_id, data, true);
+  const row = (await db.execute({ sql: "SELECT * FROM cards WHERE id=?", args: [id] })).rows[0];
+  return json({ ...row, examples: data.examples, words: data.words });
+}

@@ -1,0 +1,69 @@
+import { json } from "@sveltejs/kit";
+import { getDB } from "$lib/server/db";
+import { detectLanguage, findBaseForm, hasDictionary, lookup, saveCard, searchEnglish, suggest } from "$lib/server/lookup";
+
+async function lookupWord(word: string, lang: string | null, entry?: number) {
+  const language = await detectLanguage(word, lang);
+  const data = await lookup(word, language, entry);
+  if (data) {
+    const inDeck = await getDB().execute({
+      sql: "SELECT 1 FROM cards WHERE word=? AND language=? AND deck_id IS NOT NULL LIMIT 1",
+      args: [data.word, language],
+    });
+    return { ...data, in_deck: inDeck.rows.length > 0 };
+  }
+  if (!(await hasDictionary(language))) {
+    return { word, language, code: "no_dictionary", error: `No ${language} dictionary installed` };
+  }
+  return { word, language, code: "not_found", error: "Not in the dictionary", suggestions: await suggest(word, language) };
+}
+
+// One word → its data; several → an array in the same order. Misses carry an `error`.
+// Latin text that isn't a word in the language is searched as English → { matches }.
+export async function GET({ url }) {
+  const words = (url.searchParams.get("word") ?? "").split(/[\s\u3000]+/).filter(Boolean);
+  const lang = url.searchParams.get("lang");
+  if (!words.length) return json({ error: "word required" }, { status: 400 });
+  const query = words.join(" ");
+  if (lang && lang !== "English" && /^[\x20-\x7E]*[a-z][\x20-\x7E]*$/i.test(query) && (await hasDictionary(lang))) {
+    const direct = await Promise.all(words.map((w) => findBaseForm(w, lang)));
+    if (!direct.some(Boolean)) {
+      const matches = await searchEnglish(query, lang);
+      if (matches.length) return json({ query, language: lang, matches });
+    }
+  }
+  if (words.length === 1) {
+    const data = await lookupWord(words[0], lang, Number(url.searchParams.get("entry")) || undefined);
+    return json(data, { status: "error" in data ? 404 : 200 });
+  }
+  const results = [];
+  for (const w of words) results.push(await lookupWord(w, lang));
+  return json(results);
+}
+
+// Save a word to a deck. `edits` carries the user's own meaning/translation, if they changed them.
+export async function POST({ request }) {
+  const db = getDB();
+  const { word, deck_id, edits, entry } = await request.json();
+  const deck = (await db.execute({ sql: "SELECT language FROM decks WHERE id=?", args: [deck_id] })).rows[0];
+  if (!deck) return json({ error: "Deck not found" }, { status: 404 });
+
+  const data = await lookupWord(word, String(deck.language), Number(entry) || undefined);
+  if ("error" in data) return json(data, { status: 404 });
+  const own = {
+    ...(typeof edits?.meaning === "string" && { meaning: edits.meaning }),
+    ...(typeof edits?.translation === "string" && { translation: edits.translation }),
+  };
+
+  const existing = (await db.execute({ sql: "SELECT * FROM cards WHERE word=? AND deck_id=? LIMIT 1", args: [data.word, deck_id] })).rows[0];
+  if (existing) {
+    if (Object.keys(own).length) {
+      await db.execute({
+        sql: "UPDATE cards SET meaning=?, translation=? WHERE id=?",
+        args: [own.meaning ?? existing.meaning, own.translation ?? existing.translation, existing.id],
+      });
+    }
+    return json({ id: existing.id, word: data.word, already: true });
+  }
+  return json({ id: await saveCard(deck_id, { ...data, ...own }), word: data.word });
+}
