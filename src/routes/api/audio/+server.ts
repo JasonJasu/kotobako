@@ -1,10 +1,18 @@
 import { detectLanguage } from "$lib/server/lookup";
+import { speak } from "$lib/server/voice";
 
 export async function GET({ url }) {
   const word = url.searchParams.get("word") ?? "";
   const lang = url.searchParams.get("lang") ?? (await detectLanguage(word));
   const reading = url.searchParams.get("reading") ?? "";
   if (!word) return new Response("missing word", { status: 400 });
+
+  // The browser asks for the natural voice first, then tries its own voices, then the online one below
+  if (url.searchParams.has("natural")) {
+    const audio = await speak(word, reading || null).catch((e) => { console.error("[voice]", e.message); return null; });
+    if (!audio) return new Response("no natural voice", { status: 404 });
+    return new Response(audio, { headers: { "Content-Type": "audio/wav", "Cache-Control": "no-store" } });
+  }
 
   // For Japanese: send hiragana reading to TTS, not kanji
   const langCode: Record<string, string> = { Japanese: "ja", Korean: "ko", Chinese: "zh-CN", Russian: "ru", English: "en", French: "fr", Spanish: "es" }; // prettier-ignore

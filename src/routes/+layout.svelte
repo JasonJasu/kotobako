@@ -16,7 +16,7 @@
 
   let deletedCard = $state('');
   let settingsLoaded = $state(false);
-  let settings: any = $state({ new_per_day: 15, show_reading: false, furigana: true, mode: 'flip' });
+  let settings: any = $state({ new_per_day: 15, show_reading: false, furigana: true, voice: '', mode: 'flip' });
 
   setContext('app', {
     get deckId() { return activeDeckId; },

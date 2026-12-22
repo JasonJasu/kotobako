@@ -29,5 +29,8 @@ dictionaries.db*
 kotoba.db*
 backups/
 
+# Where COEIROINK is on this computer
+voice-engine.txt
+
 # Old Ollama version, kept locally
 backup-ollama-version/

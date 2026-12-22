@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getContext, onMount } from 'svelte';
   import { api } from '$lib/api';
+  import { playWord } from '$lib/audio';
   import { FIELDS, parseAnki, toCards, type Field, type ParsedAnki } from '$lib/anki';
 
   const app: any = getContext('app');
@@ -16,6 +17,11 @@
   }
 
   const save = (changes: object) => run('study', async () => { await app.saveSettings(changes); app.loadStats(); return 'Saved'; });
+
+  // Voice
+  let voices: { id: string; name: string }[] = $state([]);
+  onMount(async () => { voices = await api('/api/voices').catch(() => []); });
+  const tryVoice = () => run('voice', async () => { await playWord('日本語', 'Japanese', 'にほんご'); return ''; });
 
   // Backup
   function restore(e: Event) {
@@ -99,7 +105,7 @@
 </script>
 
 {#snippet result(where: string)}
-  {#if notice?.where === where}<p class="notice" class:bad={notice.bad} role="status">{notice.text}</p>{/if}
+  {#if notice?.where === where && notice.text}<p class="notice" class:bad={notice.bad} role="status">{notice.text}</p>{/if}
 {/snippet}
 
 <div class="panel-page">
@@ -115,6 +121,24 @@
     <label class="row"><span>Furigana on example sentences <small>Japanese</small></span>
       <input type="checkbox" checked={app.settings.furigana} onchange={(e) => save({ furigana: e.currentTarget.checked })} /></label>
     {@render result('study')}
+  </section>
+
+  <section>
+    <h2>Japanese voice</h2>
+    {#if voices.length}
+      <div class="actions">
+        <select aria-label="Japanese voice" value={app.settings.voice === 'off' ? 'off' : (voices.find((v) => v.id === app.settings.voice) ?? voices[0]).id}
+          onchange={(e) => { const voice = e.currentTarget.value; run('voice', async () => { await app.saveSettings({ voice }); return 'Saved'; }); }}>
+          {#each voices as v}<option value={v.id}>{v.name}</option>{/each}
+          <option value="off">This device's own voice</option>
+        </select>
+        <button class="btn" onclick={tryVoice}>🔈 Listen</button>
+      </div>
+      <p><small>Voices: {[...new Set(voices.map((v) => 'COEIROINK:' + v.name.replace(/ \(.*/, '')))].join(', ')}. Words follow the pitch accent marks when the Pitch accent add-on is installed.</small></p>
+    {:else}
+      <p>Kotoba is using this device's own voice. For a natural voice with the right pitch accent, open COEIROINK on the computer Kotoba runs on, or put the path of its folder in <code>voice-engine.txt</code> next to Start Kotoba.cmd so it starts by itself.</p>
+    {/if}
+    {@render result('voice')}
   </section>
 
   {#if phone}

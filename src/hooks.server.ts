@@ -2,8 +2,12 @@ import { building } from "$app/environment";
 import { json, redirect, type Handle } from "@sveltejs/kit";
 import { isAllowed, isCrossSite } from "$lib/server/auth";
 import { getDB, initializeDB } from "$lib/server/db";
+import { startVoice } from "$lib/server/voice";
 
-if (!building) await initializeDB(getDB());
+if (!building) {
+  await initializeDB(getDB());
+  startVoice(); // ready a few seconds later
+}
 
 export const handle: Handle = async ({ event, resolve }) => {
   if (isCrossSite(event.request)) return json({ error: "Blocked a request from another website" }, { status: 403 });

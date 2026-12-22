@@ -1,4 +1,4 @@
-// Pronunciation: the device's own voice when it has one, otherwise online audio.
+// Pronunciation: the natural Japanese voice when its engine runs, then the device's own voice, then online audio.
 const TAGS: Record<string, string> = {
   Japanese: "ja", Korean: "ko", Chinese: "zh", Russian: "ru", English: "en", French: "fr", Spanish: "es",
 };
@@ -19,7 +19,9 @@ async function deviceVoice(lang: string): Promise<SpeechSynthesisVoice | undefin
   return matching.find((v) => v.localService) ?? matching[0];
 }
 
+let stops = 0;
 export function stopAudio() {
+  stops++;
   current?.pause();
   current = null;
   if ("speechSynthesis" in window) speechSynthesis.cancel();
@@ -28,8 +30,17 @@ export function stopAudio() {
 // Resolves when playback ends; rejects when no audio is available
 export async function playWord(word: string, lang: string, reading = ""): Promise<void> {
   stopAudio();
+  const stopped = stops;
   // The reading settles how kanji are pronounced
-  const text = (lang === "Japanese" && reading ? reading : word).replace(/（.*?）|〜/g, " ").trim(); // grammar cards: 〜そうだ（様子）
+  const clean = (s: string) => s.replace(/（.*?）|〜/g, " ").trim(); // grammar cards: 〜そうだ（様子）
+  const text = clean(lang === "Japanese" && reading ? reading : word);
+  if (lang === "Japanese") {
+    try {
+      return await playUrl(`/api/audio?natural&lang=Japanese&word=${encodeURIComponent(clean(word))}&reading=${encodeURIComponent(clean(reading))}`);
+    } catch {
+      if (stopped !== stops) return; // another word started meanwhile
+    }
+  }
   const voice = await deviceVoice(lang);
   if (voice) {
     return new Promise((resolve, reject) => {
@@ -42,7 +53,11 @@ export async function playWord(word: string, lang: string, reading = ""): Promis
       speechSynthesis.speak(u);
     });
   }
-  const audio = new Audio(`/api/audio?word=${encodeURIComponent(text)}&lang=${encodeURIComponent(lang)}`);
+  await playUrl(`/api/audio?word=${encodeURIComponent(text)}&lang=${encodeURIComponent(lang)}`);
+}
+
+async function playUrl(url: string) {
+  const audio = new Audio(url);
   current = audio;
   await new Promise<void>((resolve, reject) => {
     audio.onended = audio.onpause = () => resolve();
