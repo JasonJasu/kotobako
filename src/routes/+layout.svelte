@@ -1,7 +1,7 @@
 <script lang="ts">
   import '../app.css';
   import { setContext } from 'svelte';
-  import { goto } from '$app/navigation';
+  import { afterNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import { api } from '$lib/api';
   import { formatDays } from '$lib/srs';
@@ -356,7 +356,10 @@
     } finally { addingWord = { ...addingWord, [word]: false }; }
   }
 
-  $effect(() => { loadDecks(); loadPacks(); api('/api/settings').then(s => settings = s).catch(() => {}); });
+  let menuOpen = $state(false); // only matters on phones
+  afterNavigate(() => { menuOpen = false; });
+
+  $effect(() => { if (page.url.pathname === '/login') return; loadDecks(); loadPacks(); api('/api/settings').then(s => settings = s).catch(() => {}); });
   $effect(() => { const _ = activeDeckId; loadStats(); if (sidebarView === 'manage') loadAllCards(); });
   $effect(() => { if (sidebarView === 'manage') loadAllCards(); });
 
@@ -374,8 +377,15 @@
   function activeDeck() { return decks.find(d => d.id === activeDeckId); }
 </script>
 
+{#if page.url.pathname === '/login'}
+  {@render children()}
+{:else}
 <div class="shell">
-  <aside class="sidebar">
+  <div class="phone-bar">
+    <button class="menu-btn" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} onclick={() => menuOpen = !menuOpen}>{menuOpen ? '✕' : '☰'}</button>
+    <span class="phone-title">{activeDeck()?.name ?? 'Kotoba'}</span>
+  </div>
+  <aside class="sidebar" class:open={menuOpen}>
     <div class="brand">
       <span class="brand-kanji jp">言葉</span>
       <div>
@@ -417,7 +427,7 @@
       <div class="deck-list">
         {#each decks as d}
           <div class="deck-row" class:active={activeDeckId===d.id}>
-            <button class="deck-item-btn" onclick={() => { activeDeckId=d.id; refreshToken++; if (page.url.pathname !== '/') goto('/'); }}>
+            <button class="deck-item-btn" onclick={() => { activeDeckId=d.id; refreshToken++; menuOpen = false; if (page.url.pathname !== '/') goto('/'); }}>
               <span class="deck-dot"></span>
               <span class="deck-name">{d.name}</span>
               <span class="deck-lang-badge" style="background:{LANG_COLORS[d.language]??'rgba(255,255,255,.08)'}">
@@ -870,9 +880,11 @@
     {@render children()}
   </main>
 </div>
+{/if}
 
 <style>
-.shell { display:flex; height:100vh; overflow:hidden; }
+.shell { display:flex; height:100dvh; overflow:hidden; }
+.phone-bar { display:none; }
 
 .sidebar { width:260px; min-width:260px; flex-shrink:0; background:var(--ctp-mantle); border-right:1px solid var(--ctp-surface0); display:flex; flex-direction:column; overflow-y:auto; }
 .brand { display:flex; align-items:center; gap:12px; padding:16px 16px 12px; border-bottom:1px solid var(--ctp-surface0); }
@@ -1130,6 +1142,28 @@
 .article-row label { flex:1; min-width:0; cursor:pointer; }
 .known-btn { flex-shrink:0; background:none; border:none; padding:3px 0; font-size:10px; font-family:var(--font-ui); color:var(--ctp-overlay1); cursor:pointer; }
 .known-btn:hover { color:var(--ctp-green); }
+@media (hover: none) { .deck-actions { display:flex; } }
+@media (max-width: 768px) {
+  .shell { flex-direction:column; }
+  .phone-bar { display:flex; align-items:center; gap:10px; padding:4px 8px; background:var(--ctp-mantle); border-bottom:1px solid var(--ctp-surface0); flex-shrink:0; }
+  .menu-btn { width:44px; height:44px; background:none; border:none; color:var(--ctp-text); font-size:20px; cursor:pointer; }
+  .phone-title { font-size:15px; font-weight:600; }
+  .sidebar { display:none; width:100%; min-width:0; flex:1; border-right:none; }
+  .sidebar.open { display:flex; }
+  .sidebar.open ~ .main { display:none; }
+  .brand { display:none; }
+  .main { min-height:0; }
+  /* Finger-sized controls, and 16px inputs so iPhones don't zoom in */
+  .nav-tabs button { font-size:14px; padding:14px 2px; }
+  .deck-item-btn { font-size:16px; padding:13px 10px; }
+  .icon-btn, .icon-btn-sm { padding:12px; }
+  .import-toggle, .btn-primary, .btn-ghost, .btn-save-deck, .mc-act-btn, .mc-rewrite-btn { font-size:14px; padding:12px; }
+  .import-panel textarea, .search-input, .deck-form-input, .mc-prompt, .dict-edit-field, .dict-edit-eng { font-size:16px; }
+  .spell-chip, .dict-word-chip, .known-btn { font-size:14px; padding:9px 13px; }
+  .dict-meaning, .dict-ex, .mc-fval, .match { font-size:14px; }
+  .import-meta, .dict-hint, .pack-info, .pack-credit, .lang-priority-note, .section-hdr, .stat-l { font-size:12px; }
+  .side-links a { font-size:14px; padding:13px 8px; }
+}
 .side-links { margin-top:auto; display:flex; flex-wrap:wrap; gap:4px; padding:10px; border-top:1px solid var(--ctp-surface0); flex-shrink:0; }
 .side-links a { flex:1; text-align:center; padding:7px 8px; border-radius:7px; font-size:11px; color:var(--ctp-subtext0); text-decoration:none; white-space:nowrap; }
 .side-links a:hover { background:var(--ctp-surface0); }

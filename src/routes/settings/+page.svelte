@@ -58,6 +58,18 @@
     return `Added ${r.added} card${r.added === 1 ? "" : "s"}${r.skipped ? `, skipped ${r.skipped} already in the deck` : ''}`;
   });
 
+  // Phone
+  let phone: any = $state(null);
+  let newPassword = $state('');
+  const loadPhone = async () => { phone = await api('/api/password').catch(() => null); };
+  onMount(loadPhone);
+  const setPassword = (password: string | null) => run('phone', async () => {
+    await api('/api/password', 'POST', { password });
+    newPassword = '';
+    await loadPhone();
+    return password ? 'Password saved. Other devices need to sign in with it.' : 'Password removed. Only this computer can open Kotoba now.';
+  });
+
   // Trash
   let trash: any[] = $state([]);
   const loadTrash = async () => { trash = await api('/api/decks/trash').catch(() => []); };
@@ -90,6 +102,29 @@
       <input type="checkbox" checked={app.settings.show_reading} onchange={(e) => save({ show_reading: e.currentTarget.checked })} /></label>
     {@render result('study')}
   </section>
+
+  {#if phone}
+    <section>
+      <h2>Phone</h2>
+      {#if !phone.local}
+        <p>This device is signed in. The password can only be changed on the computer Kotoba runs on.</p>
+      {:else}
+        <p>{phone.set ? 'A password is set, so other devices on your Wi-Fi can sign in.' : 'Choose a password to use Kotoba on your phone. This computer never asks for it.'}</p>
+        <form class="actions" onsubmit={(e) => { e.preventDefault(); setPassword(newPassword); }}>
+          <input type="password" autocomplete="new-password" minlength="6" placeholder={phone.set ? 'New password' : 'At least 6 characters'} aria-label="Password" bind:value={newPassword} />
+          <button class="btn" disabled={busy || newPassword.length < 6}>{phone.set ? 'Change password' : 'Set password'}</button>
+          {#if phone.set}<button type="button" class="btn danger" disabled={busy} onclick={() => setPassword(null)}>Remove</button>{/if}
+        </form>
+        {#if phone.set}
+          {#if phone.listening}
+            <p>On your phone, connected to the same Wi-Fi, open: {#each phone.addresses as a}<br><strong>{a}</strong>{/each}</p>
+            <p><small>If it doesn't load, allow Kotoba (Node.js) on private networks in Windows Firewall. Traffic isn't encrypted, so use this only on Wi-Fi you trust.</small></p>
+          {:else}<p>Start Kotoba with <strong>npm start</strong> or <strong>Start Kotoba.cmd</strong> to reach it from your phone.</p>{/if}
+        {/if}
+      {/if}
+      {@render result('phone')}
+    </section>
+  {/if}
 
   <section>
     <h2>Backup</h2>

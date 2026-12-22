@@ -5,6 +5,7 @@ export async function api<T = any>(path: string, method = "GET", body?: unknown)
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   }).catch(() => { throw new Error("Can't reach Kotoba. Is it still running?"); });
+  if (res.status === 401 && location.pathname !== "/login") location.href = "/login";
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error(data?.error ?? data?.message ?? "Something went wrong");
   return data;
