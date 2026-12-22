@@ -110,6 +110,7 @@ async function openDB() {
       meanings TEXT, readings TEXT, pack TEXT)`,
     `CREATE TABLE IF NOT EXISTS pitch (word TEXT, reading TEXT, accents TEXT, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS pitch_lookup ON pitch(word)`,
+    `CREATE INDEX IF NOT EXISTS pitch_reading ON pitch(reading)`,
   ], "write");
   // Columns added later; empty until the dictionary is updated
   for (const [table, column] of [["entries", "jlpt"], ["kanji", "strokes"]]) {

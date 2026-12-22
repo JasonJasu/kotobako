@@ -43,6 +43,8 @@ test('pitch accent is optional and matches the reading', async () => {
 	assert.deepEqual(await pitchAccent('猫', 'ねこ'), [1]);
 	assert.deepEqual([await pitchAccent('上手', 'じょうず'), await pitchAccent('上手', 'うわて')], [[3], [0]]);
 	assert.deepEqual(await pitchAccent('ケーキ', null), [1, 0]);
+	assert.deepEqual([await pitchAccent('ねこ', null), await pitchAccent('うわて', null)], [[1], [0]], 'a kana spelling uses the accent listed under its kanji');
+	assert.equal(await pitchAccent('猫', 'きを'), null, 'never the accent of another reading');
 	assert.deepEqual((await call('dictionary', 'GET', { query: { word: '食べた', lang: 'Japanese' } })).body.pitch, [2]);
 });
 
