@@ -21,7 +21,7 @@ if (!existsSync(entry) || statSync(entry).mtimeMs < Math.max(...sources.map(newe
 }
 
 process.env.HOST ??= '0.0.0.0';
-process.env.PORT ??= '3000';
+process.env.PORT ??= '3456'; // not 3000, which many development servers use
 process.env.BODY_SIZE_LIMIT ??= '200M'; // backups can be large
 await import(pathToFileURL(entry).href);
 

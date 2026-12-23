@@ -13,7 +13,7 @@ npm install
 npm start
 ```
 
-Then open http://localhost:3000. The first start takes a little longer because the app is being built.
+Then open http://localhost:3456. The first start takes a little longer because the app is being built.
 
 Next, open **辞書 → Dictionaries** and install the dictionary for your language. After that, looking up words needs no internet.
 
@@ -68,7 +68,7 @@ The password is required here, because Kotoba can't tell your computer from othe
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
-| `PORT`, `HOST` | Where to listen | `3000`, `0.0.0.0` |
+| `PORT`, `HOST` | Where to listen | `3456` (`3000` in Docker), `0.0.0.0` |
 | `DB_PATH`, `DICT_DB_PATH` | Database files | next to the app (`/data` in Docker) |
 | `KOTOBA_PASSWORD` | Password, unless one is set in Settings | none |
 
