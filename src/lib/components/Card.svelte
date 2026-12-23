@@ -2,7 +2,7 @@
   import HoverAudio from './HoverAudio.svelte';
   import Pitch from './Pitch.svelte';
   import Sentence from './Sentence.svelte';
-  import { isCorrect } from '$lib/answer';
+  import { alsoAccepted, isCorrect } from '$lib/answer';
   import { tokenize } from '$lib/tokenize';
   import { AGAIN, HARD, GOOD, EASY, intervalLabel, type Quality } from '$lib/srs';
 
@@ -32,7 +32,7 @@
   const ask = $derived(mode === 'cloze' && card.cloze ? 'cloze' : ['reverse', 'cloze', 'type'].includes(mode) && !gloss ? 'flip' : mode === 'cloze' ? 'reverse' : mode);
   const wantsReading = $derived(ask === 'type' && card.language === 'Japanese' && HAN.test(card.word) && !!card.reading);
   const typed = $derived(ask === 'cloze' || ask === 'type');
-  const accepted: string[] = $derived(ask === 'cloze' ? card.cloze.answers : wantsReading ? [card.reading] : [card.word, card.reading ?? '']);
+  const accepted: string[] = $derived(ask === 'cloze' ? [...card.cloze.answers, ...alsoAccepted(card)] : wantsReading ? [card.reading, ...alsoAccepted(card)] : [card.word, card.reading ?? '']);
   let answer = $state('');
   let verdict: boolean | null = $state(null);
   let input: HTMLInputElement | undefined = $state();

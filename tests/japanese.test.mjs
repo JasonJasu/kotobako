@@ -123,6 +123,9 @@ test('picks the everyday reading and offers the others', async () => {
 test('one kanji can have a card for each reading', async () => {
 	const look = async (word, entry) => (await call('dictionary', 'GET', { query: { word, lang: 'Japanese', ...(entry && { entry }) } })).body;
 	assert.deepEqual([(await look('日本')).also_read, (await look('故郷')).also_read, (await look('辛い')).also_read], [['にっぽん'], ['ふるさと'], []]);
+	const { alsoAccepted } = await load('/src/lib/answer.ts');
+	assert.deepEqual(alsoAccepted(await look('日本')), ['にっぽん']);
+	assert.deepEqual(alsoAccepted({ also_read: ['ふるさと'], other_cards: ['ふるさと'] }), [], 'asked by its own card');
 	const deck = (await call('decks', 'POST', { body: { name: 'Readings', language: 'Japanese' } })).body.id;
 	const hot = await look('辛い');
 	const other = hot.others[0].entry_id;
