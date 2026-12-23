@@ -2,6 +2,7 @@
   import { getContext } from 'svelte';
   import { goto } from '$app/navigation';
   import { api } from '$lib/api';
+  import DeckPicker from '$lib/components/DeckPicker.svelte';
   import Sentence from '$lib/components/Sentence.svelte';
   import { romajiToKana } from '$lib/romaji';
 
@@ -41,7 +42,7 @@
 </script>
 
 <div class="panel-page">
-  <h1>Japanese grammar</h1>
+  <div class="title"><h1>Japanese grammar</h1><div>Add to <DeckPicker label="Add to" /></div></div>
   <div class="actions top">
     {#each [5, 4, 3] as l}<button class="btn" class:primary={level === l && !search} aria-pressed={level === l && !search} onclick={() => { level = l; search = ''; }}>N{l}</button>{/each}
     <input bind:value={search} placeholder="Search: tekara, must, なら…" aria-label="Search grammar" />
@@ -62,6 +63,8 @@
 </div>
 
 <style>
+  .title { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 14px; margin-bottom:16px; }
+  .title h1 { margin:0; }
   .top { margin:0 0 14px; }
   .top input { flex:1; min-width:160px; }
   .head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }

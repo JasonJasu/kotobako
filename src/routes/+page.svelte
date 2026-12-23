@@ -2,6 +2,7 @@
   import { getContext, onMount, untrack } from 'svelte';
   import { api } from '$lib/api';
   import Card from '$lib/components/Card.svelte';
+  import DeckPicker from '$lib/components/DeckPicker.svelte';
   import WordPopup from '$lib/components/WordPopup.svelte';
   import { AGAIN, HARD, GOOD, EASY, type Quality } from '$lib/srs';
 
@@ -11,7 +12,8 @@
   // Cards sit in fixed slots, so answering one never moves the others
   type Slot = { card: any; flipped: boolean; leaving: boolean; entering: boolean };
   let boardEl: HTMLElement;
-  let grid = $state({ cols: 1, rows: 1, w: 200, h: 300 });
+  let grid = $state({ cols: 1, rows: 1, w: 200, h: 300, left: PAD });
+  let phone = $state(false); // only one card fits there anyway
   let slots: (Slot | null)[] = $state([]);
   let cardRefs: Record<number, Card> = {};
   let hints: Record<string, string> = $state({});
@@ -35,10 +37,12 @@
 
   function measure() {
     const W = boardEl.clientWidth, H = boardEl.clientHeight;
-    const phone = W < 600;
-    const cols = phone ? 1 : Math.max(1, Math.min(5, Math.floor((W - PAD * 2 + GAP) / (200 + GAP))));
-    const rows = phone ? 1 : Math.max(1, Math.min(4, Math.floor((H - PAD * 2 + GAP) / (240 + GAP))));
-    grid = { cols, rows, w: Math.floor((W - PAD * 2 - GAP * (cols - 1)) / cols), h: Math.min(phone ? 560 : Infinity, Math.floor((H - PAD * 2 - GAP * (rows - 1)) / rows)) };
+    phone = W < 600;
+    const single = phone || app.settings.one_card;
+    const cols = single ? 1 : Math.max(1, Math.min(5, Math.floor((W - PAD * 2 + GAP) / (230 + GAP))));
+    const rows = single ? 1 : Math.max(1, Math.min(4, Math.floor((H - PAD * 2 + GAP) / (290 + GAP))));
+    const w = Math.min(single && !phone ? 560 : Infinity, Math.floor((W - PAD * 2 - GAP * (cols - 1)) / cols));
+    grid = { cols, rows, w, left: Math.max(PAD, Math.floor((W - w * cols - GAP * (cols - 1)) / 2)), h: Math.min(single ? 560 : Infinity, Math.floor((H - PAD * 2 - GAP * (rows - 1)) / rows)) };
     const n = cols * rows;
     if (n !== slots.length) {
       // Keep the cards already on the board when the window is resized
@@ -49,7 +53,7 @@
     }
   }
   const position = (i: number) =>
-    `left:${PAD + (i % grid.cols) * (grid.w + GAP)}px;top:${PAD + Math.floor(i / grid.cols) * (grid.h + GAP)}px;width:${grid.w}px;height:${grid.h}px`;
+    `left:${grid.left + (i % grid.cols) * (grid.w + GAP)}px;top:${PAD + Math.floor(i / grid.cols) * (grid.h + GAP)}px;width:${grid.w}px;height:${grid.h}px`;
 
   const put = (i: number, card: any) => {
     slots[i] = { card, flipped: false, leaving: false, entering: true };
@@ -138,7 +142,7 @@
 
   function lookUp(e: MouseEvent, word: string, lang: string) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    popup = { word, lang, x: Math.max(8, Math.min(r.left, innerWidth - 270)), y: r.bottom + 260 > innerHeight ? Math.max(8, r.top - 260) : r.bottom + 6 };
+    popup = { word, lang, x: Math.max(8, Math.min(r.left, innerWidth - 310)), y: r.bottom + 300 > innerHeight ? Math.max(8, r.top - 300) : r.bottom + 6 };
   }
 
   function keydown(e: KeyboardEvent) {
@@ -157,6 +161,9 @@
     e.preventDefault();
   }
 
+  $effect(() => { app.settings.one_card; untrack(measure); });
+  const setOne = (one_card: boolean) => app.saveSettings({ one_card }).catch((e: any) => { message = e.message; });
+
   onMount(() => {
     const ro = new ResizeObserver(measure);
     ro.observe(boardEl);
@@ -168,7 +175,7 @@
 
   let loadedDeck = '';
   $effect(() => {
-    app.refresh; // cards were added or removed in the sidebar
+    app.refresh; // cards were added or removed
     const deckId = app.deckId;
     if (!deckId || !app.settingsLoaded) return; // the study mode decides what to load
     untrack(() => {
@@ -192,8 +199,8 @@
 <div class="page">
   <div class="toolbar">
     <div class="tl">
-      <span class="page-title">{practice ? 'Extra practice' : 'Flash Board'}</span>
-      {#if practice}<span class="stat-pill ok">doesn't change your schedule</span>
+      <DeckPicker label="Deck to study" />
+      {#if practice}<span class="stat-pill ok">Extra practice, doesn't change your schedule</span>
       {:else}<span class="stat-pill due">{stats.due} due</span>{/if}
       {#if stats.reviewedToday > 0}<span class="stat-pill ok">✓ {stats.reviewedToday} today</span>{/if}
     </div>
@@ -201,6 +208,7 @@
       <select class="disc-btn" aria-label="How to study" value={mode} onchange={(e) => { const v = e.currentTarget.value; e.currentTarget.blur(); setMode(v); }}>
         {#each MODES as [value, label]}<option {value}>{label}</option>{/each}
       </select>
+      {#if !phone}<button class="disc-btn" onclick={() => setOne(!app.settings.one_card)}>{app.settings.one_card ? 'Show the board' : 'One card at a time'}</button>{/if}
       {#if message}<button class="disc-err" onclick={() => message = ''}>{message} ✕</button>{/if}
       <button class="disc-btn" onclick={undo} disabled={!canUndo} title="Take back the last answer (U)">↶ Undo</button>
       {#if practice}<button class="disc-btn" onclick={() => setPractice(false)}>Stop practice</button>
@@ -217,7 +225,7 @@
       <div class="done">
         <div class="done-mark jp">{stats.total ? '完' : '始'}</div>
         {#if !stats.total}
-          <p>This deck is empty. Add words with <strong>Import words</strong>, look one up in the 辞書 tab, or make a JLPT starter deck with the <strong>+</strong> next to Decks.</p>
+          <p>This deck is empty. Look up a word in the <a href="/dictionary">dictionary</a> and save it, or import words and make a JLPT starter deck under <a href="/decks">Decks</a>.</p>
         {:else}
           <p>{practice ? 'You practised every card.' : 'All done for now.'}{#if stats.reviewedToday}{' '}You reviewed {stats.reviewedToday} card{stats.reviewedToday === 1 ? '' : 's'} today.{/if}</p>
           <div class="done-btns">
@@ -252,14 +260,12 @@
 .page { display:flex; flex-direction:column; height:100%; overflow:hidden; background:var(--ctp-base); }
 .toolbar { display:flex; align-items:center; justify-content:space-between; padding:8px 14px; border-bottom:1px solid var(--ctp-surface0); flex-shrink:0; gap:10px; }
 .tl { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
-.page-title { font-size:13px; font-weight:600; color:var(--ctp-text); letter-spacing:.04em; }
-.stat-pill { font-size:10px; padding:2px 8px; border-radius:20px; }
+.stat-pill { font-size:13px; padding:2px 10px; border-radius:20px; }
 .stat-pill.due { background:rgba(243,139,168,.12); color:var(--ctp-red); border:1px solid rgba(243,139,168,.2); }
 .stat-pill.ok  { background:rgba(166,227,161,.1);  color:var(--ctp-green); border:1px solid rgba(166,227,161,.2); }
-.disc-btn { display:flex; align-items:center; gap:4px; padding:4px 11px; background:var(--ctp-surface0); border:1px solid var(--ctp-surface2); border-radius:7px; color:var(--ctp-lavender); font-size:11px; font-family:var(--font-ui); cursor:pointer; transition:all .15s; }
+.disc-btn { display:flex; align-items:center; gap:4px; padding:8px 12px; background:var(--ctp-surface0); border:1px solid var(--ctp-surface2); border-radius:8px; color:var(--ctp-text); font-size:14px; font-family:var(--font-ui); cursor:pointer; transition:all .15s; }
 .disc-btn:hover:not(:disabled) { background:var(--ctp-surface1); border-color:var(--ctp-lavender); }
 .disc-btn:disabled { opacity:.4; cursor:not-allowed; }
-.disc-err { font-size:10px; color:var(--ctp-red); cursor:pointer; }
 .spin { display:inline-block; animation:spin .8s linear infinite; }
 @keyframes spin { to { transform:rotate(360deg); } }
 .board { flex:1; position:relative; overflow:hidden; }
@@ -277,18 +283,20 @@
 .sk-line.short { width:60%; }
 .sk-word, .sk-word.big, .sk-line { background:linear-gradient(90deg,var(--ctp-surface0) 25%,var(--ctp-surface1) 50%,var(--ctp-surface0) 75%); background-size:200%; animation:shimmer 1.3s infinite; }
 @keyframes shimmer { to { background-position:-200% 0; } }
-.legend { display:flex; justify-content:space-between; padding:5px 14px; border-top:1px solid var(--ctp-surface0); font-size:9px; color:var(--ctp-overlay0); flex-shrink:0; }
-.disc-err { background:none; border:none; font-family:var(--font-ui); font-size:12px; color:var(--ctp-peach); }
-.done { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:20px; text-align:center; color:var(--ctp-subtext0); font-size:14px; }
+.legend { display:flex; justify-content:space-between; padding:5px 14px; border-top:1px solid var(--ctp-surface0); color:var(--ctp-subtext0); flex-shrink:0; }
+.disc-err { background:none; border:none; font-family:var(--font-ui); font-size:14px; color:var(--ctp-peach); cursor:pointer; }
+.done { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:20px; text-align:center; color:var(--ctp-subtext1); font-size:16px; line-height:1.6; }
+.done a { color:var(--ctp-blue); }
 .done-mark { font-size:64px; color:var(--ctp-mauve); line-height:1; }
 .done-btns { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
-.legend { justify-content:center; font-size:11px; }
+.legend { justify-content:center; font-size:13px; }
 .legend kbd { background:var(--ctp-surface0); border-radius:3px; padding:0 4px; font-family:var(--font-ui); }
 .touch { display:none; }
 @media (max-width: 768px) {
-  .toolbar { flex-wrap:wrap; }
-  .disc-btn { padding:9px 13px; font-size:13px; }
-  .stat-pill { font-size:12px; }
+  .toolbar { flex-wrap:wrap; gap:7px; }
+  .tl { gap:6px; }
+  .disc-btn { padding:8px; }
+  select.disc-btn { max-width:150px; }
   .touch { display:inline; }
   .keys { display:none; }
 }

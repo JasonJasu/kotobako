@@ -23,7 +23,7 @@ async function allParts() {
 // ?parts=汁毎 → the kanji with all of those parts, and the parts that can still narrow them down
 export async function GET({ url }) {
   const parts = await allParts();
-  if (!parts.length) return json({ error: "Install Stroke order + kanji parts under 辞書 → Dictionaries to search this way." }, { status: 404 });
+  if (!parts.length) return json({ error: "Install Stroke order + kanji parts under Dictionary → Dictionaries to search this way." }, { status: 404 });
   const chosen = [...new Set(url.searchParams.get("parts") ?? "")].filter((p) => parts.some((x) => x.part === p));
   if (!chosen.length) return json({ parts, kanji: [], possible: null, total: 0 });
 

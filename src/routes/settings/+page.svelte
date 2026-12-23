@@ -2,6 +2,7 @@
   import { getContext, onMount } from 'svelte';
   import { api } from '$lib/api';
   import { playWord } from '$lib/audio';
+  import SpeakerIcon from '$lib/components/SpeakerIcon.svelte';
   import { FIELDS, parseAnki, toCards, type Field, type ParsedAnki } from '$lib/anki';
 
   const app: any = getContext('app');
@@ -124,6 +125,16 @@
   <h1>Settings</h1>
 
   <section>
+    <h2>Appearance</h2>
+    <div class="actions" role="group" aria-label="Appearance">
+      {#each [['light', 'Light'], ['dark', 'Dark'], ['system', 'Match my device']] as [value, label]}
+        <button class="btn" class:primary={app.settings.theme === value} aria-pressed={app.settings.theme === value} onclick={() => run('theme', async () => { await app.saveSettings({ theme: value }); return ''; })}>{label}</button>
+      {/each}
+    </div>
+    {@render result('theme')}
+  </section>
+
+  <section>
     <h2>Studying</h2>
     <label class="row"><span>New cards per day <small>for each deck</small></span>
       <input type="number" min="0" max="1000" value={app.settings.new_per_day}
@@ -144,7 +155,7 @@
           {#each voices as v}<option value={v.id}>{v.name}</option>{/each}
           <option value="off">This device's own voice</option>
         </select>
-        <button class="btn" onclick={tryVoice}>🔈 Listen</button>
+        <button class="btn" onclick={tryVoice}><SpeakerIcon /> Listen</button>
       </div>
       <p><small>Voices: {[...new Set(voices.map((v) => 'COEIROINK:' + v.name.replace(/ \(.*/, '')))].join(', ')}. Words follow the pitch accent marks when the Pitch accent add-on is installed.</small></p>
     {:else}

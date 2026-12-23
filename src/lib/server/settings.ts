@@ -5,6 +5,8 @@ export const DEFAULT_SETTINGS = {
   show_reading: false, // on the front of the card
   furigana: true, // above example sentences
   voice: "", // natural Japanese voice: an id from /api/voices, "" for the first one, "off" for the device's voice
+  one_card: false, // study one card at a time instead of the board
+  theme: "dark", // light, dark, or system to match the device
   mode: "flip", // how cards are asked: flip, reverse, cloze, type or listen
 };
 export type Settings = typeof DEFAULT_SETTINGS;
@@ -14,6 +16,8 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   show_reading: (v) => typeof v === "boolean",
   furigana: (v) => typeof v === "boolean",
   voice: (v) => typeof v === "string" && v.length <= 100,
+  one_card: (v) => typeof v === "boolean",
+  theme: (v) => ["light", "dark", "system"].includes(v as string),
   mode: (v) => ["flip", "reverse", "cloze", "type", "listen"].includes(v as string),
 };
 

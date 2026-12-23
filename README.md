@@ -15,18 +15,19 @@ npm start
 
 Then open http://localhost:3456. The first start takes a little longer because the app is being built.
 
-Next, open **辞書 → Dictionaries** and install the dictionary for your language. After that, looking up words needs no internet.
+Next, open **Dictionary → Dictionaries** and install the dictionary for your language. After that, looking up words needs no internet.
 
 ## What it does
 
-- **Add words** from a list, an article, the dictionary, an Anki text file, or a ready-made JLPT N5–N1 deck (the **+** next to Decks).
+- **Add words** from a list, an article, the dictionary, an Anki text file, or a ready-made JLPT N5–N1 deck (**Decks → New deck**).
 - **Search** in the language itself, in English, or in romaji (`tabeta` finds 食べる).
-- **Study** in five ways: word → meaning, meaning → word, fill in the blank, typing and listening. All five share one schedule.
+- **Study** in five ways: word → meaning, meaning → word, fill in the blank, typing and listening. All five share one schedule. Use the whole board or one card at a time.
 - **Space reviews** with SM-2. Missed cards come back in the same session, and new cards are limited per day.
-- **Read** example sentences with furigana, and see where the pitch falls (install **Pitch accent** under 辞書 → Dictionaries). Furigana is automatic, so it is occasionally wrong.
+- **Read** example sentences with furigana, and see where the pitch falls (install **Pitch accent** under Dictionary → Dictionaries). Furigana is automatic, so it is occasionally wrong.
 - **Learn grammar**: 90 points from N5 to N3 with examples, which can be studied as cards.
 - **Look up** verbs and adjectives with all their conjugations.
-- **Explore** each kanji's readings, common words and stroke order, find a kanji by its parts, and practise with kana tables. Stroke order and parts need the **Stroke order + kanji parts** add-on under 辞書 → Dictionaries.
+- **Explore** each kanji's readings, common words and stroke order, find a kanji by its parts, and practise with kana tables. Stroke order and parts need the **Stroke order + kanji parts** add-on under Dictionary → Dictionaries.
+- **Choose** light or dark, or match your device, under Settings.
 - **Track** your streak, accuracy and hardest words under Progress.
 
 | Key | Action |

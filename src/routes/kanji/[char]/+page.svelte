@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import { api } from '$lib/api';
   import { playWord } from '$lib/audio';
+  import SpeakerIcon from '$lib/components/SpeakerIcon.svelte';
   import Strokes from '$lib/components/Strokes.svelte';
 
   const app: any = getContext('app');
@@ -49,7 +50,7 @@
         <div class="row"><span class="text"><span class="jp word">{w.word}</span> <span class="jp">{w.reading ?? ''}</span>
             {#if w.jlpt}<small>N{w.jlpt}</small>{/if}<br><small>{w.translation}</small></span>
           <span class="actions">
-            <button class="btn" aria-label="Play {w.word}" onclick={() => playWord(w.word, 'Japanese', w.reading ?? '').catch(() => {})}>🔈</button>
+            <button class="btn" aria-label="Play {w.word}" onclick={() => playWord(w.word, 'Japanese', w.reading ?? '').catch(() => {})}><SpeakerIcon /></button>
             <button class="btn" disabled={w.in_deck || added[w.id] || app.deck?.language !== 'Japanese'} onclick={() => add(w)}>{w.in_deck || added[w.id] ? '✓ Card' : '＋ Add'}</button>
           </span></div>
       {:else}<p>No common words use this kanji.</p>{/each}

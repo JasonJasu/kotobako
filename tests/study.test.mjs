@@ -90,4 +90,6 @@ test('rejects bad grades and settings', async () => {
 	assert.equal((await review('p', 2)).status, 400);
 	assert.equal((await call('settings', 'PATCH', { body: { new_per_day: -1 } })).status, 400);
 	assert.equal((await call('settings', 'PATCH', { body: { password: 'x' } })).status, 400);
+	assert.equal((await call('settings', 'PATCH', { body: { theme: 'pink' } })).status, 400);
+	assert.equal((await call('settings', 'PATCH', { body: { theme: 'system', one_card: true } })).status, 200);
 });

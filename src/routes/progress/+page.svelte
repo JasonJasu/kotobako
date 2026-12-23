@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getContext } from 'svelte';
   import { api } from '$lib/api';
+  import DeckPicker from '$lib/components/DeckPicker.svelte';
   import BarChart from '$lib/components/BarChart.svelte';
 
   const app: any = getContext('app');
@@ -17,9 +18,9 @@
 </script>
 
 <div class="panel-page">
-  <h1>Progress</h1>
+  <div class="top"><h1>Progress</h1>{#if !everything}<DeckPicker />{/if}</div>
   <div class="actions scope">
-    <button class="btn" class:primary={!everything} aria-pressed={!everything} onclick={() => everything = false}>{app.deck?.name ?? 'This deck'}</button>
+    <button class="btn" class:primary={!everything} aria-pressed={!everything} onclick={() => everything = false}>One deck</button>
     <button class="btn" class:primary={everything} aria-pressed={everything} onclick={() => everything = true}>All decks</button>
   </div>
   {#if error}<p class="notice bad">{error}</p>{/if}
@@ -53,13 +54,15 @@
 </div>
 
 <style>
+  .top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 14px; margin-bottom:16px; }
+  .top h1 { margin:0; }
   .scope { margin:0 0 14px; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:14px; }
   .tiles div { background:var(--ctp-mantle); border:1px solid var(--ctp-surface0); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; }
   .tiles strong { font-size:28px; font-weight:600; color:var(--ctp-text); line-height:1.2; }
   .tiles strong small { font-size:15px; font-weight:400; }
-  .tiles span { font-size:12px; color:var(--ctp-subtext0); }
-  .level { display:grid; grid-template-columns:28px 1fr 96px; align-items:center; gap:10px; padding:5px 0; font-size:13px; }
+  .tiles span { font-size:14px; color:var(--ctp-subtext0); }
+  .level { display:grid; grid-template-columns:28px 1fr 96px; align-items:center; gap:10px; padding:5px 0; font-size:14px; }
   .level span:last-child { text-align:right; }
   .track { height:8px; border-radius:4px; background:var(--ctp-surface0); overflow:hidden; }
   .track div { height:100%; border-radius:4px; background:var(--ctp-blue); }

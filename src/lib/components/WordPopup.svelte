@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api } from '$lib/api';
   import { playWord } from '$lib/audio';
+  import SpeakerIcon from '$lib/components/SpeakerIcon.svelte';
 
   let { word, lang, deckId, x, y, onclose, onsaved }:
     { word: string; lang: string; deckId: string; x: number; y: number; onclose: () => void; onsaved: () => void } = $props();
@@ -45,7 +46,7 @@
       <span class="wp-word jp">{data.word}</span>
       {#if data.reading}<span class="wp-reading jp">{data.reading}</span>{/if}
       <div class="wp-header-btns">
-        <button class="wp-icon-btn" aria-label="Play" onclick={() => playWord(data.word, lang, data.reading ?? '').catch(() => (error = 'No audio available'))}>🔈</button>
+        <button class="wp-icon-btn" aria-label="Play" onclick={() => playWord(data.word, lang, data.reading ?? '').catch(() => (error = 'No audio available'))}><SpeakerIcon /></button>
         <button class="wp-icon-btn" class:active={!!edits} aria-label={edits ? 'Cancel edit' : 'Edit'}
           onclick={() => edits = edits ? null : { meaning: data.meaning, translation: data.translation }}>{edits ? '✕' : '✎'}</button>
       </div>
@@ -71,29 +72,29 @@
 </div>
 
 <style>
-.word-popup { position:fixed; z-index:500; width:260px; background:var(--ctp-mantle); border:1px solid var(--ctp-surface1); border-radius:12px; padding:12px; box-shadow:0 12px 40px rgba(0,0,0,.7); display:flex; flex-direction:column; gap:7px; pointer-events:all; }
+.word-popup { position:fixed; z-index:500; width:300px; background:var(--ctp-mantle); border:1px solid var(--ctp-surface1); border-radius:12px; padding:12px; box-shadow:0 10px 32px rgba(0,0,0,.35); display:flex; flex-direction:column; gap:7px; pointer-events:all; }
 .wp-shimmer { display:flex; flex-direction:column; gap:8px; }
 .wp-header { display:flex; align-items:baseline; gap:7px; flex-wrap:wrap; }
-.wp-word { font-size:20px; color:var(--ctp-text); }
-.wp-reading { font-size:13px; color:var(--ctp-blue); }
+.wp-word { font-size:22px; color:var(--ctp-text); }
+.wp-reading { font-size:15px; color:var(--ctp-blue); }
 .wp-header-btns { margin-left:auto; display:flex; gap:4px; align-items:center; }
-.wp-icon-btn { padding:2px 7px; background:none; border:1px solid var(--ctp-surface2); border-radius:5px; color:var(--ctp-overlay0); font-size:12px; cursor:pointer; transition:color .15s,border-color .15s; }
+.wp-icon-btn { padding:2px 7px; background:none; border:1px solid var(--ctp-surface2); border-radius:5px; color:var(--ctp-subtext0); font-size:14px; cursor:pointer; transition:color .15s,border-color .15s; }
 .wp-icon-btn:hover:not(:disabled) { color:var(--ctp-lavender); border-color:var(--ctp-lavender); }
 .wp-icon-btn.active { color:var(--ctp-red); border-color:var(--ctp-red); }
 .wp-icon-btn:disabled { opacity:.4; cursor:not-allowed; }
-.wp-meaning { font-size:13px; color:var(--ctp-subtext1); line-height:1.65; }
-.wp-eng { font-size:11px; color:var(--ctp-overlay1); }
+.wp-meaning { font-size:15px; color:var(--ctp-subtext1); line-height:1.65; }
+.wp-eng { font-size:14px; color:var(--ctp-subtext0); }
 .wp-words { display:flex; flex-wrap:wrap; gap:4px; padding-top:2px; }
-.wp-word-chip { padding:2px 8px; background:var(--ctp-surface0); border:1px solid var(--ctp-surface1); border-radius:5px; color:var(--ctp-subtext1); font-size:12px; font-family:var(--font-jp); cursor:pointer; transition:background .15s,color .15s,border-color .15s; }
+.wp-word-chip { padding:2px 8px; background:var(--ctp-surface0); border:1px solid var(--ctp-surface1); border-radius:5px; color:var(--ctp-subtext1); font-size:14px; font-family:var(--font-jp); cursor:pointer; transition:background .15s,color .15s,border-color .15s; }
 .wp-word-chip:hover { background:var(--ctp-surface1); color:var(--ctp-blue); border-color:var(--ctp-blue); }
-.wp-edit-field { width:100%; background:var(--ctp-base); border:1px solid var(--ctp-mauve); border-radius:6px; color:var(--ctp-text); font-family:var(--font-jp); font-size:12px; padding:6px 8px; resize:none; outline:none; line-height:1.7; }
-.wp-edit-eng { width:100%; background:var(--ctp-base); border:1px solid var(--ctp-surface1); border-radius:6px; color:var(--ctp-subtext1); font-family:var(--font-ui); font-size:12px; padding:5px 8px; outline:none; }
+.wp-edit-field { width:100%; background:var(--ctp-base); border:1px solid var(--ctp-mauve); border-radius:6px; color:var(--ctp-text); font-family:var(--font-jp); font-size:14px; padding:6px 8px; resize:none; outline:none; line-height:1.7; }
+.wp-edit-eng { width:100%; background:var(--ctp-base); border:1px solid var(--ctp-surface1); border-radius:6px; color:var(--ctp-subtext1); font-family:var(--font-ui); font-size:14px; padding:5px 8px; outline:none; }
 .wp-edit-eng:focus { border-color:var(--ctp-mauve); }
 .wp-edit-actions { display:flex; gap:5px; }
-.wp-action-btn { flex:1; padding:6px; border:none; border-radius:6px; font-size:12px; font-family:var(--font-ui); font-weight:600; cursor:pointer; }
+.wp-action-btn { flex:1; padding:6px; border:none; border-radius:6px; font-size:14px; font-family:var(--font-ui); font-weight:600; cursor:pointer; }
 .wp-action-btn.apply { background:var(--ctp-surface1); color:var(--ctp-text); }
 .wp-action-btn.apply:hover { background:var(--ctp-surface2); }
-.wp-add { padding:7px; background:var(--ctp-mauve); border:none; border-radius:7px; color:var(--ctp-crust); font-size:11px; font-family:var(--font-ui); font-weight:700; cursor:pointer; transition:opacity .15s; }
+.wp-add { padding:7px; background:var(--ctp-mauve); border:none; border-radius:7px; color:var(--ctp-crust); font-size:14px; font-family:var(--font-ui); font-weight:700; cursor:pointer; transition:opacity .15s; }
 .wp-add:hover:not(:disabled) { opacity:.85; }
 .wp-add:disabled { opacity:.4; cursor:not-allowed; }
 .sk-word { height:20px; width:55%; border-radius:5px; }

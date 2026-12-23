@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import { onDestroy } from 'svelte';
   import { playWord } from '$lib/audio';
+  import SpeakerIcon from '$lib/components/SpeakerIcon.svelte';
 
   let { word, lang, reading = '', button = false, children }:
     { word: string; lang: string; reading?: string; button?: boolean; children: Snippet } = $props();
@@ -50,7 +51,7 @@
 </span>
 {#if button}
   <button class="speak" type="button" title={failed ? 'No audio available' : 'Play'} aria-label="Play {word}"
-    onclick={(e) => { e.stopPropagation(); play(); }}>{failed ? '🔇' : '🔈'}</button>
+    onclick={(e) => { e.stopPropagation(); play(); }}><SpeakerIcon off={failed} /></button>
 {/if}
 
 <style>
@@ -64,6 +65,6 @@
 .audio-circle.playing .arc-dot { animation:pulse-dot .6s ease-in-out infinite alternate; }
 @keyframes pulse-dot { from { r:2; } to { r:4; } }
 .wrap { position:relative; display:inline-flex; align-items:center; }
-.speak { background:none; border:none; cursor:pointer; font-size:15px; line-height:1; padding:6px; opacity:.6; }
-.speak:hover, .speak:focus-visible { opacity:1; }
+.speak { background:none; border:none; cursor:pointer; line-height:0; padding:6px; color:var(--ctp-subtext0); }
+.speak:hover, .speak:focus-visible { color:var(--ctp-mauve); }
 </style>

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getContext } from 'svelte';
   import { api } from '$lib/api';
+  import DeckPicker from '$lib/components/DeckPicker.svelte';
 
   const app: any = getContext('app');
   let kanji: any[] | null = $state(null);
@@ -11,7 +12,7 @@
 </script>
 
 <div class="panel-page">
-  <h1>Kanji in {app.deck?.name ?? 'this deck'}</h1>
+  <div class="top"><h1>Kanji in your deck</h1><DeckPicker /></div>
   {#if kanji}
     <div class="grid">
       {#each kanji as k (k.literal)}
@@ -22,6 +23,8 @@
 </div>
 
 <style>
+  .top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 14px; margin-bottom:16px; }
+  .top h1 { margin:0; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(84px, 1fr)); gap:8px; }
   a { display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 4px; background:var(--ctp-mantle); border:1px solid var(--ctp-surface0); border-radius:10px; text-decoration:none; color:var(--ctp-text); min-width:0; }
   a:hover { border-color:var(--ctp-mauve); }

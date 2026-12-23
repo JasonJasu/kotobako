@@ -31,7 +31,7 @@ export async function POST({ request }) {
             existing.add(data.word);
             send({ status: "done", word: data.word, originalWord: data.originalWord, processed: ++processed, total });
           } else if (confirmedSet.has(word)) {
-            // Blank card: the user fills in the meaning from the Manage tab
+            // Blank card: the user fills in the meaning on the Decks page
             const reading = lang === "Japanese" ? await getJapaneseReading(word) : null;
             await saveCard(deck_id, {
               word, language: lang, reading, meaning: "", translation: "", examples: [], words: [],
@@ -40,7 +40,7 @@ export async function POST({ request }) {
             existing.add(word);
             send({ status: "done", word, processed: ++processed, total });
           } else if (!(await hasDictionary(lang))) {
-            send({ status: "error", word, error: `No ${lang} dictionary installed. Add one in the 辞書 tab.`, processed: ++processed, total });
+            send({ status: "error", word, error: `No ${lang} dictionary installed. Add one on the Dictionary page.`, processed: ++processed, total });
           } else {
             send({ status: "not_found", word, suggestions: await suggest(word, lang), processed: ++processed, total });
           }

@@ -43,16 +43,16 @@
 <style>
   .plot { position:relative; height:150px; margin-left:32px; }
   .line { position:absolute; left:0; right:0; border-top:1px solid var(--ctp-surface0); }
-  .line span { position:absolute; right:100%; top:-8px; margin-right:8px; font-size:11px; line-height:16px; color:var(--ctp-overlay2); }
+  .line span { position:absolute; right:100%; top:-8px; margin-right:8px; font-size:13px; line-height:16px; color:var(--ctp-overlay2); }
   .bars { position:absolute; inset:0; display:flex; }
   .col { flex:1; display:flex; align-items:flex-end; justify-content:center; padding:0 1px; min-width:0; }
   .bar { width:100%; max-width:24px; background:var(--ctp-blue); border-radius:4px 4px 0 0; }
   .col.on .bar { background:var(--ctp-text); }
-  .tip { position:absolute; top:0; margin-left:8px; padding:6px 10px; background:var(--ctp-surface0); border:1px solid var(--ctp-surface2); border-radius:8px; font-size:12px; line-height:1.5; color:var(--ctp-text); white-space:nowrap; pointer-events:none; z-index:2; }
+  .tip { position:absolute; top:0; margin-left:8px; padding:6px 10px; background:var(--ctp-surface0); border:1px solid var(--ctp-surface2); border-radius:8px; font-size:13px; line-height:1.5; color:var(--ctp-text); white-space:nowrap; pointer-events:none; z-index:2; }
   .tip.left { transform:translateX(-100%); margin-left:-8px; }
-  .axis { position:relative; height:20px; margin:6px 0 0 32px; font-size:11px; color:var(--ctp-overlay2); }
+  .axis { position:relative; height:20px; margin:6px 0 0 32px; font-size:13px; color:var(--ctp-overlay2); }
   .axis span { position:absolute; transform:translateX(-50%); white-space:nowrap; }
-  details { margin-top:8px; font-size:12px; color:var(--ctp-overlay2); }
+  details { margin-top:8px; font-size:13px; color:var(--ctp-overlay2); }
   summary { cursor:pointer; }
   table { margin-top:6px; border-collapse:collapse; }
   th, td { text-align:left; padding:2px 16px 2px 0; }

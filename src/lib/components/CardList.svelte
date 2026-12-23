@@ -109,6 +109,7 @@
             <span class="mc-main">
               <span class="mc-word jp">{c.word}</span>
               {#if c.reading && c.reading !== c.word}<span class="mc-reading jp">{c.reading}</span>{/if}
+              {#if c.translation || c.meaning}<span class="mc-gloss">{c.translation || c.meaning}</span>{/if}
             </span>
             <span class="mc-badges"><span class="mc-badge" class:hot={['due', 'new'].includes(due(c))}>{due(c)}</span></span>
           </button>
@@ -138,38 +139,35 @@
 </div>
 
 <style>
-.manage-inner { display:flex; flex-direction:column; flex:1; min-height:0; }
+.manage-inner { background:var(--ctp-mantle); border:1px solid var(--ctp-surface0); border-radius:12px; overflow:hidden; }
 .manage-search-row { display:flex; align-items:center; gap:8px; padding:10px; border-bottom:1px solid var(--ctp-surface0); }
-.manage-count { font-size:11px; color:var(--ctp-overlay1); min-width:24px; text-align:right; }
-.manage-loading { padding:20px; text-align:center; font-size:12px; color:var(--ctp-overlay1); }
-.search-input, .mc-detail input, .mc-detail textarea { width:100%; background:var(--ctp-base); border:1px solid var(--ctp-surface1); border-radius:7px; color:var(--ctp-text); padding:7px 9px; font-size:13px; font-family:inherit; }
+.manage-count { font-size:14px; color:var(--ctp-subtext0); min-width:24px; text-align:right; }
+.manage-loading { padding:20px; text-align:center; font-size:14px; color:var(--ctp-subtext0); }
+.search-input, .mc-detail input, .mc-detail textarea { width:100%; background:var(--ctp-base); border:1px solid var(--ctp-surface1); border-radius:7px; color:var(--ctp-text); padding:9px 11px; font-size:15px; font-family:inherit; }
 .mc-detail .jp { font-family:var(--font-jp); }
 .mc-detail textarea { resize:vertical; line-height:1.5; }
 .search-input { flex:1; min-width:0; }
 .search-input:focus, .mc-detail :is(input, textarea):focus { border-color:var(--ctp-mauve); outline:none; }
-.mc-list { flex:1; overflow-y:auto; }
 .mc-item { border-bottom:1px solid var(--ctp-surface0); }
-.mc-item-open { background:var(--ctp-crust); }
+.mc-item-open { background:var(--ctp-base); }
 .mc-row { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px; background:none; border:none; cursor:pointer; text-align:left; color:var(--ctp-text); }
 .mc-row:hover { background:var(--ctp-surface0); }
 .mc-main { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 8px; min-width:0; }
-.mc-word { font-size:16px; }
-.mc-reading { font-size:12px; color:var(--ctp-blue); }
-.mc-badge { font-size:11px; color:var(--ctp-overlay1); white-space:nowrap; }
+.mc-word { font-size:19px; }
+.mc-reading { font-size:15px; color:var(--ctp-blue); }
+.mc-gloss { font-size:14px; color:var(--ctp-subtext0); overflow-wrap:anywhere; }
+.mc-badge { font-size:13px; color:var(--ctp-subtext0); white-space:nowrap; }
 .mc-badge.hot { color:var(--ctp-red); }
 .mc-detail { display:flex; flex-direction:column; gap:9px; padding:8px 12px 14px; }
-.mc-detail label { display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--ctp-subtext0); }
-.mc-detail small { color:var(--ctp-overlay1); }
-.mc-srs { font-size:11px; color:var(--ctp-overlay1); }
+.mc-detail label { display:flex; flex-direction:column; gap:4px; font-size:14px; color:var(--ctp-subtext0); }
+.mc-detail small { color:var(--ctp-subtext0); }
+.mc-srs { font-size:13px; color:var(--ctp-subtext0); }
 .mc-actions { display:flex; gap:8px; }
-.mc-actions .btn { flex:1; }
-.mc-note { display:flex; align-items:center; justify-content:space-between; padding:6px 12px; font-size:12px; color:var(--ctp-subtext1); }
-.mc-err { padding:8px 12px; font-size:12px; color:var(--ctp-red); }
+.mc-note { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; font-size:14px; color:var(--ctp-subtext1); }
+.mc-err { padding:8px 12px; font-size:14px; color:var(--ctp-red); }
 @media (max-width: 768px) {
   .search-input, .mc-detail input, .mc-detail textarea { font-size:16px; padding:10px; }
   .mc-row { padding:14px 12px; }
-  .mc-word { font-size:19px; }
-  .mc-detail label, .mc-srs { font-size:13px; }
   .btn { padding:12px; }
 }
 </style>
