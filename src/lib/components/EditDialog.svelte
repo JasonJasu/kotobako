@@ -1,5 +1,6 @@
 <script lang="ts">
   // Edits a card without leaving the page
+  import CardHistory from './CardHistory.svelte';
   import CardForm, { draftOf } from './CardForm.svelte';
 
   let { card, onclose, onsaved }: { card: any; onclose: () => void; onsaved: () => void } = $props();
@@ -14,10 +15,12 @@
   <CardForm {card} bind:draft onsaved={() => { onsaved(); dialog.close(); }}>
     <button type="button" class="btn" onclick={() => dialog.close()}>Cancel</button>
   </CardForm>
+  <div class="history"><CardHistory id={card.id} /></div>
 </dialog>
 
 <style>
   dialog { width:min(520px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); margin:auto; padding:20px; overflow-y:auto; background:var(--ctp-mantle); border:1px solid var(--ctp-surface1); border-radius:14px; color:var(--ctp-text); }
   dialog::backdrop { background:rgba(0,0,0,.5); }
+  .history { margin-top:12px; }
   h2 { margin-bottom:12px; font-size:18px; font-weight:600; }
 </style>

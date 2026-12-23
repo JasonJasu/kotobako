@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { call, cleanup, load, openDatabase } from './setup.mjs';
+
+let db, deck;
+before(async () => {
+	db = await openDatabase();
+	deck = (await db.execute('SELECT id FROM decks')).rows[0].id;
+});
+after(cleanup);
+const karai = { word: '辛い', reading: 'からい', translation: 'spicy', language: 'Japanese', entry_id: 26 };
+const remember = (...words) => call('searches', 'POST', { body: { words } });
+const list = async (language = 'Japanese') => (await call('searches', 'GET', { query: { language } })).body;
+
+test('remembers searches and counts later ones', async () => {
+	await remember(karai);
+	await remember({ word: 'chat', language: 'French' });
+	await remember(karai);
+	assert.deepEqual((await list()).map((s) => [s.word, s.reading, s.times, s.has_card]), [['辛い', 'からい', 1, false]], 'going straight back is the same search');
+	await db.execute('UPDATE searches SET searched_at=searched_at-7200');
+	await remember(karai);
+	await remember({ ...karai, reading: 'つらい', entry_id: 27 });
+	assert.deepEqual((await list()).map((s) => [s.reading, s.times]), [['つらい', 1], ['からい', 2]]);
+	assert.equal((await list('French')).length, 1);
+});
+
+test('shows which reading has a card', async () => {
+	await db.execute({ sql: "INSERT INTO cards (id,deck_id,word,reading,language) VALUES ('c',?,'辛い','からい','Japanese')", args: [deck] });
+	assert.deepEqual((await list()).map((s) => [s.reading, s.has_card]), [['つらい', false], ['からい', true]]);
+});
+
+test('refuses bad searches and keeps the newest 500', async () => {
+	for (const words of [undefined, [], [null], [{ word: '', language: 'Japanese' }], [{ word: 'x' }], [{ ...karai, reading: 5 }]]) {
+		assert.equal((await call('searches', 'POST', { body: { words } })).status, 400);
+	}
+	for (let n = 0; n < 6; n++) await remember(...Array.from({ length: 90 }, (_, i) => ({ word: `w${n}-${i}`, language: 'German' })));
+	const german = await list('German');
+	assert.equal(german.length, 500);
+	assert.equal(german[0].word, 'w5-89');
+});
+
+test('searches are in backups, not deck files', async () => {
+	const { restoreAll, exportAll } = await load('/src/lib/server/backup.ts');
+	const backup = JSON.parse(JSON.stringify(await exportAll()));
+	assert.ok(!JSON.stringify((await call('decks/file', 'GET', { query: { deck_id: deck } })).body).includes('つらい'));
+	await call('searches', 'DELETE', { query: { language: 'Japanese', word: '辛い', reading: 'つらい' } });
+	assert.deepEqual((await list()).map((s) => s.reading), ['からい']);
+	await call('searches', 'DELETE', { query: { language: 'Japanese' } });
+	assert.equal((await list()).length, 0);
+	assert.equal((await list('French')).length, 1, 'other languages stay');
+	await restoreAll(backup);
+	assert.equal((await list()).length, 2);
+	delete backup.tables.searches;
+	await restoreAll(backup); // made before searches were kept
+	assert.equal((await list()).length, 0);
+});
+
+test('a card keeps its history', async () => {
+	const history = () => call('cards/[id]/history', 'GET', { params: { id: 'c' } });
+	assert.deepEqual((await history()).body.reviews, []);
+	for (const quality of [1, 4]) await call('cards/[id]', 'POST', { params: { id: 'c' }, query: { action: 'review' }, body: { quality } });
+	await call('cards/[id]', 'POST', { params: { id: 'c' }, query: { action: 'review' }, body: { quality: 5, practice: true } });
+	const { body } = await history();
+	assert.ok(body.added > 0);
+	assert.deepEqual(body.reviews.map((r) => [r.quality, r.practice]), [[5, 1], [4, 0], [1, 0]]);
+	assert.equal((await call('cards/[id]/history', 'GET', { params: { id: 'nope' } })).status, 404);
+});
+
+test('names days', async () => {
+	const { dayName } = await load('/src/lib/dates.ts');
+	const now = new Date(2026, 0, 2, 0, 30);
+	const at = (...d) => new Date(...d).getTime() / 1000;
+	assert.deepEqual([at(2026, 0, 2, 0, 1), at(2026, 0, 1, 23, 59), at(2025, 11, 30)].map((s) => dayName(s, now)), ['Today', 'Yesterday', 'Dec 30, 2025']);
+});

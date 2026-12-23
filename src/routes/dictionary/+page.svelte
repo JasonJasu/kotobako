@@ -5,10 +5,12 @@
   import { page } from '$app/state';
   import { api } from '$lib/api';
   import { playWord } from '$lib/audio';
+  import { rememberSearch } from '$lib/searches';
   import SpeakerIcon from '$lib/components/SpeakerIcon.svelte';
   import DeckPicker from '$lib/components/DeckPicker.svelte';
   import Dictionaries from '$lib/components/Dictionaries.svelte';
   import Pitch from '$lib/components/Pitch.svelte';
+  import RecentSearches from '$lib/components/RecentSearches.svelte';
   import Sentence from '$lib/components/Sentence.svelte';
 
   const app: any = getContext('app');
@@ -47,6 +49,7 @@
       const res = await fetch(`/api/dictionary?word=${encodeURIComponent(q)}&lang=${encodeURIComponent(lang)}${entry ? `&entry=${entry}` : ''}`);
       const data = await res.json();
       if (mine !== request) return;
+      rememberSearch(Array.isArray(data) ? data : data.matches ? [] : [data]);
       if (Array.isArray(data)) several = data;
       else if (data.matches) found = data;
       else if (data.error) error = data;
@@ -108,7 +111,7 @@
       placeholder={lang === 'Japanese' ? 'Japanese, romaji or English' : lang === 'English' ? 'English' : `${lang} or English`} />
     <button class="btn">Look up</button>
   </form>
-  <div class="deck"><span>Save words to</span><DeckPicker label="Save words to" /><span>{lang}</span></div>
+  <div class="deck"><span>Save words to</span><DeckPicker label="Save words to" /><span>{lang}</span>{#if q}<a href="/dictionary">Recent searches</a>{/if}</div>
 
   <div aria-live="polite" aria-busy={loading}>
   {#if loading}<p class="hint">Looking up <span class="jp">{q}</span>…</p>{/if}
@@ -219,7 +222,9 @@
       </section>
     {/each}
   {/if}
-  {#if !q}<p class="hint">Look up one word, or several separated by spaces.</p>{/if}
+  {#if !q}<p class="hint">Look up one word, or several separated by spaces.</p>
+    {#if ready}<RecentSearches language={lang} {address} />{/if}
+  {/if}
   </div>
 
   <Dictionaries bind:open={packsOpen} onchange={look} />
@@ -229,7 +234,8 @@
   .panel-page { --wide:1000px; }
   .search { display:flex; gap:8px; }
   .search input { flex:1; min-width:0; font-size:18px !important; padding:11px 14px !important; }
-  .deck { display:flex; align-items:center; gap:10px; margin:10px 0 22px; }
+  .deck { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:10px 0 22px; }
+  .deck a { margin-left:auto; color:var(--ctp-blue); }
   .hint { color:var(--ctp-subtext0); }
   .head { display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px 18px; }
   h1 { font-size:54px !important; font-weight:400 !important; line-height:1.2; margin:0 !important; overflow-wrap:anywhere; }

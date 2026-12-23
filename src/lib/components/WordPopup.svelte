@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api } from '$lib/api';
   import { playWord } from '$lib/audio';
+  import { rememberSearch } from '$lib/searches';
   import SpeakerIcon from '$lib/components/SpeakerIcon.svelte';
 
   let { word, lang, deckId, x, y, onclose, onsaved }:
@@ -18,7 +19,7 @@
     data = null; edits = null; changed = null; error = '';
     try {
       const found = await api(`/api/dictionary?word=${encodeURIComponent(w)}&lang=${encodeURIComponent(lang)}`);
-      if (mine === request) data = found;
+      if (mine === request) { data = found; rememberSearch([found]); }
     } catch (e: any) { if (mine === request) error = `${w}: ${e.message}`; }
   }
   $effect(() => { look(word); });

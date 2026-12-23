@@ -68,6 +68,12 @@ const MIGRATIONS: string[][] = [
       id TEXT PRIMARY KEY, deck_id TEXT, word TEXT NOT NULL, data TEXT NOT NULL, deleted_at INTEGER DEFAULT (unixepoch())
     )`,
   ],
+  [
+    `CREATE TABLE searches (
+      language TEXT NOT NULL, word TEXT NOT NULL, reading TEXT NOT NULL, translation TEXT NOT NULL, entry_id INTEGER,
+      times INTEGER NOT NULL, searched_at INTEGER NOT NULL, PRIMARY KEY (language, word, reading)
+    )`,
+  ],
 ];
 
 // Copies the whole database to backups/ and returns the new file's path

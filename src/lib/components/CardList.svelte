@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getContext, untrack } from 'svelte';
   import { api } from '$lib/api';
+  import CardHistory from './CardHistory.svelte';
   import CardForm, { draftOf, type Draft } from './CardForm.svelte';
   import { formatDays } from '$lib/srs';
   import { romajiToKana, toHiragana } from '$lib/romaji';
@@ -104,6 +105,7 @@
             <div class="mc-detail">
               <CardForm card={c} bind:draft={drafts[c.id]} onsaved={(fields) => saved(c, fields)} />
               <div class="mc-srs">{c.word_class} · {c.difficulty_hint} · {c.repetitions} correct in a row</div>
+              <CardHistory id={c.id} />
               <div class="mc-actions">
                 <button type="button" class="btn" title="Start learning this card again" onclick={() => forget(c)}>Forgot</button>
                 <button type="button" class="btn danger" onclick={() => remove(c)}>Delete</button>
