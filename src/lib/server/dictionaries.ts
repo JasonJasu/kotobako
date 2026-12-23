@@ -156,9 +156,9 @@ async function openDB() {
     `CREATE INDEX IF NOT EXISTS parts_of ON parts(literal)`,
   ], "write");
   // Columns added later; empty until the dictionary is updated
-  for (const [table, column] of [["entries", "jlpt"], ["kanji", "strokes"]]) {
+  for (const [table, column] of [["entries", "jlpt"], ["kanji", "strokes"], ["packs", "version"], ["packs", "checked_at"]]) {
     const columns = (await db.execute(`PRAGMA table_info(${table})`)).rows;
-    if (!columns.some((c) => c.name === column)) await db.execute(`ALTER TABLE ${table} ADD COLUMN ${column} INTEGER`);
+    if (!columns.some((c) => c.name === column)) await db.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${column === "version" ? "TEXT" : "INTEGER"}`);
   }
   await db.execute("CREATE INDEX IF NOT EXISTS entries_jlpt ON entries(jlpt) WHERE jlpt IS NOT NULL");
   // Search index over the English meanings; filled here for dictionaries installed before it existed
@@ -173,11 +173,22 @@ async function openDB() {
   return db;
 }
 
-export async function listPacks() {
+const REMIND_AFTER = 90 * 86400;
+const LARGE = 200; // MB; never updated without asking
+// A link to one fixed revision always gives the same file
+const isFixed = (s: Source) => "url" in s && /\/[0-9a-f]{40}\//.test(s.url);
+
+export async function listPacks(now = Date.now() / 1000) {
   const rows = (await (await getDictDB()).execute("SELECT * FROM packs")).rows;
   return PACKS.map(({ sources, ...pack }) => {
     const row = rows.find((r) => r.id === pack.id);
-    return { ...pack, installed: !!row, entries: Number(row?.entries ?? 0), installing: installing.has(pack.id) };
+    const changes = sources.some((s) => !isFixed(s));
+    // When it was last known to be the latest version
+    const current = Math.max(Number(row?.installed_at ?? 0), Number(row?.checked_at ?? 0));
+    return {
+      ...pack, installed: !!row, entries: Number(row?.entries ?? 0), installing: installing.has(pack.id),
+      changes, current, large: pack.downloadMB > LARGE, old: !!row && changes && now - current > REMIND_AFTER,
+    };
   });
 }
 
@@ -213,41 +224,60 @@ export async function removePack(id: string) {
 type Progress = (p: { phase: "download" | "import"; done: number; total: number }) => void;
 const installing = new Set<string>();
 
-export async function installPack(id: string, onProgress: Progress) {
+// With `ifNewer`, returns null without downloading when the installed version is still the latest.
+// With `careful`, a new version that lost many entries is refused.
+export async function installPack(id: string, onProgress: Progress, { ifNewer = false, careful = false } = {}): Promise<number | null> {
   const pack = PACKS.find((p) => p.id === id);
   if (!pack) throw new Error("Unknown dictionary");
   if (installing.size) throw new Error("Another dictionary is already being installed");
   installing.add(id);
   const files: SourceFile[] = [];
   try {
-    for (const source of pack.sources) {
+    const db = await getDictDB();
+    const old = (await db.execute({ sql: "SELECT version, entries FROM packs WHERE id=?", args: [id] })).rows[0];
+    const found = await Promise.all(pack.sources.map(find));
+    const version = found.every((f) => f.version) ? found.map((f) => f.version).join(" ") : null;
+    const checked = () => db.execute({ sql: "UPDATE packs SET version=?, checked_at=unixepoch() WHERE id=?", args: [version, id] });
+    if (ifNewer && version && old?.version === version) {
+      await checked();
+      return null;
+    }
+    for (const [i, source] of pack.sources.entries()) {
       const path = join(tmpdir(), `kotoba-${randomUUID()}.gz`);
       files.push({ format: source.format, path, level: "level" in source ? source.level : undefined });
-      await download(source, path, onProgress);
+      await download(found[i], path, onProgress);
     }
-    return await importPack(id, files, (done) => onProgress({ phase: "import", done, total: 0 }));
+    const least = careful ? Number(old?.entries ?? 0) * 0.8 : 0;
+    const entries = await importPack(id, files, (done) => onProgress({ phase: "import", done, total: 0 }), least);
+    await checked();
+    return entries;
   } finally {
     installing.delete(id);
     await Promise.all(files.map((f) => rm(f.path, { force: true })));
   }
 }
 
-async function download(source: Source, path: string, onProgress: Progress) {
-  let url: string;
-  let sha256: string | undefined;
-  if ("url" in source) url = source.url;
-  else {
-    const res = await fetch(`https://api.github.com/repos/${source.repo}/releases/latest`, {
-      headers: { "User-Agent": "kotoba" },
-      signal: AbortSignal.timeout(30_000),
-    });
-    if (!res.ok) throw new Error(`Could not find the latest dictionary release (${res.status})`);
-    const asset = (await res.json()).assets?.find((a: any) => source.asset.test(a.name));
-    if (!asset) throw new Error("The latest dictionary release has no matching file");
-    url = asset.browser_download_url;
-    sha256 = asset.digest?.match(/^sha256:(.+)$/)?.[1];
-  }
+type Found = { url: string; sha256?: string; version?: string };
 
+// Where a source's latest file is, and something that changes whenever the file does
+async function find(source: Source): Promise<Found> {
+  if ("url" in source) {
+    if (isFixed(source)) return { url: source.url, version: "fixed" };
+    const res = await fetch(source.url, { method: "HEAD", headers: { "User-Agent": "kotoba" }, signal: AbortSignal.timeout(30_000) }).catch(() => null);
+    const version = res?.ok ? (res.headers.get("last-modified") ?? res.headers.get("etag")) : null;
+    return { url: source.url, version: version ?? undefined };
+  }
+  const res = await fetch(`https://api.github.com/repos/${source.repo}/releases/latest`, {
+    headers: { "User-Agent": "kotoba" },
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!res.ok) throw new Error(`Could not find the latest dictionary release (${res.status})`);
+  const asset = (await res.json()).assets?.find((a: any) => source.asset.test(a.name));
+  if (!asset) throw new Error("The latest dictionary release has no matching file");
+  return { url: asset.browser_download_url, sha256: asset.digest?.match(/^sha256:(.+)$/)?.[1], version: asset.browser_download_url };
+}
+
+async function download({ url, sha256 }: Found, path: string, onProgress: Progress) {
   const res = await fetch(url, { headers: { "User-Agent": "kotoba" } });
   if (!res.ok || !res.body) throw new Error(`Download failed (${res.status})`);
   const total = Number(res.headers.get("content-length") ?? 0);
@@ -276,6 +306,7 @@ export async function importPack(
   id: string,
   files: SourceFile[],
   onEntries: (n: number) => void = () => {},
+  least = 0,
 ) {
   const pack = PACKS.find((p) => p.id === id);
   if (!pack) throw new Error("Unknown dictionary");
@@ -303,6 +334,7 @@ export async function importPack(
     }
     await w.flush();
     if (!w.entries) throw new Error("The dictionary file had no usable entries");
+    if (w.entries < least) throw new Error("The new version is missing many entries, so the old one was kept");
     await tx.execute({
       sql: "INSERT INTO glosses(rowid, senses) SELECT id, senses FROM entries WHERE pack=? AND language<>'English'",
       args: [id],

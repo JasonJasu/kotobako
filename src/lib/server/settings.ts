@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS = {
   one_card: false, // study one card at a time instead of the board
   theme: "dark", // light, dark, or system to match the device
   record_activity: true, // time, listening and so on, for a look back later
+  auto_update: false, // get new versions of the installed dictionaries every month
   mode: "flip", // how cards are asked: flip, reverse, cloze, type or listen
 };
 export type Settings = typeof DEFAULT_SETTINGS;
@@ -22,6 +23,7 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   one_card: (v) => typeof v === "boolean",
   theme: (v) => ["light", "dark", "system"].includes(v as string),
   record_activity: (v) => typeof v === "boolean",
+  auto_update: (v) => typeof v === "boolean",
   mode: (v) => ["flip", "reverse", "cloze", "type", "listen"].includes(v as string),
 };
 

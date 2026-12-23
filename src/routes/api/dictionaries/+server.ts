@@ -1,13 +1,14 @@
+import { updateErrors } from "$lib/server/dictionary-updates";
 import { json } from "@sveltejs/kit";
 import { installPack, listPacks, removePack } from "$lib/server/dictionaries";
 
 export async function GET() {
-  return json(await listPacks());
+  return json((await listPacks()).map((p) => ({ ...p, error: updateErrors.get(p.id) })));
 }
 
 // Installs a dictionary add-on, streaming progress
 export async function POST({ request }) {
-  const { id } = await request.json();
+  const { id, ifNewer } = await request.json();
   let open = true;
   const stream = new ReadableStream({
     async start(controller) {
@@ -16,7 +17,8 @@ export async function POST({ request }) {
         if (open) controller.enqueue(enc.encode(`data: ${JSON.stringify(obj)}\n\n`));
       };
       try {
-        const entries = await installPack(id, (p) => send({ status: "progress", ...p }));
+        const entries = await installPack(id, (p) => send({ status: "progress", ...p }), { ifNewer: ifNewer === true });
+        updateErrors.delete(id);
         send({ status: "complete", entries });
       } catch (e: any) {
         console.error("[dictionaries] install failed:", e);

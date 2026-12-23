@@ -6,16 +6,37 @@
 <script lang="ts">
   // The dictionary add-ons: install, update and remove
   import { getContext } from 'svelte';
+  import { browser } from '$app/environment';
   import { api } from '$lib/api';
   import { sse } from '$lib/sse';
 
   let { open = $bindable(false), onchange }: { open?: boolean; onchange?: () => void } = $props();
   const app: any = getContext('app');
 
-  async function install(id: string) {
+  const SNOOZE = 'dictionaries-later';
+  let later = $state(browser ? Number(localStorage.getItem(SNOOZE)) : 0);
+  // Large ones are only offered once the others are done, so one click never starts a huge download
+  const old = $derived.by(() => {
+    const all = app.packs.filter((p: any) => p.old && !p.installing), small = all.filter((p: any) => !p.large);
+    return small.length ? small : all;
+  });
+  const day = (t: number) => new Date(t * 1000).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' });
+  function notNow() {
+    later = Date.now() + 30 * 86400_000;
+    localStorage.setItem(SNOOZE, String(later));
+  }
+  async function updateOld() {
+    open = true;
+    for (const p of [...old]) {
+      await install(p.id, true);
+      if (work.error) break;
+    }
+  }
+
+  async function install(id: string, ifNewer = false) {
     Object.assign(work, { id, error: '', progress: 'Starting…' });
     try {
-      const res = await fetch('/api/dictionaries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+      const res = await fetch('/api/dictionaries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, ifNewer }) });
       for await (const d of sse(res)) {
         const mb = (n: number) => (n / 1e6).toFixed(0);
         if (d.status === 'error') work.error = d.error;
@@ -39,20 +60,32 @@
 </script>
 
 <div id="dictionaries">
+  {#if old.length && Date.now() > later && !work.id}
+    <div class="notice remind">
+      <span>{old.map((p: any) => `${p.language} ${p.name}`).join(', ')}: not updated for over 3 months. The download is up to {old.reduce((n: number, p: any) => n + p.downloadMB, 0)} MB.</span>
+      <span class="actions"><button class="btn primary" onclick={updateOld}>Update</button><button class="btn" onclick={notNow}>Not now</button></span>
+    </div>
+  {/if}
   <button class="btn" aria-expanded={open} onclick={() => open = !open}>{open ? '▾' : '▸'} Dictionaries ({app.packs.filter((p: any) => p.installed).length} installed)</button>
   {#if open}
     <section>
+      <label class="auto"><input type="checkbox" checked={app.settings.auto_update} onchange={async (e) => {
+        const box = e.currentTarget, auto_update = box.checked;
+        try { await app.saveSettings({ auto_update }); work.error = ''; } catch (err: any) { box.checked = !auto_update; work.error = err.message; }
+      }} />
+        <span>Update dictionaries automatically<small>Checks once a month while Kotoba is open but not in use, and downloads only what has changed. English is too large (534 MB), so you update that one yourself. Your cards don't change.</small></span></label>
       {#each app.packs as p (p.id)}
         <div class="row">
           <div class="pack">
             <div><strong>{p.language}</strong> {p.name}</div>
-            <div class="info" role={work.id === p.id ? 'status' : undefined}>{work.id === p.id ? work.progress : p.installing ? 'Installing…' : p.installed ? `✓ ${p.entries.toLocaleString()} entries` : `${p.downloadMB} MB download`}</div>
+            <div class="info" role={work.id === p.id ? 'status' : undefined}>{work.id === p.id ? work.progress : p.installing ? 'Installing…' : p.installed ? `✓ ${p.entries.toLocaleString()} entries · ${p.changes ? `up to date on ${day(p.current)}` : 'has no newer versions'}` : `${p.downloadMB} MB download`}</div>
+            {#if p.error && work.id !== p.id}<div class="info bad">The automatic update didn't work: {p.error}. Kotoba will try again tomorrow.</div>{/if}
             <small>{p.credit}</small>
           </div>
           <div class="actions">
             {#if p.installed}
-              <button class="btn" disabled={!!work.id} title="Download the latest version" onclick={() => install(p.id)}>Update</button>
-              <button class="btn danger" disabled={!!work.id} onclick={() => remove(p)}>Remove</button>
+              <button class="btn" disabled={!!work.id || p.installing} title="Download the latest version" onclick={() => install(p.id)}>Update</button>
+              <button class="btn danger" disabled={!!work.id || p.installing} onclick={() => remove(p)}>Remove</button>
             {:else}<button class="btn" disabled={!!work.id || p.installing} onclick={() => install(p.id)}>Install</button>{/if}
           </div>
         </div>
@@ -69,4 +102,9 @@
   .pack { flex:1; min-width:200px; }
   strong { font-weight:600; color:var(--ctp-text); }
   .info { font-size:13px; }
+  .info.bad { color:var(--ctp-red); }
+  .remind { color:inherit; display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px; }
+  .remind > span:first-child { flex:1; min-width:200px; }
+  .auto { display:flex; gap:10px; align-items:flex-start; margin-bottom:12px; }
+  .auto small { display:block; }
 </style>
