@@ -1,12 +1,15 @@
 import { building } from "$app/environment";
 import { json, redirect, type Handle } from "@sveltejs/kit";
 import { isAllowed, isCrossSite } from "$lib/server/auth";
-import { getDB, initializeDB } from "$lib/server/db";
+import { dailyBackup, getDB, initializeDB } from "$lib/server/db";
 import { startVoice } from "$lib/server/voice";
 
 if (!building) {
   await initializeDB(getDB());
   startVoice(); // ready a few seconds later
+  const daily = () => dailyBackup().catch((e) => console.error("[backup]", e.message));
+  daily();
+  setInterval(daily, 3600_000).unref(); // for when Kotoba stays open past midnight
 }
 
 export const handle: Handle = async ({ event, resolve }) => {

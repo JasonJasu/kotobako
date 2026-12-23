@@ -25,7 +25,9 @@ Next, open **辞書 → Dictionaries** and install the dictionary for your langu
 - **Space reviews** with SM-2. Missed cards come back in the same session, and new cards are limited per day.
 - **Read** example sentences with furigana, and see where the pitch falls (install **Pitch accent** under 辞書 → Dictionaries). Furigana is automatic, so it is occasionally wrong.
 - **Learn grammar**: 90 points from N5 to N3 with examples, which can be studied as cards.
-- **Explore** each kanji's readings and common words, and see your streak, accuracy and hardest words under Progress.
+- **Look up** verbs and adjectives with all their conjugations.
+- **Explore** each kanji's readings, common words and stroke order, find a kanji by its parts, and practise with kana tables. Stroke order and parts need the **Stroke order + kanji parts** add-on under 辞書 → Dictionaries.
+- **Track** your streak, accuracy and hardest words under Progress.
 
 | Key | Action |
 | --- | --- |
@@ -49,7 +51,7 @@ If the page doesn't load, allow Node.js on private networks in your firewall. Tr
 | --- | --- |
 | `kotoba.db` | Decks, cards, review history and settings |
 | `dictionaries.db` | Installed dictionaries, which can be downloaded again |
-| `backups/` | Copies made automatically before an upgrade or a restore (the last 20) |
+| `backups/` | Copies made automatically every day (the last 20), and before an upgrade or a restore (the last 20) |
 
 **Settings → Backup** saves everything in one file and restores it. Deleted cards and decks stay in **Settings** until you remove them there.
 
@@ -84,6 +86,7 @@ Dictionaries are defined in `src/lib/server/dictionaries.ts`. To support another
 
 - Japanese: [JMdict and KANJIDIC](https://www.edrdg.org/) © EDRDG, CC BY-SA 4.0, through [jmdict-simplified](https://github.com/scriptin/jmdict-simplified). Example sentences: [Tatoeba](https://tatoeba.org), CC BY 2.0.
 - JLPT levels: Jonathan Waller's lists from [tanos.co.uk](https://www.tanos.co.uk/jlpt/), CC BY, linked to JMdict by [yomitan-jlpt-vocab](https://github.com/stephenmk/yomitan-jlpt-vocab), CC BY-SA 4.0. There are no official lists, so the levels are estimates.
+- Stroke order: [KanjiVG](https://kanjivg.tagaini.net) © Ulrich Apel, CC BY-SA 3.0. Kanji parts: KRADFILE © [EDRDG](https://www.edrdg.org), CC BY-SA 4.0.
 - Pitch accent: [Kanjium](https://github.com/mifunetoshiro/kanjium) by Uros O., CC BY-SA 4.0.
 - Chinese: [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cedict), CC BY-SA 4.0.
 - Other languages: [Wiktionary](https://www.wiktionary.org) through [kaikki.org](https://kaikki.org), CC BY-SA.

@@ -13,7 +13,7 @@ import { toHiragana } from "$lib/romaji";
 
 const DICT_DB_PATH = process.env.DICT_DB_PATH ?? join(process.cwd(), "dictionaries.db");
 
-type Format = "pitch" | "jlpt" | "jmdict" | "kanjidic" | "cedict" | "wiktionary";
+type Format = "strokes" | "parts" | "pitch" | "jlpt" | "jmdict" | "kanjidic" | "cedict" | "wiktionary";
 type Source = { format: Format; url: string; level?: number } | { format: Format; repo: string; asset: RegExp };
 interface Pack {
   id: string;
@@ -60,6 +60,18 @@ export const PACKS: Pack[] = [
     credit: "Kanjium by Uros O., CC BY-SA 4.0",
     extra: true,
     sources: [{ format: "pitch", url: "https://raw.githubusercontent.com/mifunetoshiro/kanjium/685d4d723d6d20bf9beb169103aeac188eb067ad/data/source_files/raw/accents.txt" }],
+  },
+  {
+    id: "kanji-strokes",
+    language: "Japanese",
+    name: "Stroke order + kanji parts",
+    downloadMB: 4,
+    credit: "Strokes: KanjiVG © Ulrich Apel, CC BY-SA 3.0. Parts: KRADFILE © EDRDG, CC BY-SA 4.0",
+    extra: true,
+    sources: [
+      { format: "strokes", repo: "KanjiVG/kanjivg", asset: /^kanjivg-\d+\.xml\.gz$/ },
+      { format: "parts", repo: JMDICT_REPO, asset: /^kradfile-.*\.json\.tgz$/ },
+    ],
   },
   {
     id: "cc-cedict",
@@ -111,6 +123,10 @@ async function openDB() {
     `CREATE TABLE IF NOT EXISTS pitch (word TEXT, reading TEXT, accents TEXT, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS pitch_lookup ON pitch(word)`,
     `CREATE INDEX IF NOT EXISTS pitch_reading ON pitch(reading)`,
+    `CREATE TABLE IF NOT EXISTS strokes (literal TEXT PRIMARY KEY, paths TEXT, pack TEXT)`,
+    `CREATE TABLE IF NOT EXISTS parts (literal TEXT, part TEXT, pack TEXT)`,
+    `CREATE INDEX IF NOT EXISTS parts_lookup ON parts(part, literal)`,
+    `CREATE INDEX IF NOT EXISTS parts_of ON parts(literal)`,
   ], "write");
   // Columns added later; empty until the dictionary is updated
   for (const [table, column] of [["entries", "jlpt"], ["kanji", "strokes"]]) {
@@ -144,7 +160,7 @@ export async function installedLanguages(): Promise<string[]> {
   return [...new Set(rows.filter((r) => !extras.includes(String(r.id))).map((r) => String(r.language)))];
 }
 
-const TABLES = ["entries", "forms", "inflections", "kanji", "pitch"];
+const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "strokes", "parts"];
 
 async function clearPack(tx: Transaction, id: string) {
   await tx.execute({ sql: "DELETE FROM glosses WHERE rowid IN (SELECT id FROM entries WHERE pack=?)", args: [id] });
@@ -290,7 +306,7 @@ class Writer {
   pending = 0;
   level = 0; // of the JLPT list being read
   levels = new Map<string, number>(); // JMdict id → JLPT level
-  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [] };
+  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], strokes: [], parts: [] };
   constructor(
     private tx: Transaction,
     private pack: Pack,
@@ -320,6 +336,17 @@ class Writer {
     this.entries++;
     this.push("pitch", [word, reading, JSON.stringify(accents), this.pack.id]);
   }
+  drawing = { literal: "", paths: [] as string[] }; // the character being read from the stroke file
+  strokes() {
+    if (this.drawing.literal && this.drawing.paths.length) {
+      this.entries++;
+      this.push("strokes", [this.drawing.literal, JSON.stringify(this.drawing.paths), this.pack.id]);
+    }
+    this.drawing = { literal: "", paths: [] };
+  }
+  parts(literal: string, parts: string[]) {
+    for (const part of new Set(parts)) this.push("parts", [literal, part, this.pack.id]);
+  }
   async flush() {
     for (const [table, rows] of Object.entries(this.rows)) {
       for (let i = 0; i < rows.length; i += 200) {
@@ -339,6 +366,21 @@ class Writer {
 // ── Parsers: one line of a source file → rows ───────────────────────────
 
 const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
+  // <kanji id="kvg:kanji_098df"> … <path d="…"/> … </kanji>
+  strokes(line, w) {
+    const id = line.match(/<kanji id="(?:kvg:)?kanji_([0-9a-f]+)"/)?.[1];
+    if (id) w.drawing = { literal: String.fromCodePoint(parseInt(id, 16)), paths: [] };
+    const path = line.match(/<path\b.*?\sd="([^"]+)"/)?.[1];
+    if (path) w.drawing.paths.push(path);
+    if (line.includes("</kanji>")) w.strokes();
+  },
+
+  // "海": ["汁","母","毋","乞"],
+  parts(line, w) {
+    const m = line.match(/^\s*"(.)": ?(\[[^\]]*\])/u);
+    if (m) w.parts(m[1], JSON.parse(m[2]));
+  },
+
   // word, reading, accents: "0" or "1,2" or "(名)0,(副)1"
   pitch(line, w) {
     const [word, reading, accents] = line.trim().split("\t");

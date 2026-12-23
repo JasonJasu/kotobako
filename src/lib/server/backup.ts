@@ -1,14 +1,16 @@
 // Full export and restore as one JSON file.
-import { backupDatabase, getDB } from "./db";
+import { createClient } from "@libsql/client";
+import { join } from "node:path";
+import { BACKUP_DIR, backupDatabase, getDB, listBackups } from "./db";
 
 const FORMAT = 1;
 const TABLES = ["decks", "cards", "deleted_cards", "known_words", "reviews", "settings"];
 const PRIVATE_SETTINGS = ["password", "sessions"]; // never leave this computer
 
-export async function exportAll() {
-  const db = getDB();
+export async function exportAll(db = getDB()) {
+  const existing = (await db.execute("SELECT name FROM sqlite_master WHERE type='table'")).rows.map((r) => r.name); // old copies have fewer
   const tables: Record<string, unknown[]> = {};
-  for (const table of TABLES) tables[table] = (await db.execute(`SELECT * FROM ${table}`)).rows.map((r) => ({ ...r }));
+  for (const table of TABLES) tables[table] = existing.includes(table) ? (await db.execute(`SELECT * FROM ${table}`)).rows.map((r) => ({ ...r })) : [];
   tables.settings = tables.settings.filter((s: any) => !PRIVATE_SETTINGS.includes(s.key));
   return { app: "kotoba", format: FORMAT, created: new Date().toISOString(), tables };
 }
@@ -39,4 +41,15 @@ export async function restoreAll(data: any) {
   await backupDatabase("before-restore");
   await db.batch(statements, "write");
   return { decks: data.tables.decks.length, cards: data.tables.cards.length };
+}
+
+// Goes back to one of the automatic copies in backups/
+export async function restoreFile(name: string) {
+  if (!listBackups().some((b) => b.name === name)) throw new Error("Backup not found");
+  const db = createClient({ url: `file:${join(BACKUP_DIR, name)}` });
+  try {
+    return await restoreAll(await exportAll(db));
+  } finally {
+    db.close();
+  }
 }

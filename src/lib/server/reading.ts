@@ -42,6 +42,7 @@ export interface JapaneseToken {
 	pos: string;
 	pos_detail_1: string;
 	reading?: string;
+	conjugated_type?: string;
 }
 
 // Split Japanese text into words with their dictionary forms

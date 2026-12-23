@@ -657,6 +657,17 @@
                   {/each}
                 </div>
               {/if}
+              {#if dictSingleResult.conjugation}
+                <details class="forms">
+                  <summary>Conjugation</summary>
+                  <table>
+                    <thead><tr><th></th><th>Yes</th><th>No</th></tr></thead>
+                    <tbody>{#each dictSingleResult.conjugation as f}
+                      <tr><th>{f.name}</th>{#each [f.yes, f.no] as form}<td class="jp">{#if form}<Sentence tokens={[{ t: form.map((p: any) => p[0]).join(''), click: false, ruby: form }]} lang="Japanese" furigana={settings.furigana} />{:else}–{/if}</td>{/each}</tr>
+                    {/each}</tbody>
+                  </table>
+                </details>
+              {/if}
               {#if dictSingleResult.words?.length}
                 <div class="dict-words">
                   {#each dictSingleResult.words as w}
@@ -772,6 +783,12 @@
 {/if}
 
 <style>
+.forms { font-size:12px; color:var(--ctp-subtext0); }
+.forms summary { cursor:pointer; color:var(--ctp-blue); }
+.forms table { width:100%; border-collapse:collapse; margin-top:4px; }
+.forms th { text-align:left; font-weight:400; font-size:10.5px; color:var(--ctp-overlay2); padding-right:4px; }
+.forms td { padding:4px 2px; font-size:13px; line-height:1.7; color:var(--ctp-text); word-break:break-all; }
+.forms tr + tr { border-top:1px solid var(--ctp-surface0); }
 .shell { display:flex; height:100dvh; overflow:hidden; }
 .phone-bar { display:none; }
 

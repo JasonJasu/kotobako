@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import { api } from '$lib/api';
   import { playWord } from '$lib/audio';
+  import Strokes from '$lib/components/Strokes.svelte';
 
   const app: any = getContext('app');
   let kanji: any = $state(null);
@@ -26,7 +27,6 @@
 </script>
 
 <div class="panel-page">
-  <p><a href="/kanji">← All kanji in this deck</a></p>
   {#if error}<p class="notice bad">{error}</p>{/if}
   {#if kanji}
     <section class="head">
@@ -38,6 +38,10 @@
         {#if kanji.strokes}<dt>Strokes</dt><dd>{kanji.strokes}</dd>{/if}
         {#if kanji.grade}<dt>Taught</dt><dd>{kanji.grade <= 6 ? `Grade ${kanji.grade}` : 'Secondary school or later'}</dd>{/if}
       </dl>
+    </section>
+    <section>
+      <h2>How to write it</h2>
+      <Strokes char={kanji.literal} />
     </section>
     <section>
       <h2>Common words</h2>
@@ -63,5 +67,4 @@
   .text { min-width:0; }
   .word { font-size:19px; color:var(--ctp-text); }
   .actions { margin:0; flex-shrink:0; flex-wrap:nowrap; }
-  a { color:var(--ctp-blue); }
 </style>

@@ -1,10 +1,10 @@
 import { createClient, type Client } from "@libsql/client";
-import { randomUUID } from "node:crypto";
-import { mkdirSync, readdirSync, rmSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const DB_PATH = process.env.DB_PATH ?? join(process.cwd(), "kotoba.db");
-const BACKUP_DIR = join(dirname(DB_PATH), "backups");
+export const BACKUP_DIR = join(dirname(DB_PATH), "backups");
 const KEEP_BACKUPS = 20;
 let _client: Client | null = null;
 
@@ -76,8 +76,39 @@ export async function backupDatabase(reason: string): Promise<string> {
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
   const path = join(BACKUP_DIR, `kotoba-${stamp}-${randomUUID().slice(0, 4)}-${reason}.db`);
   await getDB().execute({ sql: "VACUUM INTO ?", args: [path] });
-  const old = readdirSync(BACKUP_DIR).filter((f) => /^kotoba-.*\.db$/.test(f)).sort().slice(0, -KEEP_BACKUPS);
-  for (const f of old) rmSync(join(BACKUP_DIR, f));
+  // Daily copies are counted apart, so they never push out the ones made before an upgrade or a restore
+  const daily = (f: { name: string }) => f.name.endsWith("-daily.db");
+  const same = listBackups().filter((f) => daily(f) === (reason === "daily"));
+  for (const f of same.slice(KEEP_BACKUPS)) {
+    try { rmSync(join(BACKUP_DIR, f.name)); } catch { /* still open after a restore: removed next time */ }
+  }
+  return path;
+}
+
+// Newest first
+export function listBackups(): { name: string; made: number; reason: string }[] {
+  if (!existsSync(BACKUP_DIR)) return [];
+  return readdirSync(BACKUP_DIR).flatMap((name) => {
+    const m = name.match(/^kotoba-(\d{4}-\d\d-\d\d)-(\d\d)-(\d\d)-(\d\d)-\w{4}-(.+)\.db$/);
+    return m ? [{ name, made: Date.parse(`${m[1]}T${m[2]}:${m[3]}:${m[4]}Z`), reason: m[5] }] : [];
+  }).sort((a, b) => b.made - a.made || (a.name < b.name ? 1 : -1));
+}
+
+const digest = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
+let checked = ""; // the day of the last check
+
+// One copy a day, skipped when nothing has changed since the last one
+export async function dailyBackup(now = new Date()): Promise<string | null> {
+  const day = now.toDateString();
+  if (checked === day) return null;
+  const last = listBackups().find((b) => b.reason === "daily");
+  if (last && new Date(last.made).toDateString() === day) return null;
+  const path = await backupDatabase("daily");
+  checked = day;
+  if (last && existsSync(join(BACKUP_DIR, last.name)) && digest(join(BACKUP_DIR, last.name)) === digest(path)) {
+    rmSync(path);
+    return null;
+  }
   return path;
 }
 

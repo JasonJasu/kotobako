@@ -40,6 +40,18 @@
     });
   }
 
+  let copies: { name: string; made: number; reason: string }[] = $state([]);
+  onMount(async () => { copies = await api('/api/backup/auto').catch(() => []); });
+  const REASONS: Record<string, string> = { daily: 'daily', 'before-update': 'before an upgrade', 'before-restore': 'before a restore' };
+  function restoreCopy(c: { name: string; made: number }) {
+    if (!confirm(`Go back to the copy from ${new Date(c.made).toLocaleString()}? Everything in Kotoba is replaced. A copy of your current data is saved first.`)) return;
+    run('copies', async () => {
+      const r = await api('/api/backup/auto', 'POST', { name: c.name });
+      setTimeout(() => location.reload(), 1500);
+      return `Restored ${r.decks} decks and ${r.cards} cards. Reloading…`;
+    });
+  }
+
   // Anki
   const LABELS: Record<string, string> = { word: 'Word', reading: 'Reading', meaning: 'Meaning', translation: 'Translation', example: 'Example' };
   let anki: ParsedAnki | null = $state(null);
@@ -172,6 +184,16 @@
       <label class="btn">Restore a backup<input type="file" accept=".json,application/json" onchange={restore} disabled={busy} /></label>
     </div>
     {@render result('backup')}
+    <p>Kotoba also saves a copy every day you use it, in the <code>backups</code> folder, and keeps the last 20.</p>
+    {#if copies.length}
+      <details><summary>Automatic copies ({copies.length})</summary>
+        {#each copies as c (c.name)}
+          <div class="row"><span>{new Date(c.made).toLocaleString()} <small>{REASONS[c.reason] ?? c.reason}</small></span>
+            <button class="btn" disabled={busy} onclick={() => restoreCopy(c)}>Restore</button></div>
+        {/each}
+      </details>
+    {/if}
+    {@render result('copies')}
   </section>
 
   <section>

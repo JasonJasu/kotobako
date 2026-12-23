@@ -69,6 +69,15 @@ export async function installPitch() {
 	return d.importPack('pitch-accent', [{ format: 'pitch', path }]);
 }
 
+export async function installStrokes() {
+	const d = await load('/src/lib/server/dictionaries.ts');
+	const svg = [['06d77', 2], ['0732b', 1], ['03042', 3]].map(([id, n]) => `<kanji id="kvg:kanji_${id}">\n<g id="kvg:${id}" kvg:element="x">\n${Array.from({ length: n }, (_, i) => `\t<path id="kvg:${id}-s${i + 1}" kvg:type="a" d="M${i},1c1,1,2,2,3,3"/>`).join('\n')}\n</g>\n</kanji>`).join('\n');
+	return d.importPack('kanji-strokes', [
+		{ format: 'strokes', path: dictFile('kvg.gz', `<?xml version="1.0"?>\n<kanjivg>\n${svg}\n</kanjivg>`) },
+		{ format: 'parts', path: dictFile('krad.gz', '{\n"kanji": {\n"猫": ["犯","艾","田"],\n"食": ["人","良"],\n"審": ["田","釆","宀"]}\n}') }
+	]);
+}
+
 export async function installFrench() {
 	const d = await load('/src/lib/server/dictionaries.ts');
 	const words = [['au revoir', 'intj', 'goodbye'], ['revoir', 'verb', 'to see again'], ['maison', 'noun', 'house'], ['chat', 'noun', 'cat'], ['pomme de terre', 'noun', 'potato'], ['pomme', 'noun', 'apple']];

@@ -1,6 +1,7 @@
 // Adds what the screen shows beside the stored card: furigana and pitch accent.
 import { pitchAccent } from "./lookup";
 import { analyzeJapanese, isEnding, type JapaneseToken } from "./reading";
+import { conjugate, type Kind } from "$lib/conjugate";
 import { toHiragana } from "$lib/romaji";
 
 export type Ruby = [text: string, reading: string | null][];
@@ -75,4 +76,49 @@ export async function present<T extends { word: string; reading: string | null; 
     pitch: await pitchAccent(card.word, card.reading),
     sentences: await Promise.all(card.examples.slice(0, 2).map((e) => annotate(e.split("\n")[0], card))),
   };
+}
+
+// Which way a word conjugates, or null when it doesn't (or it isn't certain)
+export async function conjugationKind(word: string, wordClass: string, reading = word): Promise<Kind | null> {
+  const last = (await analyzeJapanese(word)).at(-1);
+  if (!last) return null;
+  const type = last.conjugated_type ?? "";
+  const kana = toHiragana(reading);
+  if (wordClass === "adjective") {
+    if (type.endsWith("イイ") || /(^|[^わ])[良好善]い$|(かっこ|格好|気持ち|心地|都合|仲)いい$/.test(word)) return "ii";
+    if (word.endsWith("い") && (type.startsWith("形容詞") || /(しい|ない|たい)$/.test(word)) && !/^(みたい|たいてい)$/.test(word)) return "i";
+    if (last.pos_detail_1 === "形容動詞語幹" || word === "みたい") return "na";
+    // Katakana words like カスタム and words like こういう only go before nouns
+    return /[なのたるがきうだ]$|^[ァ-ヶー]+$|[\u3040-\u309F]い$/.test(word) ? null : "na";
+  }
+  if (wordClass !== "verb") return null;
+  if (/(来る|^くる|てくる)$/.test(word) && !/出来る$/.test(word)) return "kuru";
+  if (/(こ|さ|ゆ|な|か|す)する$/.test(word)) return "godan"; // not する verbs: 擦る
+  // 愛する, 達する and 信ずる each follow rules of their own
+  if (word.endsWith("する")) return /^\p{Script=Han}する$/u.test(word) && !/^[恋損]する$/.test(word) ? null : "suru";
+  if (/\p{Script=Han}ずる$/u.test(word)) return null;
+  if (/^(ある|有る|在る)$/.test(word)) return "aru";
+  if (/(で|でも)ある$/.test(word)) return null;
+  if (/(行く|いく|逝く|ゆく)$/.test(word) && type.includes("促音便")) return "iku";
+  if (/[問請乞恋給]う$/.test(word)) return "tou";
+  if (/(くださる|下さる|なさる|為さる|らっしゃる|おっしゃる|仰る|仰しゃる|ござる)$/.test(word)) return "honorific";
+  if (word.endsWith("る")) {
+    // Only verbs in -iru and -eru can be ichidan
+    if (!/[いきしちにひみりぎじぢびぴえけせてねへめれげぜでべぺ]る$/.test(kana)) return /[\u3040-\u309F]る$/.test(kana) ? "godan" : null;
+    if (/^いる$|過ぎる$|すぎる$|\p{Script=Han}[えけせてねへめれげぜでべぺ]る$/u.test(word)) return "ichidan";
+    if (type.startsWith("一段")) return "ichidan";
+    return type.startsWith("五段") ? "godan" : null;
+  }
+  return /[うくぐすつぬぶむ]$/.test(word) ? "godan" : null;
+}
+
+// Every form of a verb or adjective, with furigana
+export async function conjugation(card: { word: string; reading: string | null; word_class: string }) {
+  const suruNoun = card.word_class === "noun" && (await analyzeJapanese(card.word)).at(-1)?.pos_detail_1 === "サ変接続";
+  const word = suruNoun ? card.word + "する" : card.word;
+  const kind = suruNoun ? "suru" : await conjugationKind(word, card.word_class, card.reading ?? word);
+  if (!kind) return null;
+  const reading = (card.reading ?? card.word) + (suruNoun ? "する" : "");
+  const kana = conjugate(toHiragana(reading), kind);
+  return conjugate(word, kind).map((f, i) => ({ name: f.name, yes: ruby(f.yes, kana[i].yes), no: f.no ? ruby(f.no, kana[i].no) : null }));
 }

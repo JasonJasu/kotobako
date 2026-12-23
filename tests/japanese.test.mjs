@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { call, cleanup, installJapanese, installPitch, load, openDatabase } from './setup.mjs';
+import { call, cleanup, installJapanese, installPitch, installStrokes, load, openDatabase } from './setup.mjs';
 
 let db, deck, present;
 before(async () => {
@@ -83,4 +83,45 @@ test('finds する verbs under their noun', async () => {
 	assert.equal(await findBaseForm('不審車', 'Japanese'), null);
 	const { body } = await call('dictionary', 'GET', { query: { word: '勉強した', lang: 'Japanese' } });
 	assert.deepEqual([body.word, body.reading], ['勉強', 'べんきょう']);
+});
+
+test('conjugates verbs and adjectives', async () => {
+	const { conjugate } = await load('/src/lib/conjugate.ts');
+	const forms = (word, kind) => Object.fromEntries(conjugate(word, kind).map((f) => [f.name, [f.yes, f.no]]));
+	const te = { 書く: '書いて', 泳ぐ: '泳いで', 話す: '話して', 待つ: '待って', 死ぬ: '死んで', 遊ぶ: '遊んで', 読む: '読んで', 帰る: '帰って', 買う: '買って' };
+	for (const [word, form] of Object.entries(te)) assert.equal(forms(word, 'godan')['て form'][0], form);
+	const buy = forms('買う', 'godan');
+	assert.deepEqual([buy.Present[1], buy.Past, buy.Polite[0], buy.Can, buy.Passive[0], buy['Make or let'][0], buy["Let's"][0], buy['If (ば)'], buy.Command],
+		['買わない', ['買った', '買わなかった'], '買います', ['買える', '買えない'], '買われる', '買わせる', '買おう', ['買えば', '買わなければ'], ['買え', '買うな']]);
+	const eat = forms('食べる', 'ichidan');
+	assert.deepEqual([eat.Can[0], eat['Make or let'][1], eat.Command[0], eat['Want to']], ['食べられる', '食べさせない', '食べろ', ['食べたい', '食べたくない']]);
+	assert.deepEqual([forms('行く', 'iku').Past[0], forms('問う', 'tou')['て form'][0], forms('くださる', 'honorific').Polite[0], forms('ある', 'aru').Present[1], forms('くれる', 'ichidan').Command[0]],
+		['行った', '問うて', 'くださいます', 'ない', 'くれ']);
+	assert.deepEqual([forms('くる', 'kuru').Present[1], forms('くる', 'kuru').Polite[0], forms('来る', 'kuru').Command[0]], ['こない', 'きます', '来い']);
+	assert.deepEqual([forms('勉強する', 'suru').Can[0], forms('勉強する', 'suru').Past], ['勉強できる', ['勉強した', '勉強しなかった']]);
+	assert.deepEqual([forms('いい', 'ii').Past, forms('高い', 'i').Present[1], forms('静か', 'na').Past[0]], [['よかった', 'よくなかった'], '高くない', '静かだった']);
+});
+
+test('the dictionary shows the forms with furigana', async () => {
+	const get = async (word) => (await call('dictionary', 'GET', { query: { word, lang: 'Japanese' } })).body.conjugation;
+	assert.deepEqual((await get('食べた')).find((f) => f.name === 'Past').no, [['食', 'た'], ['べなかった', null]]);
+	assert.deepEqual((await get('行く')).find((f) => f.name === 'Past').yes, [['行', 'い'], ['った', null]]);
+	assert.deepEqual((await get('勉強')).find((f) => f.name === 'Polite').yes, [['勉強', 'べんきょう'], ['します', null]]);
+	assert.equal(await get('猫'), null);
+	const kind = async (word, wordClass, reading) => present.conjugationKind(word, wordClass, reading);
+	assert.deepEqual([await kind('帰る', 'verb', 'かえる'), await kind('見る', 'verb', 'みる'), await kind('割る', 'verb', 'わる'), await kind('来る', 'verb', 'くる'), await kind('出来る', 'verb', 'できる'), await kind('こする', 'verb'), await kind('愛する', 'verb', 'あいする')], ['godan', 'ichidan', 'godan', 'kuru', 'ichidan', 'godan', null]);
+	assert.deepEqual([await kind('きれい', 'adjective'), await kind('かわいい', 'adjective'), await kind('いい', 'adjective')], ['na', 'i', 'ii']);
+});
+
+test('stroke order and searching kanji by parts', async () => {
+	assert.equal((await call('strokes', 'GET', { query: { char: 'あ' } })).status, 404);
+	assert.equal((await call('kanji/parts', 'GET')).status, 404);
+	assert.equal(await installStrokes(), 3);
+	assert.equal((await call('strokes', 'GET', { query: { char: 'あ' } })).body.length, 3);
+	const all = (await call('kanji/parts', 'GET')).body;
+	assert.equal(all.parts.find((p) => p.part === '艾').label, '艹');
+	const field = (await call('kanji/parts', 'GET', { query: { parts: '田' } })).body;
+	assert.deepEqual(field.kanji.map((k) => k.literal).sort(), ['審', '猫']);
+	const cat = (await call('kanji/parts', 'GET', { query: { parts: '田艾' } })).body;
+	assert.deepEqual([cat.kanji.map((k) => k.literal), cat.possible.sort()], [['猫'], ['犯', '田', '艾'].sort()]);
 });
