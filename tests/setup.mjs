@@ -89,7 +89,7 @@ export async function installSimilar() {
 	const path = join(dir, 'wn.xml');
 	writeFileSync(path, [word('辛い', 'つらい', [['hard', 5]]), word('辛い', 'からい', [['hot', 5]]), word('痛い', 'いたい', [['hard', 5], ['ache', 1]]),
 		word('苦痛', 'くつう', [['hard', 5]]), word('猫', 'ねこ', [['hard', 5]]), word('知らない', 'しらない', [['hard', 5]]),
-		word('上手', 'じょうず', [['good', 5]]), word('下手', 'へた', [['bad', 5]]), word('食べる', 'たべる', [['bad', 5]]),
+		word('断固', 'だんこ', [['good', 5]]), word('怠い', 'だるい', [['bad', 5]]), word('食べる', 'たべる', [['bad', 5]]),
 		'<Synset id="good" partOfSpeech="a">\n<SynsetRelation target="bad" relType="antonym" />\n</Synset>'].join('\n'));
 	return d.importPack('japanese-wordnet', [{ format: 'wordnet', path }]);
 }

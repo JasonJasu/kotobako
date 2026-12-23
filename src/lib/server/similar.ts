@@ -2,6 +2,7 @@
 import { toHiragana } from "$lib/romaji";
 import { getDictDB } from "./dictionaries";
 import { findEntries, type Entry } from "./lookup";
+import { OPPOSITES } from "./opposites";
 
 // The meanings of one entry. Any spelling of it counts: たくさん is listed as 沢山. Words read differently are other words.
 const MINE = `WITH mine AS (SELECT s.synset, MAX(s.weight) weight FROM synonyms s
@@ -16,7 +17,7 @@ const terms = (text: string) => new Set(text.toLowerCase().replace(/\([^)]*\)/g,
 
 export async function similarWords(entryId: number, reading: string | null, word: string): Promise<Similar> {
   const db = await getDictDB();
-  const own = (await db.execute({ sql: "SELECT senses, word_class FROM entries WHERE id=?", args: [entryId] })).rows[0];
+  const own = (await db.execute({ sql: "SELECT word, senses, word_class FROM entries WHERE id=?", args: [entryId] })).rows[0];
   if (!own) return { words: [], more: [], opposites: [], see_also: [] };
   const meaning = terms(JSON.parse(String(own.senses)).join(" "));
 
@@ -38,7 +39,9 @@ export async function similarWords(entryId: number, reading: string | null, word
     args: [entryId],
   })).rows as any[];
 
-  const entries = await findEntries([...grouped, ...contrasts, ...links, ...back].flatMap((r) => [r.word, r.from_word ?? r.word]), "Japanese");
+  const everyday = OPPOSITES.flatMap(([a, b]) => [[a, b], [b, a]]).filter(([mine]) => mine.word === word || mine.word === own.word);
+
+  const entries = await findEntries([...everyday.flat(), ...grouped, ...contrasts, ...links, ...back].flatMap((r) => [r.word, r.from_word ?? r.word]), "Japanese");
   const find = (w: string, r: string | null) => entries.get(w)?.find((e) => !r || toHiragana(e.reading ?? e.form) === toHiragana(r));
   const present = (e: Entry, sense?: string): SimilarWord => ({ entry_id: e.id, word: e.word, reading: e.reading, translation: sense ?? JSON.parse(e.senses)[0] });
 
@@ -62,6 +65,10 @@ export async function similarWords(entryId: number, reading: string | null, word
   for (const g of grouped) add(find(g.word, g.reading), Number(g.score));
 
   const opposites = new Map<number, SimilarWord>();
+  for (const [mine, other] of everyday) {
+    const e = find(other.word, other.reading);
+    if (e && find(mine.word, mine.reading)?.id === entryId) opposites.set(e.id, present(e));
+  }
   for (const l of links.filter((l) => l.kind === "antonym")) {
     const e = find(l.word, l.reading);
     if (e && e.id !== entryId) opposites.set(e.id, present(e));

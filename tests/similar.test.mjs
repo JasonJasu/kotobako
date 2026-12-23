@@ -18,16 +18,22 @@ test('opposites come with the dictionary, from either word', async () => {
 	assert.deepEqual(sweet.words, []);
 });
 
+test('everyday opposites need no add-on', async () => {
+	assert.deepEqual(names((await look('下手')).similar.opposites), ['上手']);
+	assert.deepEqual((await reading('上手', 'うわて')).similar.opposites, [], 'not the other reading');
+});
+
 test('similar words share a meaning, common ones first', async () => {
 	assert.equal(await installSimilar(), 9);
 	const dict = await (await load('/src/lib/server/dictionaries.ts')).getDictDB();
-	await dict.execute("UPDATE entries SET jlpt=5 WHERE word='下手'");
+	await dict.execute("UPDATE entries SET jlpt=5 WHERE word='怠い'");
 	const { similar } = await reading('辛い', 'つらい');
 	assert.deepEqual(names(similar.words), ['痛い']);
 	assert.equal(similar.words[0].translation, 'painful', 'the meaning they share');
 	assert.deepEqual(names(similar.more), ['苦痛']);
 	assert.deepEqual((await reading('辛い', 'からい')).similar.words, []);
-	assert.deepEqual(names((await look('上手')).similar.opposites), ['下手'], 'not 食べる, which is a verb');
+	assert.deepEqual(names((await look('怠い')).similar.opposites), []);
+	assert.deepEqual(names((await look('断固')).similar.opposites), ['怠い'], 'not 食べる, which is a verb');
 	assert.equal((await look('猫')).similar.words.length, 0, 'no meaning in common');
 });
 
