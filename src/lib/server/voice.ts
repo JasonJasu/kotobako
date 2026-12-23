@@ -12,7 +12,7 @@ export interface Voice { id: string; name: string }
 
 const base = () => process.env.VOICE_URL ?? "http://127.0.0.1:50032";
 
-async function engine(path: string, body?: object, timeout = 15000): Promise<Response> {
+async function engine(path: string, body?: object, timeout = 5000): Promise<Response> {
   const res = await fetch(base() + path, {
     signal: AbortSignal.timeout(timeout),
     ...(body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
@@ -34,6 +34,12 @@ export async function startVoice() {
   child.on("error", (e) => console.error("[voice] could not start:", e.message));
   child.on("exit", (code) => { if (code) console.error("[voice] the engine stopped with code", code); });
   process.on("exit", () => child.kill());
+
+  // The first word loads the voice, which can take a while, so say one before anyone asks
+  let running = true;
+  child.on("exit", () => (running = false));
+  for (let i = 0; i < 60 && running && !(await voices()).length; i++) await new Promise((r) => setTimeout(r, 2000));
+  if (running) await speak("あ", null, 60000).catch((e) => console.error("[voice] slow to load:", e.message));
 }
 
 // Empty when no engine is running
@@ -88,7 +94,7 @@ export async function prosody(word: string, reading: string | null): Promise<Mor
 const spoken = new Map<string, ArrayBuffer>(); // recent words, oldest first
 
 // Returns WAV audio, or null when no engine is running or natural voices are turned off
-export async function speak(word: string, reading: string | null): Promise<ArrayBuffer | null> {
+export async function speak(word: string, reading: string | null, timeout?: number): Promise<ArrayBuffer | null> {
   const { voice } = await getSettings();
   if (voice === "off") return null;
   const available = await voices();
@@ -102,7 +108,7 @@ export async function speak(word: string, reading: string | null): Promise<Array
     audio = await (await engine("/v1/synthesis", {
       speakerUuid, styleId: Number(style), text: word, prosodyDetail: detail, speedScale: 0.9, volumeScale: 1, pitchScale: 0,
       intonationScale: 1, prePhonemeLength: 0.1, postPhonemeLength: 0.1, outputSamplingRate: 24000,
-    })).arrayBuffer();
+    }, timeout)).arrayBuffer();
     spoken.set(key, audio);
     if (spoken.size > 200) spoken.delete(spoken.keys().next().value!);
   }

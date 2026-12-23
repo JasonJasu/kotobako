@@ -6,7 +6,7 @@ import { startVoice } from "$lib/server/voice";
 
 if (!building) {
   await initializeDB(getDB());
-  startVoice(); // ready a few seconds later
+  startVoice().catch((e) => console.error("[voice]", e.message)); // ready a few seconds later
   const daily = () => dailyBackup().catch((e) => console.error("[backup]", e.message));
   daily();
   setInterval(daily, 3600_000).unref(); // for when Kotoba stays open past midnight
