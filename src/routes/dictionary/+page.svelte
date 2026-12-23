@@ -208,8 +208,13 @@
       <section>
         {#if r.error}<p><span class="jp">{r.word}</span>: {r.error}</p>
         {:else}
-          <div class="row"><a class="jp word" href={address(r.word, r.entry_id)}>{r.word}</a>{#if r.reading}<span class="jp reading">{r.reading}</span>{/if}<span class="push">{@render saveButton(r)}</span></div>
+          <div class="row"><a class="jp word" href={address(r.word, r.entry_id)}>{r.word}</a>{#if r.reading}<span class="jp reading">{r.reading}</span>{/if}{#if r.word_class && r.word_class !== 'other'}<span class="tag">{r.word_class}</span>{/if}<span class="push">{@render saveButton(r)}</span></div>
           {@render meaningList(r.meaning)}
+          {#if r.examples?.length}
+            {@const [text, en] = r.examples[0].split('\n')}
+            <div class="example jp">{#if r.sentences}<Sentence tokens={r.sentences[0]} lang="Japanese" furigana={app.settings.furigana} />{:else}{text}{/if}</div>
+            {#if en}<div class="english">{en}</div>{/if}
+          {/if}
         {/if}
       </section>
     {/each}

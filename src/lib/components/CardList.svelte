@@ -1,12 +1,12 @@
 <script lang="ts">
   import { getContext, untrack } from 'svelte';
   import { api } from '$lib/api';
+  import CardForm, { draftOf, type Draft } from './CardForm.svelte';
   import { formatDays } from '$lib/srs';
   import { romajiToKana, toHiragana } from '$lib/romaji';
 
   const app: any = getContext('app');
   const PAGE = 100;
-  type Draft = { word: string; reading: string; meaning: string; translation: string; examples: string };
 
   let cards: any[] = $state([]);
   let loading = $state(true);
@@ -14,7 +14,6 @@
   let shown = $state(PAGE);
   let open: string | null = $state(null);
   let drafts: Record<string, Draft> = $state({});
-  let saving = $state(false);
   let error = $state('');
   let trashed: any = $state(null); // the card just deleted, for the undo link
 
@@ -40,27 +39,15 @@
       || c.translation?.toLowerCase().includes(q) || (kana && c.reading && toHiragana(c.reading).startsWith(kana)));
   });
 
-  const original = (c: any): Draft => ({
-    word: c.word, reading: c.reading ?? '', meaning: c.meaning ?? '', translation: c.translation ?? '', examples: c.examples.join('\n\n')
-  });
   function toggle(c: any) {
     open = open === c.id ? null : c.id;
-    if (open) drafts[c.id] ??= original(c);
+    if (open) drafts[c.id] ??= draftOf(c);
     error = '';
   }
-  const changed = (c: any) => JSON.stringify(drafts[c.id]) !== JSON.stringify(original(c));
-
-  async function save(c: any) {
-    saving = true; error = '';
-    const d = drafts[c.id];
-    const fields = { ...d, word: d.word.trim(), examples: d.examples.split(/\n\s*\n/).map((e) => e.trim()).filter(Boolean) };
-    try {
-      await api(`/api/cards/${c.id}`, 'PATCH', fields);
-      Object.assign(c, fields);
-      drafts[c.id] = original(c);
-      app.bump();
-    } catch (e: any) { error = e.message; }
-    saving = false;
+  function saved(c: any, fields: any) {
+    Object.assign(c, fields);
+    drafts[c.id] = draftOf(c);
+    app.bump();
   }
   async function forget(c: any) {
     try { await api(`/api/cards/${c.id}?action=mark-forgotten`, 'POST', {}); app.bump(); app.loadStats(); }
@@ -114,20 +101,14 @@
             <span class="mc-badges"><span class="mc-badge" class:hot={['due', 'new'].includes(due(c))}>{due(c)}</span></span>
           </button>
           {#if open === c.id && drafts[c.id]}
-            <form class="mc-detail" onsubmit={(e) => { e.preventDefault(); save(c); }}>
-              <label>Word<input class="jp" bind:value={drafts[c.id].word} required /></label>
-              <label>Reading<input class="jp" bind:value={drafts[c.id].reading} /></label>
-              <label>Meaning<textarea rows="3" bind:value={drafts[c.id].meaning}></textarea></label>
-              <label>Short translation<input bind:value={drafts[c.id].translation} /></label>
-              <label>Examples <small>blank line between sentences, translation below each</small>
-                <textarea class="jp" rows="5" bind:value={drafts[c.id].examples}></textarea></label>
-              <button class="btn primary" disabled={saving || !changed(c) || !drafts[c.id].word.trim()}>{saving ? 'Saving…' : 'Save changes'}</button>
+            <div class="mc-detail">
+              <CardForm card={c} bind:draft={drafts[c.id]} onsaved={(fields) => saved(c, fields)} />
               <div class="mc-srs">{c.word_class} · {c.difficulty_hint} · {c.repetitions} correct in a row</div>
               <div class="mc-actions">
                 <button type="button" class="btn" title="Start learning this card again" onclick={() => forget(c)}>Forgot</button>
                 <button type="button" class="btn danger" onclick={() => remove(c)}>Delete</button>
               </div>
-            </form>
+            </div>
           {/if}
         </div>
       {:else}
@@ -143,11 +124,9 @@
 .manage-search-row { display:flex; align-items:center; gap:8px; padding:10px; border-bottom:1px solid var(--ctp-surface0); }
 .manage-count { font-size:14px; color:var(--ctp-subtext0); min-width:24px; text-align:right; }
 .manage-loading { padding:20px; text-align:center; font-size:14px; color:var(--ctp-subtext0); }
-.search-input, .mc-detail input, .mc-detail textarea { width:100%; background:var(--ctp-base); border:1px solid var(--ctp-surface1); border-radius:7px; color:var(--ctp-text); padding:9px 11px; font-size:15px; font-family:inherit; }
-.mc-detail .jp { font-family:var(--font-jp); }
-.mc-detail textarea { resize:vertical; line-height:1.5; }
+.search-input { width:100%; background:var(--ctp-base); border:1px solid var(--ctp-surface1); border-radius:7px; color:var(--ctp-text); padding:9px 11px; font-size:15px; font-family:inherit; }
 .search-input { flex:1; min-width:0; }
-.search-input:focus, .mc-detail :is(input, textarea):focus { border-color:var(--ctp-mauve); outline:none; }
+.search-input:focus { border-color:var(--ctp-mauve); outline:none; }
 .mc-item { border-bottom:1px solid var(--ctp-surface0); }
 .mc-item-open { background:var(--ctp-base); }
 .mc-row { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px; background:none; border:none; cursor:pointer; text-align:left; color:var(--ctp-text); }
@@ -159,14 +138,12 @@
 .mc-badge { font-size:13px; color:var(--ctp-subtext0); white-space:nowrap; }
 .mc-badge.hot { color:var(--ctp-red); }
 .mc-detail { display:flex; flex-direction:column; gap:9px; padding:8px 12px 14px; }
-.mc-detail label { display:flex; flex-direction:column; gap:4px; font-size:14px; color:var(--ctp-subtext0); }
-.mc-detail small { color:var(--ctp-subtext0); }
 .mc-srs { font-size:13px; color:var(--ctp-subtext0); }
 .mc-actions { display:flex; gap:8px; }
 .mc-note { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; font-size:14px; color:var(--ctp-subtext1); }
 .mc-err { padding:8px 12px; font-size:14px; color:var(--ctp-red); }
 @media (max-width: 768px) {
-  .search-input, .mc-detail input, .mc-detail textarea { font-size:16px; padding:10px; }
+  .search-input { font-size:16px; padding:10px; }
   .mc-row { padding:14px 12px; }
   .btn { padding:12px; }
 }

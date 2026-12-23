@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import { api } from '$lib/api';
   import { playWord } from '$lib/audio';
+  import DeckPicker from '$lib/components/DeckPicker.svelte';
   import SpeakerIcon from '$lib/components/SpeakerIcon.svelte';
   import Strokes from '$lib/components/Strokes.svelte';
 
@@ -11,9 +12,13 @@
   let error = $state('');
   let added: Record<string, boolean> = $state({});
 
+  let shown = '';
   $effect(() => {
-    kanji = null; error = '';
-    api(`/api/kanji?char=${encodeURIComponent(page.params.char ?? '')}`).then((k) => { kanji = k; }).catch((e) => { error = e.message; });
+    const char = page.params.char ?? '', deckId = app.deckId;
+    if (char !== shown) { kanji = null; shown = char; }
+    error = ''; added = {};
+    api(`/api/kanji?char=${encodeURIComponent(char)}&deck_id=${deckId}`)
+      .then((k) => { if (char === page.params.char && deckId === app.deckId) kanji = k; }).catch((e) => { error = e.message; });
   });
   // On readings are written in katakana, kun readings in hiragana
   const readings = (on: boolean) => kanji.readings.split('、').filter((r: string) => /[\u30A1-\u30F6]/.test(r) === on).join('、');
@@ -45,7 +50,7 @@
       <Strokes char={kanji.literal} />
     </section>
     <section>
-      <h2>Common words</h2>
+      <div class="title"><h2>Common words</h2><div>Add to <DeckPicker label="Add words to" /></div></div>
       {#each kanji.words as w (w.id)}
         <div class="row"><span class="text"><span class="jp word">{w.word}</span> <span class="jp">{w.reading ?? ''}</span>
             {#if w.jlpt}<small>N{w.jlpt}</small>{/if}<br><small>{w.translation}</small></span>
@@ -59,6 +64,8 @@
 </div>
 
 <style>
+  .title { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; margin-bottom:8px; }
+  .title h2 { margin:0; }
   .head { display:flex; gap:24px; align-items:center; flex-wrap:wrap; }
   .big { font-size:96px; line-height:1.1; color:var(--ctp-mauve); }
   dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; }

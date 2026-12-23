@@ -3,7 +3,7 @@ import { getDB } from "$lib/server/db";
 import { getDictDB } from "$lib/server/dictionaries";
 import { kanjiInfo } from "$lib/server/lookup";
 
-// ?char=食 → one kanji and the words that use it; ?deck_id= → every kanji in a deck
+// ?char=食&deck_id= → one kanji, the words that use it and which of them the deck has; ?deck_id= → every kanji in a deck
 export async function GET({ url }) {
   const char = url.searchParams.get("char");
   if (!char) {
@@ -25,7 +25,7 @@ export async function GET({ url }) {
     args: [like],
   })).rows.map((w) => ({ id: w.id, word: w.word, reading: w.reading, jlpt: w.jlpt, translation: JSON.parse(String(w.senses))[0] }));
   const cards = (await getDB().execute({
-    sql: "SELECT DISTINCT c.word FROM cards c JOIN decks d ON d.id=c.deck_id WHERE d.deleted_at IS NULL AND c.language='Japanese' AND c.word LIKE ?", args: [like],
+    sql: "SELECT word FROM cards WHERE deck_id=? AND language='Japanese' AND word LIKE ?", args: [url.searchParams.get("deck_id") ?? "", like],
   })).rows.map((r) => r.word);
   return json({ ...kanji, words: words.map((w) => ({ ...w, in_deck: cards.includes(w.word) })) });
 }

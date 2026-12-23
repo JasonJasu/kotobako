@@ -1,8 +1,16 @@
+<script module lang="ts">
+  // The board as it was left, so looking something up on another page doesn't lose your place
+  type Board = { deckId: string; mode: string; slots: any[]; practice: boolean; practiced: Set<string>; canUndo: boolean; lastSlot: number; selected: number; hints: Record<string, string> };
+  let left: Board | null = null;
+  let answering: Promise<unknown> = Promise.resolve(); // an answer still being saved when the page closed
+</script>
+
 <script lang="ts">
   import { getContext, onMount, untrack } from 'svelte';
   import { api } from '$lib/api';
   import Card from '$lib/components/Card.svelte';
   import DeckPicker from '$lib/components/DeckPicker.svelte';
+  import EditDialog from '$lib/components/EditDialog.svelte';
   import WordPopup from '$lib/components/WordPopup.svelte';
   import { AGAIN, HARD, GOOD, EASY, type Quality } from '$lib/srs';
 
@@ -26,6 +34,7 @@
   let message = $state('');
   let discovering = $state(false);
   let popup: { word: string; lang: string; x: number; y: number } | null = $state(null);
+  let editing: any = $state(null); // the card in the edit window
   const mode = $derived(app.settings.mode);
   const MODES = [['flip', 'Word → meaning'], ['reverse', 'Meaning → word'], ['cloze', 'Fill in the blank'], ['type', 'Type the answer'], ['listen', 'Listening']];
   async function setMode(value: string) {
@@ -84,14 +93,51 @@
     loading = false;
   }
 
+  // Brings the cards on the board up to date. Ones deleted, moved or answered elsewhere leave it.
+  async function refresh() {
+    const ids = slots.flatMap((s) => (s ? [s.card.id] : []));
+    if (!ids.length) return;
+    const deckId = app.deckId;
+    const cards = await api<any[]>(`/api/cards?ids=${ids.join(',')}&mode=${mode}`);
+    if (deckId !== app.deckId) return;
+    const schedule = (c: any) => [c.deck_id, c.due_date, c.repetitions, c.last_quality, c.learning].join();
+    slots.forEach((s, i) => {
+      if (!s || !ids.includes(s.card.id)) return;
+      const now = cards.find((c) => c.id === s.card.id);
+      if (now && schedule(now) === schedule(s.card)) s.card = now;
+      else if (!s.leaving) slots[i] = null;
+    });
+  }
+
+  async function restore(board: Board) {
+    loading = true;
+    ({ practice, practiced, canUndo, lastSlot, hints } = board);
+    const back = board.slots.length === slots.length ? board.slots : board.slots.filter((s) => s !== null);
+    slots = slots.map((_, i) => back[i] ?? null);
+    selected = Math.min(board.selected, slots.length - 1);
+    await answering;
+    await refresh().catch((e) => { message = e.message; });
+    loading = false;
+    await refill();
+  }
+  function remember() {
+    if (loading || !loadedDeck) return;
+    const now = $state.snapshot(slots) as (Slot | null)[];
+    for (const s of now) if (s?.leaving) { canUndo = true; if (practice) practiced.add(s.card.id); }
+    left = { deckId: loadedDeck, mode, practice, practiced, canUndo, lastSlot, selected, hints: $state.snapshot(hints),
+      slots: now.map((s) => (s && !s.leaving ? { ...s, entering: false } : null)) };
+  }
+
   async function review(i: number, quality: Quality) {
     const slot = slots[i];
     if (!slot || slot.leaving) return;
     const { card } = slot;
     slot.leaving = true; message = '';
     try {
+      const saved = api(`/api/cards/${card.id}?action=review`, 'POST', { quality, practice });
+      answering = saved.catch(() => {});
       const [res] = await Promise.all([
-        api(`/api/cards/${card.id}?action=review`, 'POST', { quality, practice }),
+        saved,
         new Promise((r) => setTimeout(r, 300))
       ]);
       if (practice) practiced.add(card.id);
@@ -147,7 +193,7 @@
 
   function keydown(e: KeyboardEvent) {
     const target = e.target as HTMLElement;
-    if (e.ctrlKey || e.metaKey || e.altKey || target.closest('input, textarea, select')) return;
+    if (editing || e.ctrlKey || e.metaKey || e.altKey || target.closest('input, textarea, select')) return;
     if ((e.key === ' ' || e.key === 'Enter') && target.closest('button, a')) return;
     const slot = slots[selected];
     const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: grid.cols, ArrowUp: -grid.cols }[e.key];
@@ -170,7 +216,7 @@
     measure();
     // Missed cards become due again after a few minutes
     const timer = setInterval(() => { if (!loading && !document.hidden) refill(); }, 60_000);
-    return () => { ro.disconnect(); clearInterval(timer); };
+    return () => { ro.disconnect(); clearInterval(timer); remember(); };
   });
 
   let loadedDeck = '';
@@ -179,7 +225,13 @@
     const deckId = app.deckId;
     if (!deckId || !app.settingsLoaded) return; // the study mode decides what to load
     untrack(() => {
-      if (deckId !== loadedDeck) { loadedDeck = deckId; practice = false; restart(); }
+      if (deckId !== loadedDeck) {
+        loadedDeck = deckId;
+        const board = left;
+        left = null;
+        if (board && board.deckId === deckId && board.mode === mode) restore(board);
+        else { practice = false; restart(); }
+      }
       else if (!loading) refill();
     });
   });
@@ -195,6 +247,9 @@
 {#if popup}
   <WordPopup {...popup} deckId={app.deckId} onclose={() => popup = null} onsaved={() => { popup = null; app.bump(); app.loadStats(); }} />
 {/if}
+{#if editing}
+  {#key editing.id}<EditDialog card={editing} onclose={() => editing = null} onsaved={() => refresh().catch((e) => { message = e.message; })} />{/key}
+{/if}
 
 <div class="page">
   <div class="toolbar">
@@ -203,6 +258,7 @@
       {#if practice}<span class="stat-pill ok">Extra practice, doesn't change your schedule</span>
       {:else}<span class="stat-pill due">{stats.due} due</span>{/if}
       {#if stats.reviewedToday > 0}<span class="stat-pill ok">✓ {stats.reviewedToday} today</span>{/if}
+      {#if stats.total > 0}<span class="learned" title="Remembered at least 3 times in a row">{stats.learned} of {stats.total} learned</span>{/if}
     </div>
     <div class="tl">
       <select class="disc-btn" aria-label="How to study" value={mode} onchange={(e) => { const v = e.currentTarget.value; e.currentTarget.blur(); setMode(v); }}>
@@ -242,7 +298,7 @@
             {#key slot.card.id}
               <Card bind:this={cardRefs[i]} card={slot.card} height={grid.h} {mode} bind:flipped={slot.flipped} active={selected === i} marked={selected === i && slots.length > 1}
                 showReading={app.settings.show_reading} furigana={app.settings.furigana} {practice} hint={hints[slot.card.id]}
-                onreview={(q) => review(i, q)} onhint={() => showHint(slot.card.id)} onlookup={(e, w) => lookUp(e, w, slot.card.language)} />
+                onreview={(q) => review(i, q)} onhint={() => showHint(slot.card.id)} onedit={() => { popup = null; editing = slot.card; }} onlookup={(e, w) => lookUp(e, w, slot.card.language)} />
             {/key}
           {/if}
         </div>
@@ -261,6 +317,7 @@
 .toolbar { display:flex; align-items:center; justify-content:space-between; padding:8px 14px; border-bottom:1px solid var(--ctp-surface0); flex-shrink:0; gap:10px; }
 .tl { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
 .stat-pill { font-size:13px; padding:2px 10px; border-radius:20px; }
+.learned { font-size:13px; color:var(--ctp-subtext0); }
 .stat-pill.due { background:rgba(243,139,168,.12); color:var(--ctp-red); border:1px solid rgba(243,139,168,.2); }
 .stat-pill.ok  { background:rgba(166,227,161,.1);  color:var(--ctp-green); border:1px solid rgba(166,227,161,.2); }
 .disc-btn { display:flex; align-items:center; gap:4px; padding:8px 12px; background:var(--ctp-surface0); border:1px solid var(--ctp-surface2); border-radius:8px; color:var(--ctp-text); font-size:14px; font-family:var(--font-ui); cursor:pointer; transition:all .15s; }
@@ -295,6 +352,7 @@
 @media (max-width: 768px) {
   .toolbar { flex-wrap:wrap; gap:7px; }
   .tl { gap:6px; }
+  .learned { display:none; }
   .disc-btn { padding:8px; }
   select.disc-btn { max-width:150px; }
   .touch { display:inline; }

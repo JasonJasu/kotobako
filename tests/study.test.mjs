@@ -93,3 +93,13 @@ test('rejects bad grades and settings', async () => {
 	assert.equal((await call('settings', 'PATCH', { body: { theme: 'pink' } })).status, 400);
 	assert.equal((await call('settings', 'PATCH', { body: { theme: 'system', one_card: true } })).status, 200);
 });
+
+test('brings the cards on a board up to date', async () => {
+	await reset();
+	const id = '猫';
+	await add(id);
+	await call('cards/[id]', 'PATCH', { params: { id }, body: { meaning: 'edited' } });
+	const { body } = await call('cards', 'GET', { query: { ids: `${id},gone`, mode: 'flip' } });
+	assert.deepEqual(body.map((c) => [c.id, c.meaning]), [[id, 'edited']]);
+	assert.ok(Array.isArray(body[0].examples));
+});

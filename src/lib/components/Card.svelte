@@ -6,9 +6,9 @@
   import { tokenize } from '$lib/tokenize';
   import { AGAIN, HARD, GOOD, EASY, intervalLabel, type Quality } from '$lib/srs';
 
-  let { card, height, mode, flipped = $bindable(false), active, marked, showReading, furigana, practice, hint, onreview, onhint, onlookup }: {
+  let { card, height, mode, flipped = $bindable(false), active, marked, showReading, furigana, practice, hint, onreview, onhint, onedit, onlookup }: {
     card: any; height: number; mode: string; flipped?: boolean; active: boolean; marked: boolean; showReading: boolean; furigana: boolean; practice: boolean;
-    hint?: string; onreview: (q: Quality) => void; onhint: () => void; onlookup: (e: MouseEvent, word: string) => void;
+    hint?: string; onreview: (q: Quality) => void; onhint: () => void; onedit: () => void; onlookup: (e: MouseEvent, word: string) => void;
   } = $props();
 
   const GRADES: [Quality, string, string][] = [[AGAIN, 'Again', 'again'], [HARD, 'Hard', 'hard'], [GOOD, 'Good', 'good'], [EASY, 'Easy', 'easy']];
@@ -159,9 +159,10 @@
               </div>
             {/if}
           </div>
-          {#if !hint && card.language === 'Japanese' && /[\u4E00-\u9FFF]/.test(card.word)}
-            <div class="easier-row"><button class="easier-btn" onclick={onhint}>Can't remember? Kanji hint</button></div>
-          {/if}
+          <div class="easier-row">
+            {#if !hint && card.language === 'Japanese' && /[\u4E00-\u9FFF]/.test(card.word)}<button class="easier-btn" onclick={onhint}>Kanji hint</button>{/if}
+            <button class="easier-btn" onclick={onedit}>Edit</button>
+          </div>
           <div class="rev-btns">
             {#each GRADES as [quality, label, cls], i}
               <button class="rb {cls}" title="Shortcut: {i + 1}" onclick={() => onreview(quality)}>
@@ -215,8 +216,8 @@
 .ex-line { display:flex; gap:5px; align-items:flex-start; }
 .ex-dash { color:var(--ctp-subtext0); font-size:13px; flex-shrink:0; padding-top:3px; }
 .ex-text { font-size:16px; color:var(--ctp-subtext1); line-height:1.9; }
-.easier-row { padding:0 10px 4px; flex-shrink:0; }
-.easier-btn { width:100%; padding:5px; background:none; border:1px dashed var(--ctp-surface2); border-radius:6px; font-size:13px; color:var(--ctp-subtext0); font-family:var(--font-ui); cursor:pointer; transition:color .15s,border-color .15s; }
+.easier-row { display:flex; gap:6px; padding:0 10px 4px; flex-shrink:0; }
+.easier-btn { flex:1; padding:5px; background:none; border:1px dashed var(--ctp-surface2); border-radius:6px; font-size:13px; color:var(--ctp-subtext0); font-family:var(--font-ui); cursor:pointer; transition:color .15s,border-color .15s; }
 .easier-btn:hover { color:var(--ctp-mauve); border-color:var(--ctp-mauve); }
 .rev-btns { display:flex; gap:3px; padding:4px 7px 8px; flex-shrink:0; }
 .rb { flex:1; display:flex; flex-direction:column; align-items:center; gap:1px; padding:6px 1px; border:1px solid transparent; border-radius:8px; cursor:pointer; font-family:var(--font-ui); font-size:14px; font-weight:700; transition:opacity .15s,transform .1s; }

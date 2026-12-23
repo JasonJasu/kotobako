@@ -41,10 +41,13 @@ test('makes a JLPT starter deck', async () => {
 });
 
 test('kanji pages list meanings and words', async () => {
-	const { body } = await call('kanji', 'GET', { query: { char: '食' } });
+	const owner = (await db.execute("SELECT deck_id FROM cards WHERE word='食べる' LIMIT 1")).rows[0].deck_id;
+	const { body } = await call('kanji', 'GET', { query: { char: '食', deck_id: owner } });
 	assert.equal(body.meanings, 'eat');
 	assert.equal(body.strokes, 9);
 	assert.deepEqual(body.words.map((w) => [w.word, w.in_deck]), [['食べる', true], ['昼食', false]]);
+	const other = (await call('kanji', 'GET', { query: { char: '食', deck_id: 'other' } })).body;
+	assert.ok(other.words.every((w) => !w.in_deck), 'only counts the chosen deck');
 	assert.equal((await call('kanji', 'GET', { query: { char: 'x' } })).status, 404);
 });
 
