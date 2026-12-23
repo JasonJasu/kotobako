@@ -15,7 +15,7 @@ npm start
 
 Then open http://localhost:3456. The first start takes a little longer because the app is being built.
 
-Next, open **Dictionary → Dictionaries** and install the dictionary for your language. After that, looking up words needs no internet. Kotoba reminds you when a dictionary is over three months old, or can update them by itself every month if you turn that on there.
+Next, open **Dictionary → Dictionaries** and install the dictionary for your language. After that, looking up words needs no internet. Kotoba reminds you when a dictionary is over three months old, or can update them by itself if you turn that on there.
 
 ## What it does
 

@@ -3,6 +3,7 @@ import { toHiragana } from "$lib/romaji";
 import { randomUUID } from "node:crypto";
 import { AGAIN, RELEARN_MINUTES, schedule, type Quality } from "$lib/srs";
 import { getDB } from "./db";
+import { getDictDB } from "./dictionaries";
 import { getSettings, readValue, writeValue } from "./settings";
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -19,6 +20,23 @@ export async function findCard(deckId: string, word: string, reading?: string | 
   const { rows } = await getDB().execute({ sql: "SELECT * FROM cards WHERE deck_id=? AND word=?", args: [deckId, word] });
   return rows.find((r) => !reading || !r.reading || toHiragana(String(r.reading)) === toHiragana(reading)) ?? null;
 }
+
+// Whether importing a dictionary word would repeat a card. In Japanese another reading is another word,
+// unless both belong to the same entry: 日本 is にほん and にっぽん.
+export async function hasCard(deckId: string, d: { word: string; language: string; reading: string | null; entry_id?: number }): Promise<boolean> {
+  const { rows } = await getDB().execute({ sql: "SELECT reading FROM cards WHERE deck_id=? AND word=?", args: [deckId, d.word] });
+  if (!rows.length || d.language !== "Japanese" || !d.reading) return rows.length > 0;
+  const alike = await (await getDictDB()).execute({ sql: "SELECT reading FROM readings WHERE word=? AND entry_id=?", args: [d.word, d.entry_id ?? 0] });
+  const same = new Set([d.reading, ...alike.rows.map((r) => String(r.reading))].map(toHiragana));
+  return rows.some((r) => !r.reading || same.has(toHiragana(String(r.reading))));
+}
+
+// The reviews in every deck outside the trash. A deck opened from a file repeats the reviews of its original,
+// so the same answer to the same word at the same moment counts once, for the deck that had it first.
+export const ALL_REVIEWS = `(
+  SELECT r.*, MIN(r.rowid) FROM reviews r LEFT JOIN cards c ON c.id=r.card_id LEFT JOIN deleted_cards x ON x.id=r.card_id
+  WHERE r.deck_id IN (SELECT id FROM decks WHERE deleted_at IS NULL)
+  GROUP BY r.reviewed_at, r.quality, r.practice, COALESCE(c.word, x.word, r.card_id), COALESCE(c.reading, json_extract(x.data,'$.reading')))`;
 
 export function parseCard(row: any) {
   return { ...row, examples: JSON.parse(row.examples || "[]"), words: JSON.parse(row.words || "[]") };
@@ -97,7 +115,7 @@ export async function studyStats(deckId: string) {
     args: [deckId, dayStart()],
   });
   const everywhere = await getDB().execute({
-    sql: "SELECT COUNT(DISTINCT card_id) n FROM reviews WHERE deck_id IN (SELECT id FROM decks WHERE deleted_at IS NULL) AND reviewed_at>=?",
+    sql: `SELECT COUNT(DISTINCT card_id) n FROM ${ALL_REVIEWS} WHERE reviewed_at>=?`,
     args: [dayStart()],
   });
   const waiting = await n(NEW);

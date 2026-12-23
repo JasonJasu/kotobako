@@ -70,10 +70,17 @@ test('a broken new version is refused, and tried again a day later', async () =>
 	assert.deepEqual([(await pack()).entries, u.updateErrors.size], [13, 0]);
 });
 
-test('a very large dictionary is never updated by itself', async () => {
+test('a very large dictionary is only updated by itself when that is allowed', async () => {
 	await db.execute("INSERT INTO packs (id, language, entries, installed_at) VALUES ('wiktionary-english', 'English', 5, 1)");
 	const before = downloads;
 	assert.equal(await u.autoUpdate(), null);
 	assert.equal(downloads, before);
 	assert.equal((await d.listPacks()).find((p) => p.id === 'wiktionary-english').old, true, 'but the reminder mentions it');
+	await settings.saveSettings({ auto_update_large: true });
+	site = { down: true };
+	assert.equal(await u.autoUpdate(), 'wiktionary-english');
+	await db.execute({ sql: 'UPDATE packs SET installed_at=?', args: [Math.floor(Date.now() / 1000)] });
+	await db.execute({ sql: "DELETE FROM packs WHERE id='cc-cedict'" });
+	assert.equal(await u.autoUpdate(Date.now() + 40 * DAY), null, 'every three months, not every month');
+	assert.equal(await u.autoUpdate(Date.now() + 86 * DAY), 'wiktionary-english');
 });

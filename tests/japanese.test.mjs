@@ -158,6 +158,13 @@ test("conjugation follows the dictionary's word types", async () => {
 	const table = (word, reading) => present.conjugation({ word, reading, word_class: 'noun' });
 	assert.ok(await table('勉強', 'べんきょう'));
 	assert.equal(await table('お手洗い', 'おてあらい'), null);
+	// Another reading, and another word with the same spelling and reading, don't take する from it
+	const db = await (await load('/src/lib/server/dictionaries.ts')).getDictDB();
+	await db.execute("INSERT INTO forms (language, form, rank, entry_id, reading, pack) VALUES ('Japanese','勉強',50,9001,'べつよみ','x'), ('Japanese','勉強',51,9002,'べんきょう','x')");
+	assert.equal(await table('勉強', 'べつよみ'), null);
+	assert.equal(await present.conjugation({ word: '勉強', reading: 'べんきょう', word_class: 'noun', entry_id: 9002 }), null);
+	assert.ok(await table('勉強', 'べんきょう'));
+	await db.execute("DELETE FROM forms WHERE pack='x'");
 	// Not in the dictionary: a careful guess
 	assert.deepEqual([await kind('気がある', 'verb', 'きがある'), await kind('軽んずる', 'verb', 'かろんずる'), await kind('漠然', 'adjective', 'ばくぜん')], ['aru', null, null]);
 });

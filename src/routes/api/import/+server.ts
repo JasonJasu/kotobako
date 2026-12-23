@@ -1,6 +1,11 @@
 import { getDB } from "$lib/server/db";
 import { detectLanguage, hasDictionary, lookup, saveCard, splitWords, suggest } from "$lib/server/lookup";
 import { getJapaneseReading } from "$lib/server/reading";
+import { hasCard } from "$lib/server/study";
+import { toHiragana } from "$lib/romaji";
+
+// 辛い（からい） asks for one of the word's readings
+const WITH_READING = /^(.+?)[(（[［【]([\u3040-\u30FF]+)[)）\]］】]$/;
 
 export async function POST({ request }) {
   // confirmed = words to add even though the dictionary doesn't have them
@@ -11,41 +16,44 @@ export async function POST({ request }) {
   const deckLang = String(deckRow.rows[0]?.language ?? "Japanese");
   const wordList = await splitWords(words, deckLang);
   const total = wordList.length;
-  const existing = new Set(
-    (await db.execute({ sql: "SELECT word FROM cards WHERE deck_id=?", args: [deck_id] })).rows.map((r) => String(r.word)),
-  );
 
   const stream = new ReadableStream({
     async start(controller) {
       const enc = new TextEncoder();
       const send = (obj: object) => controller.enqueue(enc.encode(`data: ${JSON.stringify(obj)}\n\n`));
       let processed = 0;
-      for (const word of wordList) {
+      for (const typed of wordList) {
+        const [, word, reading] = (deckLang === "Japanese" && typed.match(WITH_READING)) || [typed, typed, null];
         try {
           const lang = await detectLanguage(word, deckLang);
-          const data = existing.has(word) ? null : await lookup(word, lang);
-          if (existing.has(word) || (data && existing.has(data.word))) {
-            send({ status: "skipped", word, processed: ++processed, total });
+          let data = await lookup(word, lang);
+          const isRead = (r: string | null) => !reading || toHiragana(r ?? word) === toHiragana(reading);
+          let others: string[] = [];
+          if (data && !isRead(data.reading)) {
+            const other = data.others.find((o) => isRead(o.reading));
+            others = [data.reading, ...data.others.map((o) => o.reading)].filter((r) => r !== null);
+            data = other ? await lookup(data.word, lang, other.entry_id) : null;
+          }
+          if (await hasCard(deck_id, data ?? { word, language: lang, reading })) {
+            send({ status: "skipped", word: typed, processed: ++processed, total });
           } else if (data) {
             await saveCard(deck_id, data);
-            existing.add(data.word);
             send({ status: "done", word: data.word, originalWord: data.originalWord, processed: ++processed, total });
-          } else if (confirmedSet.has(word)) {
+          } else if (confirmedSet.has(typed)) {
             // Blank card: the user fills in the meaning on the Decks page
-            const reading = lang === "Japanese" ? await getJapaneseReading(word) : null;
+            const kana = reading ?? (lang === "Japanese" ? await getJapaneseReading(word) : null);
             await saveCard(deck_id, {
-              word, language: lang, reading, meaning: "", translation: "", examples: [], words: [],
+              word, language: lang, reading: kana, meaning: "", translation: "", examples: [], words: [],
               difficulty_hint: "intermediate", frequency_hint: "sometimes", word_class: "other",
             });
-            existing.add(word);
             send({ status: "done", word, processed: ++processed, total });
           } else if (!(await hasDictionary(lang))) {
-            send({ status: "error", word, error: `No ${lang} dictionary installed. Add one on the Dictionary page.`, processed: ++processed, total });
+            send({ status: "error", word: typed, error: `No ${lang} dictionary installed. Add one on the Dictionary page.`, processed: ++processed, total });
           } else {
-            send({ status: "not_found", word, suggestions: await suggest(word, lang), processed: ++processed, total });
+            send({ status: "not_found", word: typed, suggestions: others.length ? [...new Set(others)].slice(0, 4).map((r) => `${word}（${r}）`) : await suggest(word, lang), processed: ++processed, total });
           }
         } catch (e: any) {
-          send({ status: "error", word, error: e.message, processed: ++processed, total });
+          send({ status: "error", word: typed, error: e.message, processed: ++processed, total });
         }
       }
       send({ status: "complete", total });

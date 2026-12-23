@@ -169,19 +169,29 @@ export async function conjugationKind(word: string, wordClass: string, reading =
 }
 
 // 勉強 → 勉強する
-async function takesSuru(word: string, reading: string): Promise<boolean> {
-  if (await listedKind(word, "noun", toHiragana(reading))) return true;
+async function takesSuru(word: string, reading: string, entryId?: number): Promise<boolean> {
+  const db = await getDictDB();
+  const kana = toHiragana(reading);
+  const all = async (sql: string, ...args: (string | number)[]) => (await db.execute({ sql, args })).rows;
+  const listed = await all("SELECT reading, rank FROM conjugations WHERE word=? AND word_class='noun' AND kind='suru'", word);
+  const forms = await all("SELECT reading, rank, entry_id FROM forms WHERE language='Japanese' AND form=? ORDER BY rank, entry_id", word);
+  if (listed.length) {
+    const same = listed.filter((r) => r.reading === kana);
+    const readThisWay = forms.filter((f) => toHiragana(String(f.reading ?? word)) === kana);
+    // 一目 is いちもく, which takes する, and ひとめ, which doesn't
+    if (!same.length) return !readThisWay.length;
+    // Two words can share spelling and reading; a word's types are stored with the rank of its spelling
+    const entry = forms.find((f) => f.entry_id === entryId) ?? readThisWay[0];
+    return !entry || same.some((r) => r.rank === entry.rank);
+  }
   // Dictionaries installed before word types were stored have none, so not finding one says nothing
-  const known = await (await getDictDB()).execute({
-    sql: "SELECT 1 FROM forms WHERE language='Japanese' AND form=? AND EXISTS (SELECT 1 FROM conjugations) LIMIT 1",
-    args: [word],
-  });
-  return !known.rows.length && (await analyzeJapanese(word)).at(-1)?.pos_detail_1 === "サ変接続";
+  if (forms.length && (await all("SELECT 1 FROM conjugations LIMIT 1")).length) return false;
+  return (await analyzeJapanese(word)).at(-1)?.pos_detail_1 === "サ変接続";
 }
 
 // Every form of a verb or adjective, with furigana
-export async function conjugation(card: { word: string; reading: string | null; word_class: string }) {
-  const suruNoun = card.word_class === "noun" && (await takesSuru(card.word, card.reading ?? card.word));
+export async function conjugation(card: { word: string; reading: string | null; word_class: string; entry_id?: number }) {
+  const suruNoun = card.word_class === "noun" && (await takesSuru(card.word, card.reading ?? card.word, card.entry_id));
   const word = suruNoun ? card.word + "する" : card.word;
   const kind = suruNoun ? "suru" : await conjugationKind(word, card.word_class, card.reading ?? word);
   if (!kind) return null;

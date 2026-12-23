@@ -1,13 +1,18 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { api } from '$lib/api';
+  import { applyTheme } from '$lib/theme';
 
   let ready = $state(true);
   let password = $state('');
   let error = $state('');
   let busy = $state(false);
 
-  onMount(async () => { ready = (await api('/api/login').catch(() => ({ ready: true }))).ready; });
+  onMount(async () => {
+    const info = await api('/api/login').catch(() => ({ ready: true }));
+    ready = info.ready;
+    if (info.theme) applyTheme(info.theme); // a new device doesn't know it yet
+  });
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();

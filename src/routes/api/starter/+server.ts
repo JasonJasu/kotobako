@@ -35,8 +35,9 @@ export async function POST({ request }) {
         const seen = new Set<string>();
         for (const [i, row] of rows.entries()) {
           const data = await lookup(String(row.word), "Japanese", Number(row.id));
-          if (data && !known.has(data.word) && !seen.has(data.word)) {
-            seen.add(data.word);
+          const key = `${data?.word} ${data?.reading}`; // 辛い is からい and つらい
+          if (data && !known.has(data.word) && !seen.has(key)) {
+            seen.add(key);
             statements.push(cardInsert(id, data));
           }
           if (i % 50 === 0) {

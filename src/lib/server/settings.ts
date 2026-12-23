@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS = {
   theme: "dark", // light, dark, or system to match the device
   record_activity: true, // time, listening and so on, for a look back later
   auto_update: false, // get new versions of the installed dictionaries every month
+  auto_update_large: false, // the very large ones too, every three months
   mode: "flip", // how cards are asked: flip, reverse, cloze, type or listen
 };
 export type Settings = typeof DEFAULT_SETTINGS;
@@ -24,6 +25,7 @@ const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   theme: (v) => ["light", "dark", "system"].includes(v as string),
   record_activity: (v) => typeof v === "boolean",
   auto_update: (v) => typeof v === "boolean",
+  auto_update_large: (v) => typeof v === "boolean",
   mode: (v) => ["flip", "reverse", "cloze", "type", "listen"].includes(v as string),
 };
 

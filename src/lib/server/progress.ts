@@ -2,7 +2,7 @@
 import { AGAIN } from "$lib/srs";
 import { getDB } from "./db";
 import { getDictDB } from "./dictionaries";
-import { dayStart } from "./study";
+import { ALL_REVIEWS, dayStart } from "./study";
 
 const HISTORY = 30, FORECAST = 14, CALENDAR = 53 * 7;
 const DAY = "date(reviewed_at,'unixepoch','localtime')";
@@ -11,11 +11,12 @@ const dayName = (offset: number) => new Date(dayStart(offset) * 1000).toLocaleDa
 export async function progress(deckId: string | null) {
   const db = getDB();
   const scope = (alias: string) => (deckId ? `${alias}.deck_id=?` : `${alias}.deck_id IN (SELECT id FROM decks WHERE deleted_at IS NULL)`);
+  const reviews = deckId ? "reviews" : ALL_REVIEWS;
   const args = deckId ? [deckId] : [];
   const all = async (sql: string, extra: (string | number)[] = []) => (await db.execute({ sql, args: [...args, ...extra] })).rows as any[];
 
   const byDay = new Map((await all(
-    `SELECT ${DAY} day, COUNT(*) total, SUM(quality>${AGAIN}) correct FROM reviews r WHERE ${scope("r")} GROUP BY day`)).map((r) => [r.day, r]));
+    `SELECT ${DAY} day, COUNT(*) total, SUM(quality>${AGAIN}) correct FROM ${reviews} r WHERE ${scope("r")} GROUP BY day`)).map((r) => [r.day, r]));
   const history = Array.from({ length: HISTORY }, (_, i) => {
     const day = dayName(i - HISTORY + 1);
     return { day, total: Number(byDay.get(day)?.total ?? 0), correct: Number(byDay.get(day)?.correct ?? 0) };
@@ -25,7 +26,7 @@ export async function progress(deckId: string | null) {
   for (let i = byDay.has(dayName(0)) ? 0 : -1; byDay.has(dayName(i)); i--) streak++;
 
   const [remembered] = await all(
-    `SELECT COUNT(*) total, SUM(quality>${AGAIN}) correct FROM reviews r WHERE ${scope("r")} AND first=0 AND reviewed_at>=?`, [dayStart(1 - HISTORY)]);
+    `SELECT COUNT(*) total, SUM(quality>${AGAIN}) correct FROM ${reviews} r WHERE ${scope("r")} AND first=0 AND reviewed_at>=?`, [dayStart(1 - HISTORY)]);
   const dues = (await all(`SELECT due_date FROM cards c WHERE ${scope("c")} AND last_quality>=0 AND due_date<?`, [dayStart(FORECAST)])).map((r) => Number(r.due_date));
   const upcoming = Array.from({ length: FORECAST }, (_, i) => ({
     day: dayName(i),
@@ -33,7 +34,7 @@ export async function progress(deckId: string | null) {
   }));
   const [counts] = await all(`SELECT COUNT(*) total, SUM(last_quality>=0) started, SUM(repetitions>2) learned FROM cards c WHERE ${scope("c")}`);
   const hardest = await all(
-    `SELECT c.id, c.word, c.reading, c.translation, COUNT(*) misses FROM reviews r JOIN cards c ON c.id=r.card_id
+    `SELECT c.id, c.word, c.reading, c.translation, COUNT(*) misses FROM ${reviews} r JOIN cards c ON c.id=r.card_id
      WHERE ${scope("c")} AND r.quality=${AGAIN} GROUP BY c.id HAVING misses>1 ORDER BY misses DESC, c.ease_factor LIMIT 10`);
 
   const learned = new Set((await all(`SELECT word FROM cards c WHERE ${scope("c")} AND language='Japanese' AND repetitions>2`)).map((r) => r.word));
@@ -52,7 +53,7 @@ export async function progress(deckId: string | null) {
     const [r] = await all(
       `SELECT COUNT(*) reviews, SUM(first=0) asked, SUM(first=0 AND quality>${AGAIN}) correct,
          COUNT(DISTINCT CASE WHEN practice=0 AND quality>${AGAIN} AND json_extract(before,'$.repetitions')=2 THEN card_id END) learned
-       FROM reviews r WHERE ${scope("r")} AND reviewed_at>=? AND reviewed_at<?`, [dayStart(from), dayStart(to)]);
+       FROM ${reviews} r WHERE ${scope("r")} AND reviewed_at>=? AND reviewed_at<?`, [dayStart(from), dayStart(to)]);
     const [t] = (await db.execute({ sql: "SELECT SUM(seconds) seconds FROM activity WHERE kind='time' AND day>=? AND day<?", args: [dayName(from), dayName(to)] })).rows;
     return {
       reviews: Number(r.reviews), learned: Number(r.learned), seconds: Number(t.seconds ?? 0),
@@ -75,11 +76,12 @@ export async function progress(deckId: string | null) {
 // Searches belong to a language, not a deck, and time to Kotoba as a whole.
 export async function studyDay(day: string, deckId: string | null) {
   const db = getDB();
+  const reviews = deckId ? "reviews" : ALL_REVIEWS;
   const words = (await db.execute({
     sql: `SELECT COALESCE(c.word, x.word) word, COALESCE(c.reading, json_extract(x.data,'$.reading')) reading,
             COALESCE(c.translation, json_extract(x.data,'$.translation')) translation,
             COUNT(*) answers, SUM(r.quality<=${AGAIN}) misses, MAX(r.first) first
-          FROM reviews r LEFT JOIN cards c ON c.id=r.card_id LEFT JOIN deleted_cards x ON x.id=r.card_id
+          FROM ${reviews} r LEFT JOIN cards c ON c.id=r.card_id LEFT JOIN deleted_cards x ON x.id=r.card_id
           WHERE ${DAY}=? AND ${deckId ? "r.deck_id=?" : "r.deck_id IN (SELECT id FROM decks WHERE deleted_at IS NULL)"} AND COALESCE(c.word, x.word) IS NOT NULL
           GROUP BY r.card_id ORDER BY misses DESC, MIN(r.reviewed_at)`,
     args: deckId ? [day, deckId] : [day],

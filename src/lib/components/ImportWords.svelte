@@ -185,7 +185,7 @@
   {:else}
   <textarea bind:value={importText}
     placeholder="不審者　極寒　爽やか&#10;One per line, or separated by spaces or commas" rows="5"></textarea>
-  <div class="meta">Looked up in the {app.deck?.language ?? ''} dictionary. Words you already have are skipped.</div>
+  <div class="meta">Looked up in the {app.deck?.language ?? ''} dictionary. Words you already have are skipped.{#if app.deck?.language === 'Japanese'}{' '}To pick a reading, write <span class="jp">辛い（からい）</span>.{/if}</div>
   {#if app.deck && !app.hasPack(app.deck.language)}
     <a class="btn" href="/dictionary#dictionaries">Install the {app.deck.language} dictionary first →</a>
   {/if}

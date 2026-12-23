@@ -3,9 +3,9 @@
 import { createClient, type Client, type InValue, type Transaction } from "@libsql/client";
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { rm } from "node:fs/promises";
+import { rm, statfs } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { PassThrough, Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
@@ -174,7 +174,7 @@ async function openDB() {
 }
 
 const REMIND_AFTER = 90 * 86400;
-const LARGE = 200; // MB; never updated without asking
+const LARGE = 200; // MB; only updated automatically when that is allowed separately
 // A link to one fixed revision always gives the same file
 const isFixed = (s: Source) => "url" in s && /\/[0-9a-f]{40}\//.test(s.url);
 
@@ -200,9 +200,17 @@ export async function installedLanguages(): Promise<string[]> {
 
 const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "conjugations", "readings", "strokes", "parts", "synonyms", "contrasts", "links"];
 
+// In small steps, so Kotoba keeps answering while a large dictionary is cleared
 async function clearPack(tx: Transaction, id: string) {
-  await tx.execute({ sql: "DELETE FROM glosses WHERE rowid IN (SELECT id FROM entries WHERE pack=?)", args: [id] });
-  for (const table of TABLES) await tx.execute({ sql: `DELETE FROM ${table} WHERE pack=?`, args: [id] });
+  const inSteps = async (...statements: string[]) => {
+    for (let gone = 1; gone;) {
+      for (const sql of statements) gone = (await tx.execute({ sql, args: [id] })).rowsAffected;
+      await new Promise((r) => setImmediate(r));
+    }
+  };
+  const batch = "SELECT id FROM entries WHERE pack=? ORDER BY common, id LIMIT 10000";
+  await inSteps(`DELETE FROM glosses WHERE rowid IN (${batch})`, `DELETE FROM entries WHERE id IN (${batch})`);
+  for (const table of TABLES) await inSteps(`DELETE FROM ${table} WHERE rowid IN (SELECT rowid FROM ${table} WHERE pack=? LIMIT 20000)`);
   await tx.execute({ sql: "DELETE FROM packs WHERE id=?", args: [id] });
 }
 
@@ -242,6 +250,7 @@ export async function installPack(id: string, onProgress: Progress, { ifNewer = 
       await checked();
       return null;
     }
+    if (careful) await checkSpace(pack);
     for (const [i, source] of pack.sources.entries()) {
       const path = join(tmpdir(), `kotoba-${randomUUID()}.gz`);
       files.push({ format: source.format, path, level: "level" in source ? source.level : undefined });
@@ -254,6 +263,15 @@ export async function installPack(id: string, onProgress: Progress, { ifNewer = 
   } finally {
     installing.delete(id);
     await Promise.all(files.map((f) => rm(f.path, { force: true })));
+  }
+}
+
+// The download, the new entries and the old ones are all on the disk for a while
+async function checkSpace(pack: Pack) {
+  const needed = pack.downloadMB * 5e6;
+  for (const folder of [tmpdir(), dirname(DICT_DB_PATH)]) {
+    const disk = await statfs(folder);
+    if (disk.bavail * disk.bsize < needed) throw new Error(`It needs ${(needed / 1e9).toFixed(1)} GB of free disk space`);
   }
 }
 

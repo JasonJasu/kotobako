@@ -25,6 +25,10 @@
     later = Date.now() + 30 * 86400_000;
     localStorage.setItem(SNOOZE, String(later));
   }
+  async function setAuto(key: string, box: HTMLInputElement) {
+    const on = box.checked;
+    try { await app.saveSettings({ [key]: on }); work.error = ''; } catch (e: any) { box.checked = !on; work.error = e.message; }
+  }
   async function updateOld() {
     open = true;
     for (const p of [...old]) {
@@ -69,11 +73,14 @@
   <button class="btn" aria-expanded={open} onclick={() => open = !open}>{open ? '▾' : '▸'} Dictionaries ({app.packs.filter((p: any) => p.installed).length} installed)</button>
   {#if open}
     <section>
-      <label class="auto"><input type="checkbox" checked={app.settings.auto_update} onchange={async (e) => {
-        const box = e.currentTarget, auto_update = box.checked;
-        try { await app.saveSettings({ auto_update }); work.error = ''; } catch (err: any) { box.checked = !auto_update; work.error = err.message; }
-      }} />
-        <span>Update dictionaries automatically<small>Checks once a month while Kotoba is open but not in use, and downloads only what has changed. English is too large (534 MB), so you update that one yourself. Your cards don't change.</small></span></label>
+      <label class="auto"><input type="checkbox" checked={app.settings.auto_update} onchange={(e) => setAuto('auto_update', e.currentTarget)} />
+        <span>Update dictionaries automatically<small>Checks once a month while Kotoba is open but not in use, and downloads only what has changed. Your cards don't change.</small></span></label>
+      {#if app.settings.auto_update}
+        {#each app.packs.filter((p: any) => p.installed && p.large) as p (p.id)}
+          <label class="auto inner"><input type="checkbox" checked={app.settings.auto_update_large} onchange={(e) => setAuto('auto_update_large', e.currentTarget)} />
+            <span>Include {p.language}<small>A {p.downloadMB} MB download, so it's checked every three months.</small></span></label>
+        {/each}
+      {/if}
       {#each app.packs as p (p.id)}
         <div class="row">
           <div class="pack">
@@ -106,5 +113,6 @@
   .remind { color:inherit; display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px; }
   .remind > span:first-child { flex:1; min-width:200px; }
   .auto { display:flex; gap:10px; align-items:flex-start; margin-bottom:12px; }
+  .inner { margin-left:28px; }
   .auto small { display:block; }
 </style>

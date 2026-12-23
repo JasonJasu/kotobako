@@ -42,6 +42,28 @@ test('imports a word list and reports what it could not find', async () => {
 	assert.deepEqual(events.map((e) => e.status), ['done', 'skipped', 'not_found', 'complete']);
 });
 
+test('importing adds another reading of a word, but not the same one twice', async () => {
+	const id = (await call('decks', 'POST', { body: { name: 'Imports', language: 'Japanese' } })).body.id;
+	const add = async (words) => (await call('import', 'POST', { body: { words, deck_id: id } })).body.trim().split('\n\n').map((e) => JSON.parse(e.slice(6))).slice(0, -1);
+	const readings = async () => (await call('cards', 'GET', { query: { deck_id: id } })).body.filter((c) => c.word === '辛い').map((c) => c.reading).sort();
+	assert.deepEqual((await add('辛い（つらい） 辛い（つらい） 食べる(たべる)')).map((e) => e.status), ['done', 'skipped', 'done']);
+	assert.deepEqual(await readings(), ['つらい']);
+	// Without a reading it is the usual one
+	const found = (await call('article', 'POST', { body: { text: 'このカレーは辛い。', deck_id: id } })).body;
+	assert.deepEqual(found.words.filter((w) => w.word === '辛い').map((w) => w.reading), ['からい']);
+	const { word, entry_id } = found.words.find((w) => w.word === '辛い');
+	const put = async () => (await call('article', 'PUT', { body: { words: [{ word, entry_id }], deck_id: id } })).body.added;
+	assert.deepEqual([await put(), await put()], [1, 0]);
+	assert.deepEqual(await readings(), ['からい', 'つらい']);
+	assert.equal((await add('辛い'))[0].status, 'skipped');
+	const [wrong] = await add('辛い（にがい）');
+	assert.deepEqual([wrong.status, wrong.word, wrong.suggestions.sort()], ['not_found', '辛い（にがい）', ['辛い（からい）', '辛い（つらい）']]);
+	// One entry with two readings is one word
+	await add('日本');
+	await db.execute({ sql: "UPDATE cards SET reading='にっぽん' WHERE word='日本' AND deck_id=?", args: [id] });
+	assert.equal((await add('日本'))[0].status, 'skipped');
+});
+
 test('hides known words from articles until they are unmarked', async () => {
 	const known = async () => (await call('article', 'POST', { body: { text: '猫', deck_id: deck } })).body.words[0].known;
 	assert.equal(await known(), false);

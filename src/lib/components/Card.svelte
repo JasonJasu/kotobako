@@ -193,7 +193,7 @@
 .lang-tag { font-size:12px; font-weight:700; }
 .pos-tag  { font-size:12px; padding:1px 5px; background:var(--ctp-surface0); border-radius:4px; }
 .interval-tag { margin-left:auto; font-size:12px; color:var(--ctp-subtext0); }
-.cf-center { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; }
+.cf-center { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:6px; } /* safe: a long sentence scrolls instead of losing its top */
 .front-word { font-size:clamp(28px,4.5vw,52px); color:var(--ctp-text); line-height:1.1; text-align:center; }
 .front-reading { font-size:16px; color:var(--ctp-blue); letter-spacing:.02em; }
 .cf-bot { display:flex; justify-content:center; padding-top:4px; }
