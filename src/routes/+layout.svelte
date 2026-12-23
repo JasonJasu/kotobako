@@ -36,7 +36,11 @@
   }
   async function loadPacks() { packs = await api('/api/dictionaries'); }
 
+  let backupLate = $state(false); // no copy reached the second backup folder for a week
+  const checkBackup = () => api('/api/backup/folder').then((b) => { backupLate = b.late; }).catch(() => {});
+
   setContext('app', {
+    checkBackup,
     get deckId() { return deckId; },
     get refresh() { return refresh; },
     setDeck(id: string) { deckId = id; },
@@ -63,6 +67,7 @@
     if (signingIn) return;
     loadDecks().catch(() => {});
     loadPacks().catch(() => {});
+    checkBackup();
     api('/api/settings').then((s) => { settings = s; }).catch(() => {}).finally(() => { settingsLoaded = true; });
   });
   $effect(() => { deckId; loadStats(); });
@@ -104,7 +109,7 @@
 {/snippet}
 {#snippet link(href: string, label: string)}
   <a href={href === '/dictionary' ? href + lastLookup : href} aria-current={current(href) ? 'page' : undefined}>
-    {@render icon(label)}{label}{#if href === '/' && stats.due > 0}<span class="count" title="{stats.due} cards due">{stats.due}</span>{/if}
+    {@render icon(label)}{label}{#if href === '/' && stats.due > 0}<span class="count" title="{stats.due} cards due">{stats.due}</span>{/if}{#if href === '/settings' && backupLate}<span class="count" title="Your second backup folder needs a look">!</span>{/if}
   </a>
 {/snippet}
 

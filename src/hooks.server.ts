@@ -2,12 +2,16 @@ import { building } from "$app/environment";
 import { json, redirect, type Handle } from "@sveltejs/kit";
 import { isAllowed, isCrossSite } from "$lib/server/auth";
 import { dailyBackup, getDB, initializeDB } from "$lib/server/db";
+import { saveSecondBackup, secondBackup } from "$lib/server/second-backup";
 import { startVoice } from "$lib/server/voice";
 
 if (!building) {
   await initializeDB(getDB());
   startVoice().catch((e) => console.error("[voice]", e.message)); // ready a few seconds later
-  const daily = () => dailyBackup().catch((e) => console.error("[backup]", e.message));
+  const daily = async () => {
+    await dailyBackup().catch((e) => console.error("[backup]", e.message));
+    if (!(await saveSecondBackup())) console.error("[backup] second folder:", secondBackup().error);
+  };
   daily();
   setInterval(daily, 3600_000).unref(); // for when Kotoba stays open past midnight
 }

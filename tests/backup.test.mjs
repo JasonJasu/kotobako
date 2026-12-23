@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { basename } from 'node:path';
+import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { call, cleanup, load, openDatabase } from './setup.mjs';
+import { call, cleanup, dir, load, openDatabase } from './setup.mjs';
 
 let db, m;
 before(async () => {
@@ -38,4 +39,51 @@ test('daily copies do not push out the ones made before an upgrade', async () =>
 	// Windows can hold on to the copy that was just restored, which then goes the next time
 	assert.ok(reasons.filter((r) => r === 'daily').length <= 21);
 	assert.ok(reasons.includes('before-update'));
+});
+
+test('keeps up-to-date copies in a second folder', async () => {
+	const s = await load('/src/lib/server/second-backup.ts');
+	const { restoreAll } = await load('/src/lib/server/backup.ts');
+	const folder = join(dir, 'other drive');
+	const files = () => readdirSync(folder).sort();
+	const day = (n) => new Date(Date.now() + n * 86400_000);
+
+	for (const bad of ['relative', m.BACKUP_DIR, join(dir, 'missing', 'deeper'), join(dir, 'kotoba.db')]) await assert.rejects(s.chooseSecondFolder(bad), bad);
+	assert.equal(s.secondBackup().folder, null, 'a bad folder is not kept');
+
+	await db.execute(`INSERT INTO settings VALUES ('password', '"secret"')`);
+	await s.chooseSecondFolder(`"${folder}"`);
+	assert.equal(files().length, 1);
+	const text = readFileSync(join(folder, files()[0]), 'utf8');
+	assert.ok(!text.includes('secret'), 'the password stays here');
+
+	writeFileSync(join(folder, 'my notes.json'), 'mine');
+	await s.saveSecondBackup(day(1));
+	assert.equal(files().length, 2, 'nothing changed, so no new copy');
+	for (let i = 2; i < 25; i++) {
+		await db.execute(`UPDATE decks SET name='Day ${i}'`);
+		assert.ok(await s.saveSecondBackup(day(i)));
+	}
+	assert.equal(files().filter((f) => f.startsWith('kotoba-auto-')).length, 20);
+	assert.ok(files().includes('my notes.json'), 'other files are left alone');
+	assert.ok(!files().some((f) => f.endsWith('.part')));
+
+	await restoreAll(JSON.parse(text));
+	assert.deepEqual(await names(), ['My Words']);
+	assert.equal(s.secondBackup().folder, folder, 'restoring keeps the chosen folder');
+
+	// The drive is unplugged, then comes back
+	renameSync(folder, `${folder} away`);
+	assert.equal(await s.saveSecondBackup(), false);
+	assert.match(s.secondBackup().error, /connected/);
+	assert.ok(!existsSync(folder), 'and the folder is not made again somewhere else');
+	assert.equal(s.secondBackup(+day(40)).late, true);
+	renameSync(`${folder} away`, folder);
+	assert.ok(await s.saveSecondBackup());
+	assert.deepEqual([s.secondBackup().error, s.secondBackup().late], ['', false]);
+
+	assert.equal((await call('backup/folder', 'POST', { body: { folder: dir } })).status, 403, 'only from this computer');
+	await s.chooseSecondFolder(null);
+	assert.equal(s.secondBackup().folder, null);
+	assert.ok(files().length > 20, 'the copies are kept');
 });

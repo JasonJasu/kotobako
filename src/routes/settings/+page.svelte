@@ -53,6 +53,24 @@
     });
   }
 
+  // Second backup folder
+  let second: any = $state(null);
+  let newFolder = $state('');
+  onMount(async () => { second = await api('/api/backup/folder').catch(() => null); });
+  const chooseFolder = (folder: string | null) => run('folder', async () => {
+    if (folder === null && !confirm('Stop saving copies to this folder? The copies already there are kept.')) return '';
+    second = await api('/api/backup/folder', 'POST', { folder });
+    newFolder = '';
+    app.checkBackup();
+    return folder ? 'A copy is saved there now' : 'Stopped. The copies already there were kept.';
+  });
+  const saveSecond = () => run('folder', async () => {
+    second = await api('/api/backup/folder', 'PUT');
+    app.checkBackup();
+    if (second.error) throw new Error(second.error);
+    return 'Your copy is up to date';
+  });
+
   // Anki
   const LABELS: Record<string, string> = { word: 'Word', reading: 'Reading', meaning: 'Meaning', translation: 'Translation', example: 'Example' };
   let anki: ParsedAnki | null = $state(null);
@@ -205,6 +223,27 @@
       </details>
     {/if}
     {@render result('copies')}
+
+    {#if second}
+      <h3>Second backup folder</h3>
+      {#if second.on}
+        {#if second.folder}<p class="path">{second.folder}</p>{/if}
+        <p>{second.saved ? `Last checked and up to date: ${new Date(second.saved).toLocaleString()}` : 'No copy saved yet'}</p>
+        {#if second.error && notice?.where !== 'folder'}<p class="notice bad">{second.error.replace(/[^?.]$/, '$&.')} Kotoba tries again every hour.</p>{/if}
+        <div class="actions">
+          <button class="btn" disabled={busy} onclick={saveSecond}>Save a copy now</button>
+          {#if second.local}<button class="btn danger" disabled={busy} onclick={() => chooseFolder(null)}>Stop using this folder</button>{/if}
+        </div>
+      {:else if second.local}
+        <p>The copies above are on this computer only. Choose a folder in the cloud or on another drive, and Kotoba keeps the last 20 days there too. To use one, open it with <strong>Restore a backup</strong>.</p>
+        <form class="actions" onsubmit={(e) => { e.preventDefault(); chooseFolder(newFolder); }}>
+          <input class="folder" bind:value={newFolder} placeholder="D:\Kotoba backups" aria-label="Second backup folder" spellcheck="false" autocomplete="off" />
+          <button class="btn" disabled={busy || !newFolder.trim()}>Use this folder</button>
+        </form>
+        {#if second.suggested}<div class="actions"><button class="btn" disabled={busy} onclick={() => chooseFolder(second.suggested)}>Use OneDrive</button><small class="path">{second.suggested}</small></div>{/if}
+      {:else}<p>You can choose one in Settings on the computer Kotoba runs on.</p>{/if}
+      {@render result('folder')}
+    {/if}
   </section>
 
   <section>
@@ -252,6 +291,10 @@
 </div>
 
 <style>
+  h3 { margin:20px 0 6px; padding-top:16px; border-top:1px solid var(--ctp-surface0); font-size:15px; font-weight:600; color:var(--ctp-text); }
+  .folder { flex:1; min-width:200px; }
+  .path { align-self:center; overflow-wrap:anywhere; }
+  p.path { color:var(--ctp-text); }
   label.btn input { position:absolute; opacity:0; width:1px; height:1px; }
   label.btn:focus-within { outline:2px solid var(--ctp-mauve); }
   input[type=number] { width:80px; }
