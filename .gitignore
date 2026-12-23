@@ -34,3 +34,6 @@ voice-engine.txt
 
 # Old Ollama version, kept locally
 backup-ollama-version/
+
+# Notes for continuing work in another session
+HANDOFF.md
