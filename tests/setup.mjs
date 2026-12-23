@@ -41,11 +41,15 @@ const words = [
 	entry(14, ['説明し'], ['せつめいし'], 'n', ['made-up entry that must not win']),
 	entry(15, ['怠い'], ['だるい'], 'adj-i', ['sluggish']),
 	entry(16, ['断固'], ['だんこ'], 'adj-t', ['firm']),
-	entry(17, ['得る'], ['える'], 'v1', ['to get']),
-	entry(18, ['得る'], ['うる'], 'v2a-s', ['to be able to']),
+	entry(17, ['得る'], ['うる'], ['v2a-s', 'suf'], ['to be able to']),
+	entry(18, ['得る'], ['える'], 'v1', ['to get']),
 	entry(19, ['重んずる'], ['おもんずる'], 'vz', ['to respect']),
 	entry(20, ['為る'], ['する'], 'vs-i', ['to do']),
-	entry(21, ['お手洗い'], ['おてあらい'], 'n', ['toilet'])
+	entry(21, ['お手洗い'], ['おてあらい'], 'n', ['toilet']),
+	entry(22, ['私'], ['あたし'], 'pn', ['I'], { misc: ['uk'], examples: [['私よ。', "It's me."]] }),
+	entry(23, ['私'], ['わたし'], 'pn', ['I; me']),
+	entry(24, ['抱く'], ['いだく'], 'v5k', ['to embrace']),
+	entry(25, ['抱く'], ['だく'], 'v5k', ['to hold in one\'s arms'])
 ];
 const kanji = [['食', 2, 'eat'], ['不', 4, 'negative'], ['審', 8, 'hearing'], ['者', 3, 'person'], ['猫', 8, 'cat']]
 	.map(([literal, grade, m]) => JSON.stringify({ literal, misc: { grade, strokeCounts: [9] }, readingMeaning: { groups: [{ readings: [{ type: 'ja_on', value: 'テスト' }], meanings: [{ lang: 'en', value: m }] }] } }));

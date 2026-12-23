@@ -113,6 +113,13 @@ test('the dictionary shows the forms with furigana', async () => {
 	assert.deepEqual([await kind('きれい', 'adjective'), await kind('かわいい', 'adjective'), await kind('いい', 'adjective')], ['na', 'i', 'ii']);
 });
 
+test('picks the everyday reading and offers the others', async () => {
+	const get = async (word) => (await call('dictionary', 'GET', { query: { word, lang: 'Japanese' } })).body;
+	assert.deepEqual([(await get('得る')).reading, (await get('私')).reading, (await get('抱く')).reading], ['える', 'わたし', 'だく']);
+	assert.deepEqual((await get('得る')).others.map((o) => o.reading), ['うる']);
+	assert.ok((await get('得る')).conjugation);
+});
+
 test("conjugation follows the dictionary's word types", async () => {
 	const kind = present.conjugationKind;
 	assert.deepEqual([await kind('怠い', 'adjective', 'だるい'), await kind('断固', 'adjective', 'だんこ')], ['i', null]);

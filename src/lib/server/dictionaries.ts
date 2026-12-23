@@ -412,10 +412,15 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
     const usuallyKana = e.sense[0].misc?.includes("uk");
     const bonus = Math.min(examples.length, 9) / 10;
     const forms: NewEntry["forms"] = [];
+    // Decides between common readings of the same kanji: 得る is える before うる, 風 is かぜ before ふう
+    const { partOfSpeech: pos } = e.sense[0];
+    const lessLikely = (pos.every((p: string) => /^(suf|pref|ctr|n-suf|n-pref|v[24].*)$/.test(p)) || /^v[24]/.test(pos[0]) ? 1 : 0)
+      + (usuallyKana ? 0.5 : 0) - 0.2 * (w.levels.get(e.id) ?? 0);
     e.kanji.forEach((k: any, i: number) => {
       const reading = e.kana.find((r: any) => r.appliesToKanji.some((a: string) => a === "*" || a === k.text)) ?? e.kana[0];
       const unusual = k.tags.some((t: string) => ["sK", "rK", "iK", "oK"].includes(t));
-      forms.push({ form: k.text, reading: reading?.text ?? null, rank: (k.common ? 0 : 20) + (unusual ? 10 : 0) + Math.min(i, 5) - bonus });
+      forms.push({ form: k.text, reading: reading?.text ?? null, rank: (k.common ? 0 : 20) + (unusual ? 10 : 0) + Math.min(i, 5) - bonus
+        + (k.common ? lessLikely : 0) - (USUAL_READING[k.text] === reading?.text ? 3 : 0) });
     });
     e.kana.forEach((k: any, i: number) => {
       forms.push({ form: k.text, reading: k.text, rank: (k.common ? 0 : 20) + (e.kanji.length && !usuallyKana ? 6 : 0) + Math.min(i, 5) - bonus });
@@ -505,6 +510,13 @@ const trimRecord = (line: string) => line.slice(0, line.lastIndexOf("}") + 1);
 
 // Russian headwords mark stress with a combining accent that nobody types
 const plainForm = (s: string) => s.replace(/(?<=[\u0400-\u04FF])\u0301/g, "");
+
+// Everyday readings that the hints in JMdict and the JLPT lists don't bring out
+const USUAL_READING: Record<string, string> = {
+  一月: "いちがつ", 一行: "いっこう", 主: "おも", 人前: "ひとまえ", 側: "がわ", 品: "しな", 寒気: "さむけ", 市: "し", 抱く: "だく", 捲る: "めくる",
+  擦る: "こする", 早々: "そうそう", 札: "さつ", 柄: "がら", 相対: "そうたい", 綿: "わた", 罰: "ばつ", 裏面: "りめん", 金: "かね", 雛: "ひな",
+  園: "えん", 未: "み", 毎: "まい",
+};
 
 const KINDS: Record<string, Kind> = {
   v1: "ichidan", "v1-s": "ichidan", "v5k-s": "iku", "v5u-s": "tou", v5aru: "honorific", "v5r-i": "aru", vk: "kuru", "vs-i": "suru",
