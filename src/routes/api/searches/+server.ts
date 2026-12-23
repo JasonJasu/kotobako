@@ -1,25 +1,30 @@
 import { json } from "@sveltejs/kit";
 import { toHiragana } from "$lib/romaji";
 import { getDB } from "$lib/server/db";
+import { dayStart } from "$lib/server/study";
 
-const KEEP = 500; // for each language
-const AGAIN_AFTER = 3600; // going back to a word within the hour is still the same search
-
-// ?language= → words looked up, latest first, and whether any deck has a card for each
+// ?language= → the search history, latest first; &since= seconds, &unsaved=1 for words without a card, &limit=
 export async function GET({ url }) {
   const language = url.searchParams.get("language") ?? "";
+  const since = Number(url.searchParams.get("since")) || 0;
+  const limit = Math.max(1, Number(url.searchParams.get("limit")) || 100);
   const db = getDB();
-  const { rows } = await db.execute({ sql: "SELECT * FROM searches WHERE language=? ORDER BY searched_at DESC, rowid DESC", args: [language] });
+  const { rows } = await db.execute({ sql: "SELECT * FROM searches WHERE language=? ORDER BY searched_at DESC, id DESC", args: [language] });
+  const key = (r: any) => `${r.word}/${r.reading}`;
+  const days = new Map<string, number>(); // a word is listed once a day
+  for (const r of rows) days.set(key(r), (days.get(key(r)) ?? 0) + 1);
   const cards = new Map<string, (string | null)[]>();
   for (const c of (await db.execute({
     sql: "SELECT c.word, c.reading FROM cards c JOIN decks d ON d.id=c.deck_id WHERE d.deleted_at IS NULL AND c.language=?", args: [language],
   })).rows) cards.set(String(c.word), [...(cards.get(String(c.word)) ?? []), c.reading as string | null]);
-  return json(rows.map((r) => ({
-    ...r, has_card: !!cards.get(String(r.word))?.some((reading) => !reading || !r.reading || toHiragana(reading) === toHiragana(String(r.reading))),
-  })));
+  const listed = rows.filter((r) => Number(r.searched_at) >= since).map((r) => ({
+    ...r, days: days.get(key(r)),
+    has_card: !!cards.get(String(r.word))?.some((reading) => !reading || !r.reading || toHiragana(reading) === toHiragana(String(r.reading))),
+  })).filter((r) => !r.has_card || !url.searchParams.get("unsaved"));
+  return json({ total: listed.length, searches: listed.slice(0, limit), any: rows.length > 0 });
 }
 
-// Remembers words that were looked up
+// Remembers words that were looked up. Looking one up again the same day moves it to the new time.
 export async function POST({ request }) {
   const { words } = await request.json();
   const text = (v: unknown) => typeof v === "string" && v.length <= 2000;
@@ -28,28 +33,23 @@ export async function POST({ request }) {
     return json({ error: "words required" }, { status: 400 });
   }
   const now = Math.floor(Date.now() / 1000);
-  await getDB().batch([
-    ...words.map((w) => ({
-      sql: `INSERT INTO searches (language, word, reading, translation, entry_id, times, searched_at) VALUES (?,?,?,?,?,1,?)
-            ON CONFLICT (language, word, reading) DO UPDATE SET translation=excluded.translation, entry_id=excluded.entry_id,
-              times=times+(excluded.searched_at-searched_at>=${AGAIN_AFTER}), searched_at=excluded.searched_at`,
+  await getDB().batch(words.flatMap((w) => [
+    { sql: "DELETE FROM searches WHERE language=? AND word=? AND reading=? AND searched_at>=?", args: [w.language, w.word, w.reading ?? "", dayStart()] },
+    {
+      sql: "INSERT INTO searches (language, word, reading, translation, entry_id, searched_at) VALUES (?,?,?,?,?,?)",
       args: [w.language, w.word, w.reading ?? "", w.translation ?? "", Number.isInteger(w.entry_id) ? w.entry_id : null, now],
-    })),
-    ...[...new Set<string>(words.map((w) => w.language))].map((language) => ({
-      sql: "DELETE FROM searches WHERE language=? AND rowid NOT IN (SELECT rowid FROM searches WHERE language=? ORDER BY searched_at DESC, rowid DESC LIMIT ?)",
-      args: [language, language, KEEP],
-    })),
-  ], "write");
+    },
+  ]), "write");
   return json({ ok: true });
 }
 
-// ?language= clears the list; with &word= and &reading= it forgets one word
+// ?id= removes one search; ?language= clears that language's history, or only what came after &since=
 export async function DELETE({ url }) {
+  const id = url.searchParams.get("id");
   const language = url.searchParams.get("language");
-  if (!language) return json({ error: "language required" }, { status: 400 });
-  const word = url.searchParams.get("word");
-  await getDB().execute(word
-    ? { sql: "DELETE FROM searches WHERE language=? AND word=? AND reading=?", args: [language, word, url.searchParams.get("reading") ?? ""] }
-    : { sql: "DELETE FROM searches WHERE language=?", args: [language] });
+  if (!id && !language) return json({ error: "id or language required" }, { status: 400 });
+  await getDB().execute(id
+    ? { sql: "DELETE FROM searches WHERE id=?", args: [id] }
+    : { sql: "DELETE FROM searches WHERE language=? AND searched_at>=?", args: [language, Number(url.searchParams.get("since")) || 0] });
   return json({ ok: true });
 }

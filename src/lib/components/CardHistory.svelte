@@ -1,7 +1,7 @@
 <script lang="ts">
   // When a card was added and how each review went
   import { api } from '$lib/api';
-  import { dayName } from '$lib/dates';
+  import { clock, dayName } from '$lib/dates';
   import { AGAIN, EASY, HARD } from '$lib/srs';
 
   let { id }: { id: string } = $props();
@@ -11,7 +11,6 @@
 
   const remembered = $derived(history?.reviews.filter((r: any) => r.quality > AGAIN).length);
   const answer = (q: number) => (q <= AGAIN ? '✗ Again' : q <= HARD ? '✓ Hard' : q >= EASY ? '✓ Easy' : '✓ Good');
-  const time = (seconds: number) => new Date(seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 </script>
 
 {#if history}
@@ -19,7 +18,7 @@
     <summary>History: {history.reviews.length ? `remembered ${remembered} of ${history.reviews.length} time${history.reviews.length === 1 ? '' : 's'}` : 'not studied yet'}</summary>
     <ul>
       {#each history.reviews as r}
-        <li><span>{dayName(r.reviewed_at)}, {time(r.reviewed_at)}</span><span class:missed={r.quality <= AGAIN}>{answer(r.quality)}{r.practice ? ' (extra practice)' : ''}</span></li>
+        <li><span>{dayName(r.reviewed_at)}, {clock(r.reviewed_at)}</span><span class:missed={r.quality <= AGAIN}>{answer(r.quality)}{r.practice ? ' (extra practice)' : ''}</span></li>
       {/each}
       <li><span>{dayName(history.added)}</span><span>Added</span></li>
     </ul>

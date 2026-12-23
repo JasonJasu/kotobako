@@ -27,6 +27,16 @@ test('upgrades an old database after backing it up', async () => {
 	assert.equal(readdirSync(join(dir, 'backups')).length, 1, 'no backup when nothing changes');
 });
 
+test('keeps searches made before the history had days', async () => {
+	const db = await openDatabase();
+	await db.batch(['DROP TABLE searches', `CREATE TABLE searches (language TEXT NOT NULL, word TEXT NOT NULL, reading TEXT NOT NULL, translation TEXT NOT NULL, entry_id INTEGER,
+		times INTEGER NOT NULL, searched_at INTEGER NOT NULL, PRIMARY KEY (language, word, reading))`,
+		"INSERT INTO searches VALUES ('Japanese','猫','ねこ','cat',6,2,100)", 'PRAGMA user_version=5'], 'write');
+	await openDatabase();
+	const { rows } = await db.execute('SELECT word, reading, searched_at FROM searches');
+	assert.deepEqual({ ...rows[0] }, { word: '猫', reading: 'ねこ', searched_at: 100 });
+});
+
 test('card updates only accept known fields', async () => {
 	const patch = (body) => call('cards/[id]', 'PATCH', { params: { id: 'c' }, body });
 	assert.equal((await patch({ meaning: 'cat' })).status, 200);

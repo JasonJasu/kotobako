@@ -10,7 +10,7 @@
   import DeckPicker from '$lib/components/DeckPicker.svelte';
   import Dictionaries from '$lib/components/Dictionaries.svelte';
   import Pitch from '$lib/components/Pitch.svelte';
-  import RecentSearches from '$lib/components/RecentSearches.svelte';
+  import SearchHistory from '$lib/components/SearchHistory.svelte';
   import Sentence from '$lib/components/Sentence.svelte';
 
   const app: any = getContext('app');
@@ -111,7 +111,7 @@
       placeholder={lang === 'Japanese' ? 'Japanese, romaji or English' : lang === 'English' ? 'English' : `${lang} or English`} />
     <button class="btn">Look up</button>
   </form>
-  <div class="deck"><span>Save words to</span><DeckPicker label="Save words to" /><span>{lang}</span>{#if q}<a href="/dictionary">Recent searches</a>{/if}</div>
+  <div class="deck"><span>Save words to</span><DeckPicker label="Save words to" /><span>{lang}</span>{#if q}<a href="/dictionary">Search history</a>{/if}</div>
 
   <div aria-live="polite" aria-busy={loading}>
   {#if loading}<p class="hint">Looking up <span class="jp">{q}</span>…</p>{/if}
@@ -223,7 +223,7 @@
     {/each}
   {/if}
   {#if !q}<p class="hint">Look up one word, or several separated by spaces.</p>
-    {#if ready}<RecentSearches language={lang} {address} />{/if}
+    {#if ready}<SearchHistory language={lang} {address} />{/if}
   {/if}
   </div>
 

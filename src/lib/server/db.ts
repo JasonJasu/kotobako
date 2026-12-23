@@ -74,6 +74,17 @@ const MIGRATIONS: string[][] = [
       times INTEGER NOT NULL, searched_at INTEGER NOT NULL, PRIMARY KEY (language, word, reading)
     )`,
   ],
+  [
+    // One row for each day a word was looked up
+    "ALTER TABLE searches RENAME TO old_searches",
+    `CREATE TABLE searches (
+      id INTEGER PRIMARY KEY, language TEXT NOT NULL, word TEXT NOT NULL, reading TEXT NOT NULL, translation TEXT NOT NULL,
+      entry_id INTEGER, searched_at INTEGER NOT NULL
+    )`,
+    "INSERT INTO searches (language, word, reading, translation, entry_id, searched_at) SELECT language, word, reading, translation, entry_id, searched_at FROM old_searches ORDER BY searched_at",
+    "DROP TABLE old_searches",
+    "CREATE INDEX searches_by_time ON searches(language, searched_at)",
+  ],
 ];
 
 // Copies the whole database to backups/ and returns the new file's path
