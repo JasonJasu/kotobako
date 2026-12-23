@@ -1,6 +1,8 @@
 import { json } from "@sveltejs/kit";
 import { conjugation, present } from "$lib/server/present";
 import { getDB } from "$lib/server/db";
+import { findCard } from "$lib/server/study";
+import { toHiragana } from "$lib/romaji";
 import { detectLanguage, findBaseForm, hasDictionary, lookup, saveCard, searchEnglish, searchRomaji, splitWords, suggest } from "$lib/server/lookup";
 
 async function lookupWord(word: string, lang: string | null, entry?: number) {
@@ -8,10 +10,10 @@ async function lookupWord(word: string, lang: string | null, entry?: number) {
   const data = await lookup(word, language, entry);
   if (data) {
     const inDeck = await getDB().execute({
-      sql: "SELECT 1 FROM cards c JOIN decks d ON d.id=c.deck_id WHERE c.word=? AND c.language=? AND d.deleted_at IS NULL LIMIT 1",
+      sql: "SELECT c.reading FROM cards c JOIN decks d ON d.id=c.deck_id WHERE c.word=? AND c.language=? AND d.deleted_at IS NULL",
       args: [data.word, language],
     });
-    return { ...(await present(data)), conjugation: data.language === "Japanese" ? await conjugation(data) : null, in_deck: inDeck.rows.length > 0 };
+    return { ...(await present(data)), conjugation: data.language === "Japanese" ? await conjugation(data) : null, in_deck: inDeck.rows.some((r) => !r.reading || !data.reading || toHiragana(String(r.reading)) === toHiragana(data.reading)) };
   }
   if (!(await hasDictionary(language))) {
     return { word, language, code: "no_dictionary", error: `No ${language} dictionary installed` };
@@ -61,7 +63,7 @@ export async function POST({ request }) {
     ...(typeof edits?.translation === "string" && { translation: edits.translation }),
   };
 
-  const existing = (await db.execute({ sql: "SELECT * FROM cards WHERE word=? AND deck_id=? LIMIT 1", args: [data.word, deck_id] })).rows[0];
+  const existing = await findCard(deck_id, data.word, data.reading);
   if (existing) {
     if (Object.keys(own).length) {
       await db.execute({

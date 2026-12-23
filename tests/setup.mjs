@@ -49,7 +49,12 @@ const words = [
 	entry(22, ['私'], ['あたし'], 'pn', ['I'], { misc: ['uk'], examples: [['私よ。', "It's me."]] }),
 	entry(23, ['私'], ['わたし'], 'pn', ['I; me']),
 	entry(24, ['抱く'], ['いだく'], 'v5k', ['to embrace']),
-	entry(25, ['抱く'], ['だく'], 'v5k', ['to hold in one\'s arms'])
+	entry(25, ['抱く'], ['だく'], 'v5k', ['to hold in one\'s arms']),
+	entry(26, ['辛い'], ['からい'], 'adj-i', ['spicy; hot']),
+	entry(27, ['辛い'], ['つらい'], 'adj-i', ['painful; bitter']),
+	entry(28, ['日本'], ['にほん', 'にっぽん'], 'n', ['Japan']),
+	entry(29, ['故郷'], ['こきょう'], 'n', ['hometown; birthplace']),
+	entry(30, ['故郷'], ['ふるさと'], 'n', ['birthplace; hometown'])
 ];
 const kanji = [['食', 2, 'eat'], ['不', 4, 'negative'], ['審', 8, 'hearing'], ['者', 3, 'person'], ['猫', 8, 'cat']]
 	.map(([literal, grade, m]) => JSON.stringify({ literal, misc: { grade, strokeCounts: [9] }, readingMeaning: { groups: [{ readings: [{ type: 'ja_on', value: 'テスト' }], meanings: [{ lang: 'en', value: m }] }] } }));

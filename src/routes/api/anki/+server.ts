@@ -1,8 +1,9 @@
 import { json } from "@sveltejs/kit";
 import { FIELDS, toAnki, type AnkiCard } from "$lib/anki";
+import { toHiragana } from "$lib/romaji";
 import { getDB } from "$lib/server/db";
 import { lookup, saveCard } from "$lib/server/lookup";
-import { parseCard } from "$lib/server/study";
+import { findCard, parseCard } from "$lib/server/study";
 
 export async function GET({ url }) {
   const db = getDB();
@@ -28,16 +29,20 @@ export async function POST({ request }) {
   if (!valid) return json({ error: "No usable cards in this file" }, { status: 400 });
 
   const language = String(deck.language);
-  const owned = new Set((await db.execute({ sql: "SELECT word FROM cards WHERE deck_id=?", args: [deck_id] })).rows.map((r) => r.word));
   let added = 0;
   for (const c of cards) {
     const word = c.word!.trim();
-    if (!word || owned.has(word)) continue;
-    const found = await lookup(word, language);
+    const reading = c.reading?.trim() || null;
+    if (!word || (await findCard(deck_id, word, reading))) continue;
+    let found = await lookup(word, language);
+    // The entry read the way the file says, not just the most common one
+    const other = reading && found?.reading && toHiragana(found.reading) !== toHiragana(reading)
+      ? found.others.find((o) => o.reading && toHiragana(o.reading) === toHiragana(reading)) : null;
+    if (other) found = await lookup(word, language, other.entry_id);
     const known = found?.word === word ? found : null;
     await saveCard(deck_id, {
       word, language,
-      reading: c.reading || known?.reading || null,
+      reading: reading || known?.reading || null,
       meaning: c.meaning || known?.meaning || "",
       translation: c.translation || (c.meaning ? "" : known?.translation) || "",
       examples: c.example ? c.example.split("\n\n").filter(Boolean) : (known?.examples ?? []),
@@ -46,7 +51,6 @@ export async function POST({ request }) {
       frequency_hint: known?.frequency_hint ?? "sometimes",
       word_class: known?.word_class ?? "other",
     });
-    owned.add(word);
     added++;
   }
   return json({ added, skipped: cards.length - added });

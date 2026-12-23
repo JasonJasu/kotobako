@@ -77,6 +77,10 @@
     `transform:translateX(${dx}px) rotate(${dx * 0.04}deg);opacity:${Math.max(0.2, 1 - Math.abs(dx) / 300)};transition:none`);
 </script>
 
+{#snippet notThese()}
+  {#if card.other_cards?.length}<div class="ask">not <span class="jp">{card.other_cards.join('、')}</span> (another card)</div>{/if}
+{/snippet}
+
 <div class="card-wrap" class:selected={marked} style="{swipeStyle};height:{height}px" role="group" aria-label="Flashcard {flipped ? card.word : ''}"
   onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={() => { startX = null; dx = 0; }}>
   {#if dx > 30}<div class="swipe-ind r">✓ Good</div>{/if}
@@ -99,7 +103,7 @@
             <HoverAudio bind:this={audio} word={card.word} lang={card.language} reading={card.reading ?? ''} button>
               <div class="front-word jp">{card.word}</div>
             </HoverAudio>
-            {#if showReading && card.reading}<div class="front-reading jp">{card.reading}</div>{/if}
+            {#if showReading && card.reading}<div class="front-reading jp">{card.reading}</div>{:else}{@render notThese()}{/if}
           {:else if ask === 'listen'}
             <HoverAudio bind:this={audio} word={card.word} lang={card.language} reading={card.reading ?? ''} button><span class="ask">Listen, then recall the word</span></HoverAudio>
           {:else if ask === 'cloze'}
@@ -108,6 +112,7 @@
           {:else if wantsReading}
             <div class="front-word jp">{card.word}</div>
             <div class="ask">How is it read?</div>
+            {@render notThese()}
           {:else}
             <div class="front-gloss">{gloss}</div>
           {/if}
@@ -129,6 +134,7 @@
                 <HoverAudio word={card.word} lang={card.language} reading={card.reading ?? ''} button>{card.word}</HoverAudio>
               </div>
               {#if card.reading}<div class="cb-reading jp"><Pitch reading={card.reading} accents={card.pitch} /></div>{/if}
+              {#if card.also_read?.length}<div class="cb-also">also read <span class="jp">{card.also_read.join('、')}</span></div>{/if}
               {#if verdict !== null}<div class="verdict" class:ok={verdict} role="status">{verdict ? '✓ Correct' : '✗ You typed'}{#if !verdict}{' '}<span class="jp">{answer}</span>{#if ask === 'cloze'}, the sentence has <span class="jp">{card.cloze.answers[0]}</span>{/if}{/if}</div>{/if}
             </div>
             {#if card.language === 'Japanese' && HAN.test(card.word)}
@@ -196,6 +202,7 @@
 .cb-hdr { display:flex; justify-content:space-between; align-items:flex-start; padding:9px 11px 7px; border-bottom:1px solid var(--ctp-surface0); background:var(--ctp-mantle); flex-shrink:0; }
 .cb-word-wrap { display:flex; flex-direction:column; gap:1px; cursor:default; }
 .cb-word { font-size:22px; color:var(--ctp-text); line-height:1.2; display:inline-flex; align-items:center; gap:5px; }
+.cb-also { font-size:11px; color:var(--ctp-subtext0); }
 .cb-reading { font-size:11px; color:var(--ctp-blue); }
 .cb-body { flex:1; overflow-y:auto; padding:8px 10px; display:flex; flex-direction:column; gap:8px; min-height:0; }
 .sect-lbl { font-size:8px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; margin-bottom:2px; }

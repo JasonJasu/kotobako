@@ -1,5 +1,6 @@
 // Deleted cards wait in their own table, so nothing else in the app has to skip them.
 import { getDB } from "./db";
+import { findCard } from "./study";
 
 export async function trashCard(id: string): Promise<boolean> {
   const db = getDB();
@@ -17,9 +18,8 @@ export async function restoreCard(id: string): Promise<string | null> {
   const db = getDB();
   const row = (await db.execute({ sql: "SELECT * FROM deleted_cards WHERE id=?", args: [id] })).rows[0];
   if (!row) return "That card isn't in the trash";
-  const twin = await db.execute({ sql: "SELECT 1 FROM cards WHERE deck_id=? AND word=?", args: [row.deck_id, row.word] });
-  if (twin.rows.length) return `The deck already has a card for ${row.word}`;
   const data = JSON.parse(String(row.data));
+  if (await findCard(String(row.deck_id), String(row.word), data.reading)) return `The deck already has a card for ${row.word}`;
   const columns = (await db.execute("PRAGMA table_info(cards)")).rows.map((r) => String(r.name)).filter((c) => data[c] !== undefined);
   await db.batch([
     { sql: `INSERT INTO cards (${columns.join(",")}) VALUES (${columns.map(() => "?").join(",")})`, args: columns.map((c) => data[c]) },

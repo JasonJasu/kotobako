@@ -635,6 +635,18 @@
               </button>
             </div>
             {#if dictSingleResult.reading}<div class="dict-reading jp"><Pitch reading={dictSingleResult.reading} accents={dictSingleResult.pitch} /></div>{/if}
+            {#if dictSingleResult.also_read?.length}<div class="dict-also">also read <span class="jp">{dictSingleResult.also_read.join('、')}</span></div>{/if}
+            {#if dictSingleResult.others?.length && !editing}
+              {@const readings = /\p{Script=Han}/u.test(word) && dictSingleResult.others.some((o: any) => o.reading)}
+              <div class="dict-others">
+                <div class="mc-flabel">{readings ? 'Other readings' : 'Same spelling'}</div>
+                {#each dictSingleResult.others as o}
+                  <button class="match" onclick={() => dictLookup(word, o.entry_id)}>
+                    <span class="jp">{readings ? o.reading ?? o.word : o.word}{!readings && o.reading && o.reading !== o.word ? `（${o.reading}）` : ''}</span> {o.translation}
+                  </button>
+                {/each}
+              </div>
+            {/if}
 
             {#if editing}
               <textarea class="dict-edit-field jp" rows="3"
@@ -674,16 +686,6 @@
                     <button class="dict-word-chip jp"
                       onclick={() => { dictQuery = w; dictLookup(w); }}>
                       {w}
-                    </button>
-                  {/each}
-                </div>
-              {/if}
-              {#if dictSingleResult.others?.length}
-                <div class="dict-others">
-                  <div class="mc-flabel">Same spelling</div>
-                  {#each dictSingleResult.others as o}
-                    <button class="match" onclick={() => dictLookup(word, o.entry_id)}>
-                      <span class="jp">{o.word}{o.reading && o.reading !== o.word ? `（${o.reading}）` : ''}</span> {o.translation}
                     </button>
                   {/each}
                 </div>
@@ -902,7 +904,7 @@
 
 .card-err { font-size:12px; color:var(--ctp-red); }
 .multi-results { display:flex; flex-direction:column; gap:8px; }
-.dict-word-row { display:flex; align-items:baseline; gap:7px; }
+.dict-word-row { flex-wrap:wrap; display:flex; align-items:baseline; gap:7px; }
 .dict-edit-btn {
   margin-left:auto; flex-shrink:0; padding:2px 8px;
   background:none; border:1px solid var(--ctp-surface2); border-radius:5px;
@@ -930,7 +932,7 @@
 .dict-action-btn.apply { background:var(--ctp-surface1); color:var(--ctp-text); }
 .dict-action-btn.apply:hover { background:var(--ctp-surface2); }
 .dict-action-btn:disabled { opacity:.4; cursor:not-allowed; }
-.dict-word { font-size:24px; color:var(--ctp-text); }
+.dict-word { word-break:keep-all; font-size:24px; color:var(--ctp-text); }
 .pos-badge { font-size:9px; padding:1px 6px; background:var(--ctp-surface0); border-radius:4px; color:var(--ctp-mauve); letter-spacing:.07em; }
 .dict-reading { font-size:13px; color:var(--ctp-blue); }
 .dict-meaning { font-size:12px; color:var(--ctp-subtext1); line-height:1.65; }
@@ -967,7 +969,9 @@
 .match:hover { border-color:var(--ctp-mauve); }
 .match-word { font-size:16px; color:var(--ctp-text); }
 .match-common { font-size:9px; color:var(--ctp-green); }
-.dict-others .match { margin-top:4px; }
+.dict-others .match { margin-top:4px; padding:4px 8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dict-others .match .jp { font-size:13px; color:var(--ctp-blue); margin-right:4px; }
+.dict-also { font-size:11px; color:var(--ctp-subtext0); }
 .article-words { display:flex; flex-direction:column; gap:4px; max-height:320px; overflow-y:auto; }
 .article-row { display:flex; align-items:flex-start; gap:6px; }
 .article-row label { flex:1; min-width:0; cursor:pointer; }

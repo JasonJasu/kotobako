@@ -120,6 +120,33 @@ test('picks the everyday reading and offers the others', async () => {
 	assert.ok((await get('得る')).conjugation);
 });
 
+test('one kanji can have a card for each reading', async () => {
+	const look = async (word, entry) => (await call('dictionary', 'GET', { query: { word, lang: 'Japanese', ...(entry && { entry }) } })).body;
+	assert.deepEqual([(await look('日本')).also_read, (await look('故郷')).also_read, (await look('辛い')).also_read], [['にっぽん'], ['ふるさと'], []]);
+	const deck = (await call('decks', 'POST', { body: { name: 'Readings', language: 'Japanese' } })).body.id;
+	const hot = await look('辛い');
+	const other = hot.others[0].entry_id;
+	const save = (entry) => call('dictionary', 'POST', { body: { word: '辛い', deck_id: deck, entry } });
+	const a = (await save(hot.entry_id)).body;
+	assert.equal((await look('辛い', other)).in_deck, false);
+	const b = (await save(other)).body;
+	assert.ok(!b.already && a.id !== b.id);
+	assert.equal((await save(other)).body.already, true);
+	const cards = (await call('cards', 'GET', { query: { deck_id: deck, queue: 'practice' } })).body.concat((await call('cards', 'GET', { query: { deck_id: deck, queue: 'due' } })).body);
+	assert.deepEqual(cards.find((c) => c.reading === 'からい').other_cards, ['つらい']);
+	const above = async (reading, text) => (await present.annotate(text, { word: '辛い', reading })).flatMap((t) => t.ruby).find((r) => r[0] === '辛')[1];
+	assert.deepEqual([await above('からい', 'このカレーは辛すぎる。'), await above('からい', '辛かった。'), await above('つらい', '辛かった。')], ['から', 'から', 'つら']);
+	// Both survive the trash and an Anki file
+	const { trashCard, restoreCard } = await load('/src/lib/server/trash.ts');
+	await trashCard(b.id);
+	assert.equal(await restoreCard(b.id), null);
+	const copy = (await call('decks', 'POST', { body: { name: 'Copy', language: 'Japanese' } })).body.id;
+	const file = [{ word: '辛い', reading: 'からい' }, { word: '辛い', reading: 'つらい' }, { word: '辛い' }];
+	assert.deepEqual((await call('anki', 'POST', { body: { deck_id: copy, cards: file } })).body, { added: 2, skipped: 1 });
+	const saved = (await call('cards', 'GET', { query: { deck_id: copy } })).body;
+	assert.equal(saved.find((c) => c.reading === 'つらい').translation, 'painful; bitter');
+});
+
 test("conjugation follows the dictionary's word types", async () => {
 	const kind = present.conjugationKind;
 	assert.deepEqual([await kind('怠い', 'adjective', 'だるい'), await kind('断固', 'adjective', 'だんこ')], ['i', null]);

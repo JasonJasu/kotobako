@@ -1,4 +1,5 @@
 // What to study now, recording reviews, and undoing them.
+import { toHiragana } from "$lib/romaji";
 import { randomUUID } from "node:crypto";
 import { AGAIN, RELEARN_MINUTES, schedule, type Quality } from "$lib/srs";
 import { getDB } from "./db";
@@ -12,6 +13,12 @@ export function dayStart(days = 0): number {
   return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime() / 1000);
 }
 const today = () => new Date().toLocaleDateString("sv");
+
+// The deck's card for a word. 辛い read からい and 辛い read つらい are two cards; without a reading, any card for the word counts.
+export async function findCard(deckId: string, word: string, reading?: string | null) {
+  const { rows } = await getDB().execute({ sql: "SELECT * FROM cards WHERE deck_id=? AND word=?", args: [deckId, word] });
+  return rows.find((r) => !reading || !r.reading || toHiragana(String(r.reading)) === toHiragana(reading)) ?? null;
+}
 
 export function parseCard(row: any) {
   return { ...row, examples: JSON.parse(row.examples || "[]"), words: JSON.parse(row.words || "[]") };

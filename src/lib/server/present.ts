@@ -1,4 +1,5 @@
 // Adds what the screen shows beside the stored card: furigana and pitch accent.
+import { getDB } from "./db";
 import { getDictDB } from "./dictionaries";
 import { pitchAccent } from "./lookup";
 import { analyzeJapanese, isEnding, type JapaneseToken } from "./reading";
@@ -38,6 +39,15 @@ function correctReading(tokens: JapaneseToken[], i: number): string | null {
   return null;
 }
 
+// The card's own reading, also for its other forms: with 辛い read からい, 辛 in 辛すぎる is から
+function ownReading(surface: string, basic: string, word: string, reading: string): string | null {
+  if (surface === word) return reading;
+  const [, stem, ending] = word.match(/^(.*\p{Script=Han})([\u3040-\u309F]+)$/u) ?? [];
+  if (!stem || basic !== word || word.endsWith("来る") || !reading.endsWith(ending) || !surface.startsWith(stem)) return null;
+  const rest = surface.slice(stem.length);
+  return /^[\u3040-\u309F]*$/.test(rest) ? reading.slice(0, -ending.length) + rest : null;
+}
+
 // Splits a Japanese sentence into words with furigana. `own` fixes the reading of the card's word.
 export async function annotate(text: string, own?: { word: string; reading: string | null }): Promise<SentenceToken[]> {
   const out: SentenceToken[] = [];
@@ -57,7 +67,7 @@ export async function annotate(text: string, own?: { word: string; reading: stri
       }
     }
     const content = !["助詞", "助動詞", "記号"].includes(t.pos) && t.pos_detail_1 !== "数" && /[\u3040-\u30FF\p{Script=Han}]/u.test(surface);
-    if (surface === own?.word && own.reading) reading = own.reading;
+    if (own?.reading) reading = ownReading(surface, t.basic_form, own.word, own.reading) ?? reading;
     if (["動詞", "形容詞"].includes(t.pos)) {
       while (i + 1 < tokens.length && isEnding(tokens[i + 1])) {
         const next = tokens[++i];
@@ -70,11 +80,40 @@ export async function annotate(text: string, own?: { word: string; reading: stri
   return out;
 }
 
-export async function present<T extends { word: string; reading: string | null; language: string; examples: string[] }>(card: T) {
+// Other common readings with the same meaning: 故郷 is こきょう, and also ふるさと
+async function alsoRead(word: string, reading: string): Promise<string[]> {
+  const db = await getDictDB();
+  const kana = toHiragana(reading);
+  const variants = (await db.execute({ sql: "SELECT reading, entry_id FROM readings WHERE word=? ORDER BY rowid", args: [word] })).rows;
+  const entries = (await db.execute({
+    sql: `SELECT f.reading, e.id, e.senses, e.word_class FROM forms f JOIN entries e ON e.id=f.entry_id
+          WHERE f.language='Japanese' AND f.form=? AND f.rank<10 ORDER BY f.rank, e.id`,
+    args: [word],
+  })).rows.map((r) => ({ id: r.id, reading: String(r.reading ?? word), word_class: r.word_class, sense: String(JSON.parse(String(r.senses))[0]).split("; ").sort() }));
+  const own = entries.find((e) => toHiragana(e.reading) === kana || variants.some((v) => v.entry_id === e.id && toHiragana(String(v.reading)) === kana));
+  if (!own) return [];
+  // Separate entries only count when their first meanings are the same, and there are enough words to tell.
+  // 入る read いる is listed like はいる, but is only used inside set phrases.
+  const same = own.sense.length > 1 && word !== "入る"
+    ? entries.filter((e) => e.word_class === own.word_class && e.sense.join() === own.sense.join()) : [];
+  const all = [...variants.filter((v) => v.entry_id === own.id).map((v) => String(v.reading)), ...same.map((e) => e.reading)];
+  return all.filter((r, i) => toHiragana(r) !== kana && all.findIndex((x) => toHiragana(x) === toHiragana(r)) === i);
+}
+
+// How the deck's other cards for this word are read, so the front can say which one it isn't asking for
+async function otherCards(card: { id?: string; deck_id?: string; word: string; reading: string | null }): Promise<string[]> {
+  if (!card.id || !card.deck_id || !card.reading) return [];
+  const { rows } = await getDB().execute({ sql: "SELECT DISTINCT reading FROM cards WHERE deck_id=? AND word=? AND id<>? AND reading IS NOT NULL", args: [card.deck_id, card.word, card.id] });
+  return rows.map((r) => String(r.reading)).filter((r) => toHiragana(r) !== toHiragana(card.reading!));
+}
+
+export async function present<T extends { word: string; reading: string | null; language: string; examples: string[]; id?: string; deck_id?: string }>(card: T) {
   if (card.language !== "Japanese") return card;
   return {
     ...card,
     pitch: await pitchAccent(card.word, card.reading),
+    also_read: card.reading && HAN.test(card.word) ? await alsoRead(card.word, card.reading) : [],
+    other_cards: await otherCards(card),
     sentences: await Promise.all(card.examples.slice(0, 2).map((e) => annotate(e.split("\n")[0], card))),
   };
 }

@@ -127,6 +127,9 @@ async function openDB() {
     // How a verb or adjective conjugates; an empty kind means it has no table
     `CREATE TABLE IF NOT EXISTS conjugations (word TEXT, reading TEXT, word_class TEXT, kind TEXT, rank REAL, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS conjugations_lookup ON conjugations(word)`,
+    // The common readings of one entry, when it has several: 日本 is にほん and にっぽん
+    `CREATE TABLE IF NOT EXISTS readings (word TEXT, reading TEXT, entry_id INTEGER, pack TEXT)`,
+    `CREATE INDEX IF NOT EXISTS readings_lookup ON readings(word)`,
     `CREATE TABLE IF NOT EXISTS strokes (literal TEXT PRIMARY KEY, paths TEXT, pack TEXT)`,
     `CREATE TABLE IF NOT EXISTS parts (literal TEXT, part TEXT, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS parts_lookup ON parts(part, literal)`,
@@ -164,7 +167,7 @@ export async function installedLanguages(): Promise<string[]> {
   return [...new Set(rows.filter((r) => !extras.includes(String(r.id))).map((r) => String(r.language)))];
 }
 
-const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "conjugations", "strokes", "parts"];
+const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "conjugations", "readings", "strokes", "parts"];
 
 async function clearPack(tx: Transaction, id: string) {
   await tx.execute({ sql: "DELETE FROM glosses WHERE rowid IN (SELECT id FROM entries WHERE pack=?)", args: [id] });
@@ -310,7 +313,7 @@ class Writer {
   pending = 0;
   level = 0; // of the JLPT list being read
   levels = new Map<string, number>(); // JMdict id → JLPT level
-  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], strokes: [], parts: [] };
+  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], readings: [], strokes: [], parts: [] };
   constructor(
     private tx: Transaction,
     private pack: Pack,
@@ -342,6 +345,10 @@ class Writer {
   }
   conjugation(word: string, reading: string, wordClass: string, kind: string, rank: number) {
     this.push("conjugations", [word, toHiragana(reading), wordClass, kind, rank, this.pack.id]);
+  }
+  // For the entry added last
+  readings(word: string, readings: string[]) {
+    for (const reading of readings) this.push("readings", [word, reading, this.lastId, this.pack.id]);
   }
   drawing = { literal: "", paths: [] as string[] }; // the character being read from the stroke file
   strokes() {
@@ -440,6 +447,11 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
       senses, examples, forms,
       jlpt: w.levels.get(e.id),
     });
+    for (const k of e.kanji.filter((k: any) => k.common)) {
+      const readings: string[] = e.kana.filter((r: any) => r.common && r.appliesToKanji.some((a: string) => a === "*" || a === k.text)).map((r: any) => r.text);
+      const distinct = readings.filter((r, i) => readings.findIndex((x) => toHiragana(x) === toHiragana(r)) === i);
+      if (distinct.length > 1) w.readings(k.text, distinct);
+    }
   },
 
   kanjidic(line, w) {
