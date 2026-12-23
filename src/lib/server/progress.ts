@@ -4,7 +4,7 @@ import { getDB } from "./db";
 import { getDictDB } from "./dictionaries";
 import { dayStart } from "./study";
 
-const HISTORY = 30, FORECAST = 14;
+const HISTORY = 30, FORECAST = 14, CALENDAR = 53 * 7;
 const DAY = "date(reviewed_at,'unixepoch','localtime')";
 const dayName = (offset: number) => new Date(dayStart(offset) * 1000).toLocaleDateString("sv");
 
@@ -48,8 +48,31 @@ export async function progress(deckId: string | null) {
     }
   }
   return {
+    calendar: [...byDay.values()].filter((r) => r.day > dayName(-CALENDAR)).map((r) => ({ day: r.day, total: Number(r.total), correct: Number(r.correct) })),
     history, streak, upcoming, hardest, levels: [...levels.values()],
     accuracy: Number(remembered.total) ? Math.round((Number(remembered.correct) / Number(remembered.total)) * 100) : null,
     total: Number(counts.total), started: Number(counts.started ?? 0), learned: Number(counts.learned ?? 0),
   };
+}
+
+// One day: the words answered (missed ones first), the words looked up and the time spent.
+// Searches belong to a language, not a deck, and time to Kotoba as a whole.
+export async function studyDay(day: string, deckId: string | null) {
+  const db = getDB();
+  const words = (await db.execute({
+    sql: `SELECT COALESCE(c.word, x.word) word, COALESCE(c.reading, json_extract(x.data,'$.reading')) reading,
+            COALESCE(c.translation, json_extract(x.data,'$.translation')) translation,
+            COUNT(*) answers, SUM(r.quality<=${AGAIN}) misses, MAX(r.first) first
+          FROM reviews r LEFT JOIN cards c ON c.id=r.card_id LEFT JOIN deleted_cards x ON x.id=r.card_id
+          WHERE ${DAY}=? AND ${deckId ? "r.deck_id=?" : "r.deck_id IN (SELECT id FROM decks WHERE deleted_at IS NULL)"} AND COALESCE(c.word, x.word) IS NOT NULL
+          GROUP BY r.card_id ORDER BY misses DESC, MIN(r.reviewed_at)`,
+    args: deckId ? [day, deckId] : [day],
+  })).rows;
+  const searches = (await db.execute({
+    sql: `SELECT word, reading, translation FROM searches WHERE date(searched_at,'unixepoch','localtime')=?
+          ${deckId ? "AND language=(SELECT language FROM decks WHERE id=?)" : ""} ORDER BY searched_at, id`,
+    args: deckId ? [day, deckId] : [day],
+  })).rows;
+  const [{ seconds }] = (await db.execute({ sql: "SELECT COALESCE(SUM(seconds),0) seconds FROM activity WHERE kind='time' AND day=?", args: [day] })).rows;
+  return { words, searches, seconds: Number(seconds) };
 }

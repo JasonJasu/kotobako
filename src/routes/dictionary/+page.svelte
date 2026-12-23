@@ -10,6 +10,7 @@
   import DeckPicker from '$lib/components/DeckPicker.svelte';
   import Dictionaries from '$lib/components/Dictionaries.svelte';
   import Pitch from '$lib/components/Pitch.svelte';
+  import WorthSaving from '$lib/components/WorthSaving.svelte';
   import SearchHistory from '$lib/components/SearchHistory.svelte';
   import Sentence from '$lib/components/Sentence.svelte';
 
@@ -28,6 +29,7 @@
   let edited: Edits | null = $state(null); // the user's own wording, saved with the card
   let saved: Record<string, 'saving' | 'saved'> = $state({}); // by deck and entry
   let saveError = $state('');
+  let changes = $state(0); // to the search history or its cards
   let packsOpen = $state(false);
   let request = 0;
 
@@ -225,7 +227,10 @@
     {/each}
   {/if}
   {#if !q}<p class="hint">Look up one word, or several separated by spaces.</p>
-    {#if ready}<SearchHistory language={lang} {address} />{/if}
+    {#if ready}
+      <WorthSaving language={lang} {address} version={changes} onchange={() => changes++} />
+      <SearchHistory language={lang} {address} version={changes} onchange={() => changes++} />
+    {/if}
   {/if}
   </div>
 

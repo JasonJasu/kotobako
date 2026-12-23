@@ -1,6 +1,6 @@
 import { json } from "@sveltejs/kit";
-import { toHiragana } from "$lib/romaji";
 import { getDB } from "$lib/server/db";
+import { cardFinder } from "$lib/server/searches";
 import { dayStart } from "$lib/server/study";
 
 // ?language= → the search history, latest first; &since= seconds, &unsaved=1 for words without a card, &limit=
@@ -13,13 +13,10 @@ export async function GET({ url }) {
   const key = (r: any) => `${r.word}/${r.reading}`;
   const days = new Map<string, number>(); // a word is listed once a day
   for (const r of rows) days.set(key(r), (days.get(key(r)) ?? 0) + 1);
-  const cards = new Map<string, (string | null)[]>();
-  for (const c of (await db.execute({
-    sql: "SELECT c.word, c.reading FROM cards c JOIN decks d ON d.id=c.deck_id WHERE d.deleted_at IS NULL AND c.language=?", args: [language],
-  })).rows) cards.set(String(c.word), [...(cards.get(String(c.word)) ?? []), c.reading as string | null]);
+  const hasCard = await cardFinder(language);
   const listed = rows.filter((r) => Number(r.searched_at) >= since).map((r) => ({
     ...r, days: days.get(key(r)),
-    has_card: !!cards.get(String(r.word))?.some((reading) => !reading || !r.reading || toHiragana(reading) === toHiragana(String(r.reading))),
+    has_card: hasCard(String(r.word), String(r.reading)),
   })).filter((r) => !r.has_card || !url.searchParams.get("unsaved"));
   return json({ total: listed.length, searches: listed.slice(0, limit), any: rows.length > 0 });
 }

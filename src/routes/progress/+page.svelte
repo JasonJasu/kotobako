@@ -2,6 +2,7 @@
   import { getContext } from 'svelte';
   import { api } from '$lib/api';
   import DeckPicker from '$lib/components/DeckPicker.svelte';
+  import StudyCalendar from '$lib/components/StudyCalendar.svelte';
   import BarChart from '$lib/components/BarChart.svelte';
 
   const app: any = getContext('app');
@@ -31,6 +32,7 @@
       <div><strong>{data.learned}</strong><span>words learned</span></div>
       <div><strong>{data.started}<small> / {data.total}</small></strong><span>cards started</span></div>
     </div>
+    <section><h2>Study calendar</h2><StudyCalendar data={data.calendar} deckId={everything ? '' : app.deckId} /></section>
     <section><h2>Reviews in the last 30 days</h2><BarChart data={history} unit="reviews" /></section>
     <section><h2>Coming up in the next 14 days</h2><BarChart data={data.upcoming} unit="cards due" /></section>
     {#if data.levels.length}

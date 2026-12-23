@@ -2,7 +2,7 @@
   import { api } from '$lib/api';
   import { clock, dayName, daysAgo } from '$lib/dates';
 
-  let { language, address }: { language: string; address: (word: string, id?: number) => string } = $props();
+  let { language, address, version, onchange }: { language: string; address: (word: string, id?: number) => string; version: number; onchange: () => void } = $props();
   const PAGE = 100;
   const PERIODS = [['all', 'All time'], ['0', 'Today'], ['6', 'Last 7 days'], ['29', 'Last 30 days']];
   let found = $state<{ total: number; searches: any[]; any: boolean } | null>(null);
@@ -21,12 +21,12 @@
       if (mine === request) found = f;
     } catch (e: any) { if (mine === request) error = e.message; }
   }
-  $effect(() => { load(); });
+  $effect(() => { version; load(); });
 
   const days = $derived([...Map.groupBy<string, any>(found?.searches ?? [], (s) => dayName(s.searched_at))]);
 
   async function remove(query: string) {
-    try { await api(`/api/searches?${query}`, 'DELETE'); await load(); } catch (e: any) { error = e.message; }
+    try { await api(`/api/searches?${query}`, 'DELETE'); onchange(); } catch (e: any) { error = e.message; }
   }
   function clear() {
     const which = { all: 'all your', 0: "today's", 6: 'the last 7 days of', 29: 'the last 30 days of' }[period];
