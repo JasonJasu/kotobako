@@ -15,12 +15,13 @@ const vite = await createServer({
 });
 export const load = (path) => vite.ssrLoadModule(path);
 
-const entry = (id, kanji, kana, pos, glosses, { common = true, examples = [], misc = [] } = {}) => JSON.stringify({
+const entry = (id, kanji, kana, pos, glosses, { common = true, examples = [], misc = [], antonym = [], related = [] } = {}) => JSON.stringify({
 	id: String(id),
 	kanji: kanji.map((text) => ({ common, text, tags: [] })),
 	kana: kana.map((text) => ({ common, text, tags: [], appliesToKanji: ['*'] })),
 	sense: glosses.map((g, i) => ({
 		partOfSpeech: [pos].flat(), misc, gloss: g.split('; ').map((text) => ({ text })),
+		antonym: i ? [] : antonym, related: i ? [] : related,
 		examples: i ? [] : examples.map(([jpn, eng]) => ({ sentences: [{ lang: 'jpn', text: jpn }, { lang: 'eng', text: eng }] }))
 	}))
 });
@@ -54,7 +55,11 @@ const words = [
 	entry(27, ['辛い'], ['つらい'], 'adj-i', ['painful; bitter']),
 	entry(28, ['日本'], ['にほん', 'にっぽん'], 'n', ['Japan']),
 	entry(29, ['故郷'], ['こきょう'], 'n', ['hometown; birthplace']),
-	entry(30, ['故郷'], ['ふるさと'], 'n', ['birthplace; hometown'])
+	entry(30, ['故郷'], ['ふるさと'], 'n', ['birthplace; hometown']),
+	entry(31, ['痛い'], ['いたい'], 'adj-i', ['sore', 'painful']),
+	entry(32, ['甘い'], ['あまい'], 'adj-i', ['sweet'], { antonym: [['辛い', 'からい・1', 1]], related: [['猫', 1], ['存在しない']] }),
+	entry(33, ['苦痛'], ['くつう'], 'n', ['painful feeling'], { common: false }),
+	entry(34, ['下手'], ['へた'], 'adj-na', ['unskillful'])
 ];
 const kanji = [['食', 2, 'eat'], ['不', 4, 'negative'], ['審', 8, 'hearing'], ['者', 3, 'person'], ['猫', 8, 'cat']]
 	.map(([literal, grade, m]) => JSON.stringify({ literal, misc: { grade, strokeCounts: [9] }, readingMeaning: { groups: [{ readings: [{ type: 'ja_on', value: 'テスト' }], meanings: [{ lang: 'en', value: m }] }] } }));
@@ -76,6 +81,17 @@ export async function installJapanese() {
 		{ format: 'kanjidic', path: dictFile('kd.gz', asArray(kanji)) }
 	]);
 	return d;
+}
+
+export async function installSimilar() {
+	const d = await load('/src/lib/server/dictionaries.ts');
+	const word = (w, r, senses) => `<LexicalEntry id="x">\n<Lemma writtenForm="${w}" partOfSpeech="a" />\n<Form writtenForm="${r}" script="hira" />\n${senses.map(([s, n]) => `<Sense id="${s}-1" synset="${s}">\n<Count dc:source="T">${n}</Count>\n</Sense>`).join('\n')}\n</LexicalEntry>`;
+	const path = join(dir, 'wn.xml');
+	writeFileSync(path, [word('辛い', 'つらい', [['hard', 5]]), word('辛い', 'からい', [['hot', 5]]), word('痛い', 'いたい', [['hard', 5], ['ache', 1]]),
+		word('苦痛', 'くつう', [['hard', 5]]), word('猫', 'ねこ', [['hard', 5]]), word('知らない', 'しらない', [['hard', 5]]),
+		word('上手', 'じょうず', [['good', 5]]), word('下手', 'へた', [['bad', 5]]), word('食べる', 'たべる', [['bad', 5]]),
+		'<Synset id="good" partOfSpeech="a">\n<SynsetRelation target="bad" relType="antonym" />\n</Synset>'].join('\n'));
+	return d.importPack('japanese-wordnet', [{ format: 'wordnet', path }]);
 }
 
 export async function installPitch() {

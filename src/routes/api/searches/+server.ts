@@ -1,6 +1,6 @@
 import { json } from "@sveltejs/kit";
 import { getDB } from "$lib/server/db";
-import { cardFinder } from "$lib/server/searches";
+import { cardFinder, currentEntries } from "$lib/server/searches";
 import { dayStart } from "$lib/server/study";
 
 // ?language= → the search history, latest first; &since= seconds, &unsaved=1 for words without a card, &limit=
@@ -18,7 +18,7 @@ export async function GET({ url }) {
     ...r, days: days.get(key(r)),
     has_card: hasCard(String(r.word), String(r.reading)),
   })).filter((r) => !r.has_card || !url.searchParams.get("unsaved"));
-  return json({ total: listed.length, searches: listed.slice(0, limit), any: rows.length > 0 });
+  return json({ total: listed.length, searches: await currentEntries(listed.slice(0, limit), language), any: rows.length > 0 });
 }
 
 // Remembers words that were looked up. Looking one up again the same day moves it to the new time.

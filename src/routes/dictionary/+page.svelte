@@ -12,6 +12,7 @@
   import Pitch from '$lib/components/Pitch.svelte';
   import WorthSaving from '$lib/components/WorthSaving.svelte';
   import SearchHistory from '$lib/components/SearchHistory.svelte';
+  import SimilarWords from '$lib/components/SimilarWords.svelte';
   import Sentence from '$lib/components/Sentence.svelte';
 
   const app: any = getContext('app');
@@ -185,6 +186,7 @@
           <h2>Words in these examples</h2>
           <div class="actions">{#each single.words as w}<a class="btn jp" href={address(w)}>{w}</a>{/each}</div>
         {/if}
+        {#if single.similar}<SimilarWords similar={single.similar} {address} />{/if}
       </div>
       {#if single.conjugation}
         <div>

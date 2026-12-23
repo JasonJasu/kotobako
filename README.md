@@ -31,6 +31,7 @@ Next, open **Dictionary → Dictionaries** and install the dictionary for your l
 - **Read** example sentences with furigana, and see where the pitch falls (install **Pitch accent** under Dictionary → Dictionaries). Furigana is automatic, so it is occasionally wrong.
 - **Learn grammar**: 90 points from N5 to N3 with examples, which can be studied as cards.
 - **Look up** verbs and adjectives with all their conjugations.
+- **Compare** words with similar ones and opposites. Similar words need the **Similar words** add-on under Dictionary → Dictionaries.
 - **Explore** each kanji's readings, common words and stroke order, find a kanji by its parts, and practise with kana tables. Stroke order and parts need the **Stroke order + kanji parts** add-on under Dictionary → Dictionaries.
 - **Choose** light or dark, or match your device, under Settings.
 - **Track** your streak, accuracy and hardest words under Progress.
@@ -95,6 +96,7 @@ Dictionaries are defined in `src/lib/server/dictionaries.ts`. To support another
 - Japanese: [JMdict and KANJIDIC](https://www.edrdg.org/) © EDRDG, CC BY-SA 4.0, through [jmdict-simplified](https://github.com/scriptin/jmdict-simplified). Example sentences: [Tatoeba](https://tatoeba.org), CC BY 2.0.
 - JLPT levels: Jonathan Waller's lists from [tanos.co.uk](https://www.tanos.co.uk/jlpt/), CC BY, linked to JMdict by [yomitan-jlpt-vocab](https://github.com/stephenmk/yomitan-jlpt-vocab), CC BY-SA 4.0. There are no official lists, so the levels are estimates.
 - Stroke order: [KanjiVG](https://kanjivg.tagaini.net) © Ulrich Apel, CC BY-SA 3.0. Kanji parts: KRADFILE © [EDRDG](https://www.edrdg.org), CC BY-SA 4.0.
+- Similar words: [Japanese WordNet](https://bond-lab.github.io/wnja/) © 2009-2011 NICT, 2012-2026 Francis Bond and Takayuki Kuribayashi, under its [own licence](https://github.com/bond-lab/wnja/blob/main/docs/license.txt).
 - Pitch accent: [Kanjium](https://github.com/mifunetoshiro/kanjium) by Uros O., CC BY-SA 4.0.
 - Chinese: [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cedict), CC BY-SA 4.0.
 - Other languages: [Wiktionary](https://www.wiktionary.org) through [kaikki.org](https://kaikki.org), CC BY-SA.

@@ -14,7 +14,7 @@ import { toHiragana } from "$lib/romaji";
 
 const DICT_DB_PATH = process.env.DICT_DB_PATH ?? join(process.cwd(), "dictionaries.db");
 
-type Format = "strokes" | "parts" | "pitch" | "jlpt" | "jmdict" | "kanjidic" | "cedict" | "wiktionary";
+type Format = "wordnet" | "strokes" | "parts" | "pitch" | "jlpt" | "jmdict" | "kanjidic" | "cedict" | "wiktionary";
 type Source = { format: Format; url: string; level?: number } | { format: Format; repo: string; asset: RegExp };
 interface Pack {
   id: string;
@@ -75,6 +75,15 @@ export const PACKS: Pack[] = [
     ],
   },
   {
+    id: "japanese-wordnet",
+    language: "Japanese",
+    name: "Similar words",
+    downloadMB: 49,
+    credit: "Japanese WordNet © 2009-2011 NICT, 2012-2026 Francis Bond and Takayuki Kuribayashi",
+    extra: true,
+    sources: [{ format: "wordnet", repo: "bond-lab/wnja", asset: /^wnja-[\d.]+\.xml$/ }],
+  },
+  {
     id: "cc-cedict",
     language: "Chinese",
     name: "CC-CEDICT",
@@ -130,6 +139,17 @@ async function openDB() {
     // The common readings of one entry, when it has several: 日本 is にほん and にっぽん
     `CREATE TABLE IF NOT EXISTS readings (word TEXT, reading TEXT, entry_id INTEGER, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS readings_lookup ON readings(word)`,
+    // Words with a meaning in common share a synset; the weight says how much of the word's use that meaning is
+    `CREATE TABLE IF NOT EXISTS synonyms (word TEXT, reading TEXT, synset TEXT, weight REAL, pack TEXT)`,
+    `CREATE INDEX IF NOT EXISTS synonyms_reading ON synonyms(reading)`,
+    `CREATE INDEX IF NOT EXISTS synonyms_synset ON synonyms(synset)`,
+    // Meanings that are opposites
+    `CREATE TABLE IF NOT EXISTS contrasts (synset TEXT, opposite TEXT, pack TEXT)`,
+    `CREATE INDEX IF NOT EXISTS contrasts_synset ON contrasts(synset)`,
+    // JMdict's own references from one entry to another: related or antonym
+    `CREATE TABLE IF NOT EXISTS links (entry_id INTEGER, kind TEXT, word TEXT, reading TEXT, pack TEXT)`,
+    `CREATE INDEX IF NOT EXISTS links_entry ON links(entry_id)`,
+    `CREATE INDEX IF NOT EXISTS links_kind ON links(kind) WHERE kind='antonym'`,
     `CREATE TABLE IF NOT EXISTS strokes (literal TEXT PRIMARY KEY, paths TEXT, pack TEXT)`,
     `CREATE TABLE IF NOT EXISTS parts (literal TEXT, part TEXT, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS parts_lookup ON parts(part, literal)`,
@@ -167,7 +187,7 @@ export async function installedLanguages(): Promise<string[]> {
   return [...new Set(rows.filter((r) => !extras.includes(String(r.id))).map((r) => String(r.language)))];
 }
 
-const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "conjugations", "readings", "strokes", "parts"];
+const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "conjugations", "readings", "strokes", "parts", "synonyms", "contrasts", "links"];
 
 async function clearPack(tx: Transaction, id: string) {
   await tx.execute({ sql: "DELETE FROM glosses WHERE rowid IN (SELECT id FROM entries WHERE pack=?)", args: [id] });
@@ -268,7 +288,7 @@ export async function importPack(
     const w = new Writer(tx, pack, Number(maxId), onEntries);
     for (const { format, path, level } of files) {
       w.level = level ?? 0;
-      const gunzip = ["jlpt", "pitch"].includes(format) ? new PassThrough() : createGunzip();
+      const gunzip = ["jlpt", "pitch", "wordnet"].includes(format) ? new PassThrough() : createGunzip();
       createReadStream(path).on("error", (e) => gunzip.destroy(e)).pipe(gunzip);
       gunzip.setEncoding("utf8");
       let rest = "";
@@ -313,7 +333,7 @@ class Writer {
   pending = 0;
   level = 0; // of the JLPT list being read
   levels = new Map<string, number>(); // JMdict id → JLPT level
-  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], readings: [], strokes: [], parts: [] };
+  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], readings: [], strokes: [], parts: [], synonyms: [], contrasts: [], links: [] };
   constructor(
     private tx: Transaction,
     private pack: Pack,
@@ -350,6 +370,23 @@ class Writer {
   readings(word: string, readings: string[]) {
     for (const reading of readings) this.push("readings", [word, reading, this.lastId, this.pack.id]);
   }
+  // For the entry added last
+  link(kind: "related" | "antonym", word: string, reading: string | null) {
+    this.push("links", [this.lastId, kind, word, reading, this.pack.id]);
+  }
+  sense = { word: "", reading: "", uses: [] as { synset: string; count: number; confidence: number }[] }; // the word being read from WordNet
+  synonyms() {
+    const { word, reading, uses } = this.sense;
+    // Half a use each, so meanings never met in WordNet's sample texts still count a little
+    const total = uses.reduce((n, u) => n + u.count + 0.5, 0);
+    for (const u of uses) this.push("synonyms", [word, reading || toHiragana(word), u.synset, ((u.count + 0.5) / total) * u.confidence, this.pack.id]);
+    if (uses.length) this.entries++;
+    this.sense = { word: "", reading: "", uses: [] };
+  }
+  synset = ""; // the meaning being read from WordNet
+  contrast(opposite: string) {
+    this.push("contrasts", [this.synset, opposite, this.pack.id]);
+  }
   drawing = { literal: "", paths: [] as string[] }; // the character being read from the stroke file
   strokes() {
     if (this.drawing.literal && this.drawing.paths.length) {
@@ -380,6 +417,19 @@ class Writer {
 // ── Parsers: one line of a source file → rows ───────────────────────────
 
 const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
+  // <LexicalEntry> <Lemma writtenForm="発表" …/> <Form writtenForm="はっぴょう" script="hira"/> <Sense synset="…"> <Count>3</Count> … </LexicalEntry>, then
+  // <Synset id="…"> <SynsetRelation target="…" relType="antonym"/> … </Synset>
+  wordnet(line, w) {
+    const attribute = (name: string) => line.match(new RegExp(` ${name}="([^"]*)"`))?.[1];
+    if (line.includes("<Lemma ")) w.sense = { word: attribute("writtenForm") ?? "", reading: "", uses: [] };
+    else if (line.includes("<Form ") && attribute("script") === "hira") w.sense.reading ||= attribute("writtenForm") ?? "";
+    else if (line.includes("<Sense ")) w.sense.uses.push({ synset: attribute("synset") ?? "", count: 0, confidence: Number(attribute("confidenceScore") ?? 1) });
+    else if (line.includes("<Count") && w.sense.uses.length) w.sense.uses.at(-1)!.count += Number(line.match(/>(\d+)</)?.[1] ?? 0);
+    else if (line.includes("</LexicalEntry>")) w.synonyms();
+    else if (line.includes("<Synset ")) w.synset = attribute("id") ?? "";
+    else if (attribute("relType") === "antonym") w.contrast(attribute("target") ?? "");
+  },
+
   // <kanji id="kvg:kanji_098df"> … <path d="…"/> … </kanji>
   strokes(line, w) {
     const id = line.match(/<kanji id="(?:kvg:)?kanji_([0-9a-f]+)"/)?.[1];
@@ -447,6 +497,11 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
       senses, examples, forms,
       jlpt: w.levels.get(e.id),
     });
+    for (const kind of ["related", "antonym"] as const) {
+      // ["下手", "へた・1", 1]: a word, sometimes its reading, sometimes which meaning
+      const links = e.sense.flatMap((s: any) => s[kind] ?? []).map((x: any[]) => x.filter((p) => typeof p === "string").map((p) => p.replace(/・\d+$/, "")));
+      for (const [word, reading] of new Map<string, string[]>(links.map((l: string[]) => [l.join(), l])).values()) w.link(kind, word, reading ?? null);
+    }
     for (const k of e.kanji.filter((k: any) => k.common)) {
       const readings: string[] = e.kana.filter((r: any) => r.common && r.appliesToKanji.some((a: string) => a === "*" || a === k.text)).map((r: any) => r.text);
       const distinct = readings.filter((r, i) => readings.findIndex((x) => toHiragana(x) === toHiragana(r)) === i);

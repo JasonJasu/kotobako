@@ -1,5 +1,6 @@
 import { json } from "@sveltejs/kit";
 import { conjugation, present } from "$lib/server/present";
+import { similarWords } from "$lib/server/similar";
 import { getDB } from "$lib/server/db";
 import { findCard } from "$lib/server/study";
 import { toHiragana } from "$lib/romaji";
@@ -42,7 +43,9 @@ export async function GET({ url }) {
   }
   if (words.length === 1) {
     const data = await lookupWord(words[0], lang, Number(url.searchParams.get("entry")) || undefined);
-    return json(data, { status: "error" in data ? 404 : 200 });
+    if ("error" in data) return json(data, { status: 404 });
+    const similar = data.language === "Japanese" && data.entry_id ? await similarWords(data.entry_id, data.reading, data.word) : null;
+    return json({ ...data, similar });
   }
   const results = [];
   for (const w of words) results.push(await lookupWord(w, lang));
