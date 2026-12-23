@@ -30,7 +30,7 @@
   </div>
   <p>Press a character to hear it and see how it's written.</p>
   <section class="writing">
-    {#each [...show(chosen)] as c}<Strokes char={c} size={140} />{/each}
+    {#each [...show(chosen)] as c}<Strokes char={c} size={110} compact />{/each}
   </section>
   {#each tables as t}
     <h2>{t.title}</h2>
@@ -45,13 +45,13 @@
 
 <style>
   .top { margin:0 0 12px; }
-  .writing { display:flex; flex-wrap:wrap; justify-content:center; gap:16px; }
+  .writing { position:sticky; top:0; z-index:2; padding:10px !important; display:flex; flex-wrap:wrap; justify-content:center; gap:16px; }
   h2 { font-size:15px; margin:18px 0 8px; color:var(--ctp-text); }
   .table { display:grid; gap:6px; }
-  button:not(.btn) { display:flex; flex-direction:column; align-items:center; padding:8px 2px; background:var(--ctp-mantle); border:1px solid var(--ctp-surface0); border-radius:9px; color:var(--ctp-text); cursor:pointer; }
-  button:not(.btn):hover, .on { border-color:var(--ctp-mauve) !important; }
+  .table button { display:flex; flex-direction:column; align-items:center; padding:8px 2px; background:var(--ctp-mantle); border:1px solid var(--ctp-surface0); border-radius:9px; color:var(--ctp-text); cursor:pointer; }
+  .table button:hover, .on { border-color:var(--ctp-mauve) !important; }
   .jp { font-size:26px; line-height:1.3; }
   small { color:var(--ctp-overlay2); }
   .quiz { opacity:0; }
-  button:hover .quiz { opacity:1; }
+  .table button:hover .quiz { opacity:1; }
 </style>
