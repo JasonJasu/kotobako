@@ -87,6 +87,7 @@
     delete saved[key(single)];
   }
 
+  const kanji = $derived<string[]>(single?.language === 'Japanese' ? [...new Set<string>(single.word.match(/\p{Script=Han}/gu))].filter((k) => k !== '々') : []);
   const meanings = (text: string) => text.split('\n').filter(Boolean);
   // Readings first, for a kanji word; otherwise other words with the same spelling
   const byReading = $derived(!!single && /\p{Script=Han}/u.test(single.word) && !!single.others?.some((o: any) => o.reading));
@@ -134,6 +135,7 @@
         {#if single.also_read?.length}<div>also read <span class="jp">{single.also_read.join('、')}</span></div>{/if}
       </div>
       <div class="actions tags">
+        {#each kanji as k}<a class="btn jp" href="/kanji/{k}" title="How to write {k}, its readings and other words" aria-label="About the kanji {k}">{k}</a>{/each}
         <button class="btn" onclick={() => playWord(single.word, single.language, single.reading ?? '').catch(() => { saveError = 'No audio available'; })}><SpeakerIcon /> Listen</button>
         {#if single.jlpt}<span class="tag" title="JLPT level (unofficial)">N{single.jlpt}</span>{/if}
         {#if single.word_class && single.word_class !== 'other'}<span class="tag">{single.word_class}</span>{/if}
