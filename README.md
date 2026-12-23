@@ -22,6 +22,7 @@ Next, open **Dictionary → Dictionaries** and install the dictionary for your l
 - **Go back over what you looked up.** The Dictionary page keeps a search history by day and shows which words aren't cards yet, and suggests the ones you keep looking up. Each card also keeps a history of your answers.
 - **Keeps a record for later.** Study time, study modes, words played and more, as daily totals on your computer. Turn it off or delete it under **Settings → Activity**.
 - **Know how long it takes.** Study shows about how many minutes your due cards need, based on your own pace.
+- **Set a daily goal** under **Settings → Studying**. Study shows how far along you are today.
 - **Look back at any day.** A study calendar under **Progress** shows the words you studied, missed and looked up, and a recap compares your last 7 days with the 7 before.
 - **Add words** from a list, an article, the dictionary, an Anki text file, or a ready-made JLPT N5–N1 deck (**Decks → New deck**).
 - **Search** in the language itself, in English, or in romaji (`tabeta` finds 食べる).

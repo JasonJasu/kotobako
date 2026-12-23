@@ -42,6 +42,7 @@
   }
 
   const stats = $derived(app.stats);
+  const goal = $derived(app.settings.daily_goal);
   const empty = $derived(!loading && slots.every((s) => s === null));
 
   function measure() {
@@ -257,7 +258,8 @@
       <DeckPicker label="Deck to study" />
       {#if practice}<span class="stat-pill ok">Extra practice, doesn't change your schedule</span>
       {:else}<span class="stat-pill due">{stats.due} due{#if stats.minutes}<span title="Based on your own pace over the last month">, about {stats.minutes < 60 ? `${stats.minutes} min` : `${Math.floor(stats.minutes / 60)} h ${stats.minutes % 60} min`}</span>{/if}</span>{/if}
-      {#if stats.reviewedToday > 0}<span class="stat-pill ok">✓ {stats.reviewedToday} today</span>{/if}
+      {#if goal}<span class="stat-pill goal" class:ok={stats.goalDone >= goal} style="--done:{Math.min(100, (stats.goalDone / goal) * 100)}%" title="Your daily goal, counting every deck">{stats.goalDone >= goal ? `✓ Goal met, ${stats.goalDone} today` : `${stats.goalDone} of ${goal} today`}</span>
+      {:else if stats.reviewedToday > 0}<span class="stat-pill ok">✓ {stats.reviewedToday} today</span>{/if}
       {#if stats.total > 0}<span class="learned" title="Remembered at least 3 times in a row">{stats.learned} of {stats.total} learned</span>{/if}
     </div>
     <div class="tl">
@@ -283,7 +285,8 @@
         {#if !stats.total}
           <p>This deck is empty. Look up a word in the <a href="/dictionary">dictionary</a> and save it, or import words and make a JLPT starter deck under <a href="/decks">Decks</a>.</p>
         {:else}
-          <p>{practice ? 'You practised every card.' : 'All done for now.'}{#if stats.reviewedToday}{' '}You reviewed {stats.reviewedToday} card{stats.reviewedToday === 1 ? '' : 's'} today.{/if}</p>
+          <p>{practice ? 'You practised every card.' : 'All done for now.'}{#if stats.reviewedToday}{' '}You reviewed {stats.reviewedToday} card{stats.reviewedToday === 1 ? '' : 's'} today.{/if}
+            {#if goal}<br>{stats.goalDone >= goal ? `You reached your daily goal of ${goal}.` : `${goal - stats.goalDone} more to reach your daily goal of ${goal}.`}{/if}</p>
           <div class="done-btns">
             {#if stats.newWaiting > 0 && !practice}<button class="disc-btn" onclick={moreNew}>Learn {Math.min(5, stats.newWaiting)} more new ({stats.newWaiting} waiting)</button>{/if}
             {#if stats.studied > 0}<button class="disc-btn" onclick={() => setPractice(true)}>{practice ? 'Practice again' : 'Extra practice'}</button>{/if}
@@ -320,6 +323,7 @@
 .learned { font-size:13px; color:var(--ctp-subtext0); }
 .stat-pill.due { background:rgba(243,139,168,.12); color:var(--ctp-red); border:1px solid rgba(243,139,168,.2); }
 .stat-pill.ok  { background:rgba(166,227,161,.1);  color:var(--ctp-green); border:1px solid rgba(166,227,161,.2); }
+.stat-pill.goal:not(.ok) { color:var(--ctp-text); border:1px solid var(--ctp-surface2); background:linear-gradient(90deg, var(--ctp-surface1) var(--done), transparent var(--done)); }
 .disc-btn { display:flex; align-items:center; gap:4px; padding:8px 12px; background:var(--ctp-surface0); border:1px solid var(--ctp-surface2); border-radius:8px; color:var(--ctp-text); font-size:14px; font-family:var(--font-ui); cursor:pointer; transition:all .15s; }
 .disc-btn:hover:not(:disabled) { background:var(--ctp-surface1); border-color:var(--ctp-lavender); }
 .disc-btn:disabled { opacity:.4; cursor:not-allowed; }

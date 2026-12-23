@@ -171,6 +171,9 @@
     <label class="row"><span>New cards per day <small>for each deck</small></span>
       <input type="number" min="0" max="1000" value={app.settings.new_per_day}
         onchange={(e) => { const n = e.currentTarget.valueAsNumber; if (Number.isInteger(n)) save({ new_per_day: n }); }} /></label>
+    <label class="row"><span>Daily goal <small>cards a day, all decks together; 0 for no goal</small></span>
+      <input type="number" min="0" max="1000" value={app.settings.daily_goal}
+        onchange={(e) => { const n = e.currentTarget.valueAsNumber; if (Number.isInteger(n)) save({ daily_goal: n }); }} /></label>
     <label class="row"><span>Show the reading before flipping <small>makes cards easier</small></span>
       <input type="checkbox" checked={app.settings.show_reading} onchange={(e) => save({ show_reading: e.currentTarget.checked })} /></label>
     <label class="row"><span>Furigana on example sentences <small>Japanese</small></span>

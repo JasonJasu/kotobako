@@ -76,6 +76,26 @@ test('undo restores the exact schedule and the daily count', async () => {
 	assert.equal((await call('undo', 'POST', { body: { deck_id: deck } })).status, 404);
 });
 
+test('the daily goal counts each card once, in every deck', async () => {
+	await reset();
+	const done = async () => (await stats()).goalDone;
+	await add('g1');
+	await add('g2');
+	await db.execute("INSERT INTO decks (id,name,language) VALUES ('second','Second','Japanese')");
+	await db.execute("INSERT INTO cards (id,deck_id,word,language) VALUES ('g3','second','g3','Japanese')");
+	const start = await done();
+	await review('g1', 1);
+	await review('g1', 4);
+	await review('g3', 4);
+	assert.equal(await done(), start + 2);
+	assert.equal((await stats()).reviewedToday, 1, 'this deck only');
+	await review('g2', 4);
+	await call('undo', 'POST', { body: { deck_id: deck } });
+	assert.equal(await done(), start + 2);
+	await db.execute("UPDATE decks SET deleted_at=1 WHERE id='second'");
+	assert.equal(await done(), start + 1, 'not decks in the trash');
+});
+
 test('extra practice leaves the schedule alone', async () => {
 	await reset();
 	await add('p', { repetitions: 3, interval: 15, last_quality: 4, due_date: 9999999999 });
@@ -89,6 +109,7 @@ test('extra practice leaves the schedule alone', async () => {
 test('rejects bad grades and settings', async () => {
 	assert.equal((await review('p', 2)).status, 400);
 	assert.equal((await call('settings', 'PATCH', { body: { new_per_day: -1 } })).status, 400);
+	assert.equal((await call('settings', 'PATCH', { body: { daily_goal: 2.5 } })).status, 400);
 	assert.equal((await call('settings', 'PATCH', { body: { password: 'x' } })).status, 400);
 	assert.equal((await call('settings', 'PATCH', { body: { theme: 'pink' } })).status, 400);
 	assert.equal((await call('settings', 'PATCH', { body: { theme: 'system', one_card: true } })).status, 200);

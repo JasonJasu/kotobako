@@ -96,6 +96,10 @@ export async function studyStats(deckId: string) {
     sql: "SELECT COUNT(DISTINCT card_id) n FROM reviews WHERE deck_id=? AND reviewed_at>=?",
     args: [deckId, dayStart()],
   });
+  const everywhere = await getDB().execute({
+    sql: "SELECT COUNT(DISTINCT card_id) n FROM reviews WHERE deck_id IN (SELECT id FROM decks WHERE deleted_at IS NULL) AND reviewed_at>=?",
+    args: [dayStart()],
+  });
   const waiting = await n(NEW);
   const fresh = Math.min(waiting, await newCardsLeft(deckId));
   const due = (await n(`NOT ${NEW} AND (due_date<=? OR learning=1 AND due_date<=?)`, now(), now() + RELEARN_MINUTES * 120)) + fresh;
@@ -108,6 +112,7 @@ export async function studyStats(deckId: string) {
     learned: await n("repetitions>2"),
     studied: await n(`NOT ${NEW}`),
     reviewedToday: Number(reviewed.rows[0].n),
+    goalDone: Number(everywhere.rows[0].n), // counts towards the daily goal
   };
 }
 

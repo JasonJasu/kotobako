@@ -2,6 +2,7 @@ import { getDB } from "./db";
 
 export const DEFAULT_SETTINGS = {
   new_per_day: 15, // per deck
+  daily_goal: 0, // cards to study a day, all decks together; 0 for no goal
   show_reading: false, // on the front of the card
   furigana: true, // above example sentences
   voice: "", // natural Japanese voice: an id from /api/voices, "" for the first one, "off" for the device's voice
@@ -14,6 +15,7 @@ export type Settings = typeof DEFAULT_SETTINGS;
 
 const VALID: { [K in keyof Settings]: (v: unknown) => boolean } = {
   new_per_day: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 1000,
+  daily_goal: (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 1000,
   show_reading: (v) => typeof v === "boolean",
   furigana: (v) => typeof v === "boolean",
   voice: (v) => typeof v === "string" && v.length <= 100,
