@@ -1,3 +1,5 @@
+import { record } from "./activity";
+
 // Pronunciation: the natural Japanese voice when its engine runs, then the device's own voice, then online audio.
 const TAGS: Record<string, string> = {
   Japanese: "ja", Korean: "ko", Chinese: "zh", Russian: "ru", English: "en", French: "fr", Spanish: "es",
@@ -29,6 +31,12 @@ export function stopAudio() {
 
 // Resolves when playback ends; rejects when no audio is available
 export async function playWord(word: string, lang: string, reading = ""): Promise<void> {
+  await play(word, lang, reading);
+  record({ kind: "listen", detail: word, language: lang });
+}
+
+// The same, but not part of the activity record
+export async function play(word: string, lang: string, reading = ""): Promise<void> {
   stopAudio();
   const stopped = stops;
   // The reading settles how kanji are pronounced

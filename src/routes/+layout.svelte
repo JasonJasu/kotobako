@@ -1,8 +1,9 @@
 <script lang="ts">
   import '../app.css';
-  import { setContext } from 'svelte';
+  import { onMount, setContext } from 'svelte';
   import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
+  import { trackTime } from '$lib/activity';
   import { api } from '$lib/api';
   import { applyTheme } from '$lib/theme';
   let { children } = $props();
@@ -13,7 +14,7 @@
   let stats: any = $state({ total: 0, due: 0, learned: 0, reviewedToday: 0, newWaiting: 0, studied: 0 });
   let deletedCard = $state('');
   let settingsLoaded = $state(false);
-  let settings: any = $state({ new_per_day: 15, show_reading: false, furigana: true, voice: '', mode: 'flip', one_card: false, theme: '' });
+  let settings: any = $state({ new_per_day: 15, show_reading: false, furigana: true, voice: '', mode: 'flip', one_card: false, record_activity: true, theme: '' });
   let packs: any[] = $state([]); // dictionary add-ons
   let lastLookup = $state(''); // so the menu goes back to the word you were reading
   const deck = $derived(decks.find((d) => d.id === deckId));
@@ -62,6 +63,8 @@
   });
 
   const path = $derived(page.url.pathname);
+  const counted = () => (path === '/' ? 'study' : ['dictionary', 'kanji', 'grammar'].find((p) => path.startsWith(`/${p}`)) ?? null);
+  onMount(() => trackTime(counted));
   const signingIn = $derived(path === '/login');
   $effect(() => {
     if (signingIn) return;

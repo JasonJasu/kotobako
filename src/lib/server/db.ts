@@ -85,6 +85,14 @@ const MIGRATIONS: string[][] = [
     "DROP TABLE old_searches",
     "CREATE INDEX searches_by_time ON searches(language, searched_at)",
   ],
+  [
+    // Daily totals of what was done: time on a page, words played, kanji opened, searches that found nothing
+    `CREATE TABLE activity (
+      day TEXT NOT NULL, kind TEXT NOT NULL, detail TEXT NOT NULL, language TEXT NOT NULL,
+      times INTEGER NOT NULL, seconds INTEGER NOT NULL, PRIMARY KEY (day, kind, detail, language)
+    )`,
+    "ALTER TABLE reviews ADD COLUMN mode TEXT", // how the card was asked
+  ],
 ];
 
 // Copies the whole database to backups/ and returns the new file's path

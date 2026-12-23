@@ -2,6 +2,7 @@
   import { getContext } from 'svelte';
   import { page } from '$app/state';
   import { api } from '$lib/api';
+  import { record } from '$lib/activity';
   import { playWord } from '$lib/audio';
   import DeckPicker from '$lib/components/DeckPicker.svelte';
   import SpeakerIcon from '$lib/components/SpeakerIcon.svelte';
@@ -18,7 +19,11 @@
     if (char !== shown) { kanji = null; shown = char; }
     error = ''; added = {};
     api(`/api/kanji?char=${encodeURIComponent(char)}&deck_id=${deckId}`)
-      .then((k) => { if (char === page.params.char && deckId === app.deckId) kanji = k; }).catch((e) => { error = e.message; });
+      .then((k) => {
+        if (char !== page.params.char || deckId !== app.deckId) return;
+        if (kanji?.literal !== k.literal) record({ kind: 'kanji', detail: k.literal, language: 'Japanese' });
+        kanji = k;
+      }).catch((e) => { error = e.message; });
   });
   // On readings are written in katakana, kun readings in hiragana
   const readings = (on: boolean) => kanji.readings.split('、').filter((r: string) => /[\u30A1-\u30F6]/.test(r) === on).join('、');

@@ -20,6 +20,7 @@ Next, open **Dictionary → Dictionaries** and install the dictionary for your l
 ## What it does
 
 - **Go back over what you looked up.** The Dictionary page keeps a search history by day and shows which words aren't cards yet. Each card also keeps a history of your answers.
+- **Keeps a record for later.** Study time, study modes, words played and more, as daily totals on your computer. Turn it off or delete it under **Settings → Activity**.
 - **Add words** from a list, an article, the dictionary, an Anki text file, or a ready-made JLPT N5–N1 deck (**Decks → New deck**).
 - **Search** in the language itself, in English, or in romaji (`tabeta` finds 食べる).
 - **Study** in five ways: word → meaning, meaning → word, fill in the blank, typing and listening. All five share one schedule. Use the whole board or one card at a time.

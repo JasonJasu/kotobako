@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { playWord } from '$lib/audio';
+  import { play } from '$lib/audio';
   import Strokes from '$lib/components/Strokes.svelte';
   import { toKatakana } from '$lib/romaji';
 
@@ -17,7 +17,7 @@
 
   function pick(kana: string) {
     chosen = kana;
-    playWord(show(kana), 'Japanese').catch(() => {});
+    play(show(kana), 'Japanese').catch(() => {});
   }
 </script>
 

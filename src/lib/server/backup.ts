@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { BACKUP_DIR, backupDatabase, getDB, listBackups } from "./db";
 
 const FORMAT = 1;
-const TABLES = ["decks", "cards", "deleted_cards", "known_words", "reviews", "searches", "settings"];
+const TABLES = ["decks", "cards", "deleted_cards", "known_words", "reviews", "searches", "activity", "settings"];
 const PRIVATE_SETTINGS = ["password", "sessions"]; // never leave this computer
 
 export async function exportAll(db = getDB()) {

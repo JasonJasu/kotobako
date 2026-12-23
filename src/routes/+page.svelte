@@ -134,7 +134,7 @@
     const { card } = slot;
     slot.leaving = true; message = '';
     try {
-      const saved = api(`/api/cards/${card.id}?action=review`, 'POST', { quality, practice });
+      const saved = api(`/api/cards/${card.id}?action=review`, 'POST', { quality, practice, mode });
       answering = saved.catch(() => {});
       const [res] = await Promise.all([
         saved,

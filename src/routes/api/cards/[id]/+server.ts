@@ -5,6 +5,7 @@ import { kanjiHint } from "$lib/server/lookup";
 import { dayStart, reviewCard } from "$lib/server/study";
 
 // Column names can't be bound as SQL parameters, so PATCH only accepts these.
+const MODES = ["flip", "reverse", "cloze", "type", "listen"];
 const EDITABLE = new Set(["word", "reading", "meaning", "translation", "examples"]);
 
 export async function POST({ params, url, request }) {
@@ -12,9 +13,9 @@ export async function POST({ params, url, request }) {
   const action = url.searchParams.get("action");
 
   if (action === "review") {
-    const { quality, practice } = await request.json();
+    const { quality, practice, mode } = await request.json();
     if (![AGAIN, HARD, GOOD, EASY].includes(quality)) return json({ error: "Invalid grade" }, { status: 400 });
-    const result = await reviewCard(params.id, quality, practice === true);
+    const result = await reviewCard(params.id, quality, practice === true, MODES.includes(mode) ? mode : null);
     return result ? json(result) : json({ error: "Card not found" }, { status: 404 });
   }
 

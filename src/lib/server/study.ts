@@ -95,14 +95,14 @@ export async function studyStats(deckId: string) {
 
 const SNAPSHOT = ["interval", "ease_factor", "repetitions", "due_date", "last_quality", "learning"] as const;
 
-export async function reviewCard(cardId: string, quality: Quality, practice: boolean) {
+export async function reviewCard(cardId: string, quality: Quality, practice: boolean, mode: string | null = null) {
   const db = getDB();
   const card = (await db.execute({ sql: "SELECT * FROM cards WHERE id=?", args: [cardId] })).rows[0] as any;
   if (!card) return null;
   const before = JSON.stringify(Object.fromEntries(SNAPSHOT.map((k) => [k, card[k]])));
   const statements = [{
-    sql: "INSERT INTO reviews (id, card_id, deck_id, reviewed_at, quality, first, practice, before) VALUES (?,?,?,?,?,?,?,?)",
-    args: [randomUUID(), cardId, card.deck_id, now(), quality, !practice && card.last_quality < 0 ? 1 : 0, practice ? 1 : 0, before],
+    sql: "INSERT INTO reviews (id, card_id, deck_id, reviewed_at, quality, first, practice, before, mode) VALUES (?,?,?,?,?,?,?,?,?)",
+    args: [randomUUID(), cardId, card.deck_id, now(), quality, !practice && card.last_quality < 0 ? 1 : 0, practice ? 1 : 0, before, (await getSettings()).record_activity ? mode : null],
   }];
   if (!practice) {
     const next = schedule(card, quality);

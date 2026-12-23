@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getContext, onMount } from 'svelte';
   import { api } from '$lib/api';
-  import { playWord } from '$lib/audio';
+  import { play } from '$lib/audio';
   import SpeakerIcon from '$lib/components/SpeakerIcon.svelte';
   import { FIELDS, parseAnki, toCards, type Field, type ParsedAnki } from '$lib/anki';
 
@@ -22,7 +22,21 @@
   // Voice
   let voices: { id: string; name: string }[] = $state([]);
   onMount(async () => { voices = await api('/api/voices').catch(() => []); });
-  const tryVoice = () => run('voice', async () => { await playWord('日本語', 'Japanese', 'にほんご'); return ''; });
+  const tryVoice = () => run('voice', async () => { await play('日本語', 'Japanese', 'にほんご'); return ''; });
+
+  // Activity
+  let activity: any = $state(null);
+  const loadActivity = async () => { activity = await api('/api/activity').catch(() => null); };
+  onMount(loadActivity);
+  const many = (n: number, one: string, more = one + 's') => `${n} ${n === 1 ? one : more}`;
+  const length = (seconds: number) => {
+    const minutes = Math.round(seconds / 60);
+    return minutes < 1 ? 'less than a minute' : minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  };
+  const deleteActivity = () => {
+    if (!confirm("Delete the activity record? This can't be undone. Your cards, answers and search history are kept.")) return;
+    run('activity', async () => { await api('/api/activity', 'DELETE'); await loadActivity(); return 'Deleted'; });
+  };
 
   // Backup
   function restore(e: Event) {
@@ -204,6 +218,18 @@
       {@render result('phone')}
     </section>
   {/if}
+
+  <section>
+    <h2>Activity</h2>
+    <label class="row"><span>Record what I do in Kotoba <small>for a look back later</small></span>
+      <input type="checkbox" checked={app.settings.record_activity} onchange={(e) => { const record_activity = e.currentTarget.checked; run('activity', async () => { await app.saveSettings({ record_activity }); return 'Saved'; }); }} /></label>
+    <p>Keeps your study time, the study mode of each answer, words you play, kanji you open and searches that find nothing. It stays on this computer and in your own backups.</p>
+    {#if activity?.since}
+      <p>Since {new Date(`${activity.since}T00:00`).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' })}: {length(activity.seconds)} of study, {many(activity.listened, 'word')} played, {many(activity.kanji, 'kanji page')} opened, {many(activity.missed, 'search', 'searches')} with no result.</p>
+    {/if}
+    <div class="actions"><button class="btn danger" disabled={busy} onclick={deleteActivity}>Delete the record</button></div>
+    {@render result('activity')}
+  </section>
 
   <section>
     <h2>Backup</h2>
