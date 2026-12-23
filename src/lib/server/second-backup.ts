@@ -89,9 +89,3 @@ export async function chooseSecondFolder(input: string | null) {
     throw new Error(reason);
   }
 }
-
-// A folder on this computer that is copied to the cloud
-export function suggestedFolder(): string | null {
-  const cloud = process.env.OneDrive;
-  return cloud && existsSync(cloud) ? join(cloud, "Kotoba backups") : null;
-}

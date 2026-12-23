@@ -1,11 +1,11 @@
 import { json } from "@sveltejs/kit";
 import { isThisComputer } from "$lib/server/auth";
-import { chooseSecondFolder, saveSecondBackup, secondBackup, suggestedFolder } from "$lib/server/second-backup";
+import { chooseSecondFolder, saveSecondBackup, secondBackup } from "$lib/server/second-backup";
 
 // Where the folder is only matters, and is only shown, on the computer Kotoba runs on
 const status = (local: boolean) => {
   const { folder, ...rest } = secondBackup();
-  return { ...rest, on: !!folder, local, folder: local ? folder : null, suggested: local ? suggestedFolder() : null };
+  return { ...rest, on: !!folder, local, folder: local ? folder : null };
 };
 
 export const GET = (event) => json(status(isThisComputer(event)));

@@ -240,7 +240,6 @@
           <input class="folder" bind:value={newFolder} placeholder="D:\Kotoba backups" aria-label="Second backup folder" spellcheck="false" autocomplete="off" />
           <button class="btn" disabled={busy || !newFolder.trim()}>Use this folder</button>
         </form>
-        {#if second.suggested}<div class="actions"><button class="btn" disabled={busy} onclick={() => chooseFolder(second.suggested)}>Use OneDrive</button><small class="path">{second.suggested}</small></div>{/if}
       {:else}<p>You can choose one in Settings on the computer Kotoba runs on.</p>{/if}
       {@render result('folder')}
     {/if}
