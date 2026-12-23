@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { PassThrough, Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
+import type { Kind } from "$lib/conjugate";
 import { toHiragana } from "$lib/romaji";
 
 const DICT_DB_PATH = process.env.DICT_DB_PATH ?? join(process.cwd(), "dictionaries.db");
@@ -123,6 +124,9 @@ async function openDB() {
     `CREATE TABLE IF NOT EXISTS pitch (word TEXT, reading TEXT, accents TEXT, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS pitch_lookup ON pitch(word)`,
     `CREATE INDEX IF NOT EXISTS pitch_reading ON pitch(reading)`,
+    // How a verb or adjective conjugates; an empty kind means it has no table
+    `CREATE TABLE IF NOT EXISTS conjugations (word TEXT, reading TEXT, word_class TEXT, kind TEXT, rank REAL, pack TEXT)`,
+    `CREATE INDEX IF NOT EXISTS conjugations_lookup ON conjugations(word)`,
     `CREATE TABLE IF NOT EXISTS strokes (literal TEXT PRIMARY KEY, paths TEXT, pack TEXT)`,
     `CREATE TABLE IF NOT EXISTS parts (literal TEXT, part TEXT, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS parts_lookup ON parts(part, literal)`,
@@ -160,7 +164,7 @@ export async function installedLanguages(): Promise<string[]> {
   return [...new Set(rows.filter((r) => !extras.includes(String(r.id))).map((r) => String(r.language)))];
 }
 
-const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "strokes", "parts"];
+const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "conjugations", "strokes", "parts"];
 
 async function clearPack(tx: Transaction, id: string) {
   await tx.execute({ sql: "DELETE FROM glosses WHERE rowid IN (SELECT id FROM entries WHERE pack=?)", args: [id] });
@@ -306,7 +310,7 @@ class Writer {
   pending = 0;
   level = 0; // of the JLPT list being read
   levels = new Map<string, number>(); // JMdict id → JLPT level
-  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], strokes: [], parts: [] };
+  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], strokes: [], parts: [] };
   constructor(
     private tx: Transaction,
     private pack: Pack,
@@ -335,6 +339,9 @@ class Writer {
   pitch(word: string, reading: string, accents: number[]) {
     this.entries++;
     this.push("pitch", [word, reading, JSON.stringify(accents), this.pack.id]);
+  }
+  conjugation(word: string, reading: string, wordClass: string, kind: string, rank: number) {
+    this.push("conjugations", [word, toHiragana(reading), wordClass, kind, rank, this.pack.id]);
   }
   drawing = { literal: "", paths: [] as string[] }; // the character being read from the stroke file
   strokes() {
@@ -413,6 +420,13 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
     e.kana.forEach((k: any, i: number) => {
       forms.push({ form: k.text, reading: k.text, rank: (k.common ? 0 : 20) + (e.kanji.length && !usuallyKana ? 6 : 0) + Math.min(i, 5) - bonus });
     });
+    const kinds = conjugationKinds(e.sense.flatMap((s: any) => s.partOfSpeech));
+    for (const [wordClass, kind] of kinds) {
+      for (const f of forms) {
+        const readings = f.form === f.reading ? [f.form] : e.kana.filter((r: any) => r.appliesToKanji.some((a: string) => a === "*" || a === f.form)).map((r: any) => r.text);
+        for (const reading of readings) w.conjugation(f.form, reading, wordClass, kind, f.rank);
+      }
+    }
     const main = usuallyKana ? e.kana[0] : (e.kanji[0] ?? e.kana[0]);
     w.entry({
       word: main.text,
@@ -491,6 +505,22 @@ const trimRecord = (line: string) => line.slice(0, line.lastIndexOf("}") + 1);
 
 // Russian headwords mark stress with a combining accent that nobody types
 const plainForm = (s: string) => s.replace(/(?<=[\u0400-\u04FF])\u0301/g, "");
+
+const KINDS: Record<string, Kind> = {
+  v1: "ichidan", "v1-s": "ichidan", "v5k-s": "iku", "v5u-s": "tou", v5aru: "honorific", "v5r-i": "aru", vk: "kuru", "vs-i": "suru",
+  "adj-i": "i", "adj-ix": "ii", "adj-na": "na",
+};
+
+// JMdict's word types → how the word conjugates as a verb, as an adjective and as a noun with する ("" when Kotoba has no table for it)
+function conjugationKinds(pos: string[]): [string, Kind | ""][] {
+  const kind = (p: string) => KINDS[p] ?? (/^v5[a-z]$/.test(p) ? "godan" : "");
+  const pick = (wordClass: string, tags: string[]): [string, Kind | ""][] => (tags.length ? [[wordClass, tags.map(kind).find(Boolean) ?? ""]] : []);
+  return [
+    ...pick("verb", pos.filter((p) => /^(v\d|vk|vz|vn|vr|vs-|v-)/.test(p))),
+    ...pick("adjective", pos.filter((p) => p.startsWith("adj-"))),
+    ...(pos.includes("vs") ? [["noun", "suru"] as [string, Kind]] : []),
+  ];
+}
 
 function jmdictClass(pos: string[]): string {
   for (const p of pos) {

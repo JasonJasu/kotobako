@@ -20,7 +20,7 @@ const entry = (id, kanji, kana, pos, glosses, { common = true, examples = [], mi
 	kanji: kanji.map((text) => ({ common, text, tags: [] })),
 	kana: kana.map((text) => ({ common, text, tags: [], appliesToKanji: ['*'] })),
 	sense: glosses.map((g, i) => ({
-		partOfSpeech: [pos], misc, gloss: g.split('; ').map((text) => ({ text })),
+		partOfSpeech: [pos].flat(), misc, gloss: g.split('; ').map((text) => ({ text })),
 		examples: i ? [] : examples.map(([jpn, eng]) => ({ sentences: [{ lang: 'jpn', text: jpn }, { lang: 'eng', text: eng }] }))
 	}))
 });
@@ -36,9 +36,16 @@ const words = [
 	entry(9, ['気をつける'], ['きをつける'], 'exp', ['to be careful']),
 	entry(10, ['気'], ['き'], 'n', ['spirit; mind']),
 	entry(11, ['行く'], ['いく'], 'v5k-s', ['to go']),
-	entry(12, ['勉強'], ['べんきょう'], 'n', ['study']),
+	entry(12, ['勉強'], ['べんきょう'], ['n', 'vs'], ['study']),
 	entry(13, ['説明'], ['せつめい'], 'n', ['explanation']),
-	entry(14, ['説明し'], ['せつめいし'], 'n', ['made-up entry that must not win'])
+	entry(14, ['説明し'], ['せつめいし'], 'n', ['made-up entry that must not win']),
+	entry(15, ['怠い'], ['だるい'], 'adj-i', ['sluggish']),
+	entry(16, ['断固'], ['だんこ'], 'adj-t', ['firm']),
+	entry(17, ['得る'], ['える'], 'v1', ['to get']),
+	entry(18, ['得る'], ['うる'], 'v2a-s', ['to be able to']),
+	entry(19, ['重んずる'], ['おもんずる'], 'vz', ['to respect']),
+	entry(20, ['為る'], ['する'], 'vs-i', ['to do']),
+	entry(21, ['お手洗い'], ['おてあらい'], 'n', ['toilet'])
 ];
 const kanji = [['食', 2, 'eat'], ['不', 4, 'negative'], ['審', 8, 'hearing'], ['者', 3, 'person'], ['猫', 8, 'cat']]
 	.map(([literal, grade, m]) => JSON.stringify({ literal, misc: { grade, strokeCounts: [9] }, readingMeaning: { groups: [{ readings: [{ type: 'ja_on', value: 'テスト' }], meanings: [{ lang: 'en', value: m }] }] } }));

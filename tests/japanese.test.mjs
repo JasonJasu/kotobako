@@ -113,6 +113,18 @@ test('the dictionary shows the forms with furigana', async () => {
 	assert.deepEqual([await kind('きれい', 'adjective'), await kind('かわいい', 'adjective'), await kind('いい', 'adjective')], ['na', 'i', 'ii']);
 });
 
+test("conjugation follows the dictionary's word types", async () => {
+	const kind = present.conjugationKind;
+	assert.deepEqual([await kind('怠い', 'adjective', 'だるい'), await kind('断固', 'adjective', 'だんこ')], ['i', null]);
+	assert.deepEqual([await kind('得る', 'verb', 'える'), await kind('得る', 'verb', 'うる'), await kind('重んずる', 'verb', 'おもんずる')], ['ichidan', null, null]);
+	assert.deepEqual([await kind('する', 'verb'), await kind('為る', 'verb', 'する')], ['suru', null], 'written unlike する');
+	const table = (word, reading) => present.conjugation({ word, reading, word_class: 'noun' });
+	assert.ok(await table('勉強', 'べんきょう'));
+	assert.equal(await table('お手洗い', 'おてあらい'), null);
+	// Not in the dictionary: a careful guess
+	assert.deepEqual([await kind('気がある', 'verb', 'きがある'), await kind('軽んずる', 'verb', 'かろんずる'), await kind('漠然', 'adjective', 'ばくぜん')], ['aru', null, null]);
+});
+
 test('stroke order and searching kanji by parts', async () => {
 	assert.equal((await call('strokes', 'GET', { query: { char: 'あ' } })).status, 404);
 	assert.equal((await call('kanji/parts', 'GET')).status, 404);

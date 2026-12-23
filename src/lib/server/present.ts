@@ -1,4 +1,5 @@
 // Adds what the screen shows beside the stored card: furigana and pitch accent.
+import { getDictDB } from "./dictionaries";
 import { pitchAccent } from "./lookup";
 import { analyzeJapanese, isEnding, type JapaneseToken } from "./reading";
 import { conjugate, type Kind } from "$lib/conjugate";
@@ -78,26 +79,42 @@ export async function present<T extends { word: string; reading: string | null; 
   };
 }
 
+// What the ending must look like for the forms to come out right: 為る is a する verb, but isn't written like one
+const ENDINGS: Partial<Record<Kind, RegExp>> = { suru: /する$/, kuru: /(来る|くる)$/, aru: /[あ有在]る$/, i: /い$/, ii: /([いよ]い|[良好善]い)$/, ichidan: /る$/, honorific: /る$/ };
+
+// The type given by the dictionary: null when it has no table, undefined when the word isn't listed
+async function listedKind(word: string, wordClass: string, kana: string): Promise<Kind | null | undefined> {
+  const { rows } = await (await getDictDB()).execute({
+    sql: "SELECT kind FROM conjugations WHERE word=? AND word_class=? ORDER BY reading<>?, rank, rowid LIMIT 1",
+    args: [word, wordClass, kana],
+  });
+  return rows.length ? ((rows[0].kind as Kind) || null) : undefined;
+}
+
 // Which way a word conjugates, or null when it doesn't (or it isn't certain)
 export async function conjugationKind(word: string, wordClass: string, reading = word): Promise<Kind | null> {
+  const kana = toHiragana(reading);
+  const listed = await listedKind(word, wordClass, kana);
+  if (listed !== undefined) return listed && ENDINGS[listed]?.test(word) === false ? null : listed;
+
+  // Not in the dictionary: go by how the word looks
   const last = (await analyzeJapanese(word)).at(-1);
   if (!last) return null;
   const type = last.conjugated_type ?? "";
-  const kana = toHiragana(reading);
   if (wordClass === "adjective") {
     if (type.endsWith("イイ") || /(^|[^わ])[良好善]い$|(かっこ|格好|気持ち|心地|都合|仲)いい$/.test(word)) return "ii";
     if (word.endsWith("い") && (type.startsWith("形容詞") || /(しい|ない|たい)$/.test(word)) && !/^(みたい|たいてい)$/.test(word)) return "i";
     if (last.pos_detail_1 === "形容動詞語幹" || word === "みたい") return "na";
     // Katakana words like カスタム and words like こういう only go before nouns
-    return /[なのたるがきうだ]$|^[ァ-ヶー]+$|[\u3040-\u309F]い$/.test(word) ? null : "na";
+    return /[なのたるがきうだいぬし々然中製用]$|^[ァ-ヶー]+$/.test(word) ? null : "na";
   }
   if (wordClass !== "verb") return null;
   if (/(来る|^くる|てくる)$/.test(word) && !/出来る$/.test(word)) return "kuru";
   if (/(こ|さ|ゆ|な|か|す)する$/.test(word)) return "godan"; // not する verbs: 擦る
   // 愛する, 達する and 信ずる each follow rules of their own
   if (word.endsWith("する")) return /^\p{Script=Han}する$/u.test(word) && !/^[恋損]する$/.test(word) ? null : "suru";
-  if (/\p{Script=Han}ずる$/u.test(word)) return null;
-  if (/^(ある|有る|在る)$/.test(word)) return "aru";
+  if (/(\p{Script=Han}|ん)ずる$/u.test(word) || (word.endsWith("得る") && kana.endsWith("うる"))) return null;
+  if (/(^|[がにはも])(ある|有る|在る)$/.test(word)) return "aru";
   if (/(で|でも)ある$/.test(word)) return null;
   if (/(行く|いく|逝く|ゆく)$/.test(word) && type.includes("促音便")) return "iku";
   if (/[問請乞恋給]う$/.test(word)) return "tou";
@@ -112,9 +129,20 @@ export async function conjugationKind(word: string, wordClass: string, reading =
   return /[うくぐすつぬぶむ]$/.test(word) ? "godan" : null;
 }
 
+// 勉強 → 勉強する
+async function takesSuru(word: string, reading: string): Promise<boolean> {
+  if (await listedKind(word, "noun", toHiragana(reading))) return true;
+  // Dictionaries installed before word types were stored have none, so not finding one says nothing
+  const known = await (await getDictDB()).execute({
+    sql: "SELECT 1 FROM forms WHERE language='Japanese' AND form=? AND EXISTS (SELECT 1 FROM conjugations) LIMIT 1",
+    args: [word],
+  });
+  return !known.rows.length && (await analyzeJapanese(word)).at(-1)?.pos_detail_1 === "サ変接続";
+}
+
 // Every form of a verb or adjective, with furigana
 export async function conjugation(card: { word: string; reading: string | null; word_class: string }) {
-  const suruNoun = card.word_class === "noun" && (await analyzeJapanese(card.word)).at(-1)?.pos_detail_1 === "サ変接続";
+  const suruNoun = card.word_class === "noun" && (await takesSuru(card.word, card.reading ?? card.word));
   const word = suruNoun ? card.word + "する" : card.word;
   const kind = suruNoun ? "suru" : await conjugationKind(word, card.word_class, card.reading ?? word);
   if (!kind) return null;
