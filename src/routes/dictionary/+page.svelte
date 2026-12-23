@@ -105,7 +105,7 @@
 <div class="panel-page" bind:this={pageEl}>
   <form class="search" onsubmit={submit} role="search">
     <input bind:this={input} bind:value={query} class="jp" type="search" enterkeyhint="search" aria-label="Look up a word" autocomplete="off" autocapitalize="off" spellcheck="false"
-      placeholder={lang === 'Japanese' ? 'Japanese, romaji or English' : `${lang} or English`} />
+      placeholder={lang === 'Japanese' ? 'Japanese, romaji or English' : lang === 'English' ? 'English' : `${lang} or English`} />
     <button class="btn">Look up</button>
   </form>
   <div class="deck"><span>Save words to</span><DeckPicker label="Save words to" /><span>{lang}</span></div>
