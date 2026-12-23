@@ -256,7 +256,7 @@
     <div class="tl">
       <DeckPicker label="Deck to study" />
       {#if practice}<span class="stat-pill ok">Extra practice, doesn't change your schedule</span>
-      {:else}<span class="stat-pill due">{stats.due} due</span>{/if}
+      {:else}<span class="stat-pill due">{stats.due} due{#if stats.minutes}<span title="Based on your own pace over the last month">, about {stats.minutes < 60 ? `${stats.minutes} min` : `${Math.floor(stats.minutes / 60)} h ${stats.minutes % 60} min`}</span>{/if}</span>{/if}
       {#if stats.reviewedToday > 0}<span class="stat-pill ok">✓ {stats.reviewedToday} today</span>{/if}
       {#if stats.total > 0}<span class="learned" title="Remembered at least 3 times in a row">{stats.learned} of {stats.total} learned</span>{/if}
     </div>

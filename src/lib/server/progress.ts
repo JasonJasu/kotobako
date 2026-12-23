@@ -47,7 +47,23 @@ export async function progress(deckId: string | null) {
       levels.set(l.level, l);
     }
   }
+  // The last 7 days against the 7 before them, so a week that has just begun isn't compared with a whole one
+  const week = async (from: number, to: number) => {
+    const [r] = await all(
+      `SELECT COUNT(*) reviews, SUM(first=0) asked, SUM(first=0 AND quality>${AGAIN}) correct,
+         COUNT(DISTINCT CASE WHEN practice=0 AND quality>${AGAIN} AND json_extract(before,'$.repetitions')=2 THEN card_id END) learned
+       FROM reviews r WHERE ${scope("r")} AND reviewed_at>=? AND reviewed_at<?`, [dayStart(from), dayStart(to)]);
+    const [t] = (await db.execute({ sql: "SELECT SUM(seconds) seconds FROM activity WHERE kind='time' AND day>=? AND day<?", args: [dayName(from), dayName(to)] })).rows;
+    return {
+      reviews: Number(r.reviews), learned: Number(r.learned), seconds: Number(t.seconds ?? 0),
+      accuracy: Number(r.asked) ? Math.round((Number(r.correct) / Number(r.asked)) * 100) : null,
+    };
+  };
+  const recorded = (await db.execute("SELECT MIN(day) day FROM activity WHERE kind='time'")).rows[0].day;
+  const before = await week(-13, -6);
   return {
+    // Time is only compared when it was recorded for all of both weeks
+    week: { now: await week(-6, 1), before: { ...before, seconds: recorded && String(recorded) <= dayName(-13) ? before.seconds : null } },
     calendar: [...byDay.values()].filter((r) => r.day > dayName(-CALENDAR)).map((r) => ({ day: r.day, total: Number(r.total), correct: Number(r.correct) })),
     history, streak, upcoming, hardest, levels: [...levels.values()],
     accuracy: Number(remembered.total) ? Math.round((Number(remembered.correct) / Number(remembered.total)) * 100) : null,

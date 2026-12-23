@@ -74,6 +74,21 @@ export async function practiceQueue(deckId: string, limit: number) {
   return rows.map(parseCard);
 }
 
+const PACE_DAYS = 30, PACE_CARDS = 20;
+
+// Seconds a card takes in a day, repeats included, over the last month; null until enough was recorded.
+// Only answers with a mode count: those were given while study time was being recorded.
+export async function secondsPerCard(): Promise<number | null> {
+  const [{ cards, seconds }] = (await getDB().execute({
+    sql: `WITH days AS (
+            SELECT date(reviewed_at,'unixepoch','localtime') day, COUNT(DISTINCT card_id) cards FROM reviews
+            WHERE mode IS NOT NULL AND reviewed_at>=? GROUP BY day)
+          SELECT SUM(d.cards) cards, SUM(a.seconds) seconds FROM days d JOIN activity a ON a.day=d.day AND a.kind='time' AND a.detail='study'`,
+    args: [dayStart(-PACE_DAYS)],
+  })).rows;
+  return Number(cards) >= PACE_CARDS ? Number(seconds) / Number(cards) : null;
+}
+
 export async function studyStats(deckId: string) {
   const n = async (where: string, ...args: (string | number)[]) =>
     Number((await getDB().execute({ sql: `SELECT COUNT(*) n FROM cards WHERE deck_id=? AND ${where}`, args: [deckId, ...args] })).rows[0].n);
@@ -83,9 +98,12 @@ export async function studyStats(deckId: string) {
   });
   const waiting = await n(NEW);
   const fresh = Math.min(waiting, await newCardsLeft(deckId));
+  const due = (await n(`NOT ${NEW} AND (due_date<=? OR learning=1 AND due_date<=?)`, now(), now() + RELEARN_MINUTES * 120)) + fresh;
+  const pace = await secondsPerCard();
   return {
     total: await n("1"),
-    due: (await n(`NOT ${NEW} AND (due_date<=? OR learning=1 AND due_date<=?)`, now(), now() + RELEARN_MINUTES * 120)) + fresh,
+    due,
+    minutes: pace === null || !due ? null : Math.max(1, Math.round((due * pace) / 60)), // to study what is due
     newWaiting: waiting - fresh, // held back by the daily limit
     learned: await n("repetitions>2"),
     studied: await n(`NOT ${NEW}`),
