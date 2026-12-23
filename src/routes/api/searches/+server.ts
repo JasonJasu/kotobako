@@ -1,7 +1,8 @@
+import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
-import { getDB } from "$lib/server/db";
-import { cardFinder, currentEntries } from "$lib/server/searches";
-import { dayStart } from "$lib/server/study";
+import { getDB } from "#lib/server/db.ts";
+import { cardFinder, currentEntries } from "#lib/server/searches.ts";
+import { dayStart } from "#lib/server/study.ts";
 
 // ?language= → the search history, latest first; &since= seconds, &unsaved=1 for words without a card, &limit=
 export async function GET({ url }) {
@@ -23,7 +24,7 @@ export async function GET({ url }) {
 
 // Remembers words that were looked up. Looking one up again the same day moves it to the new time.
 export async function POST({ request }) {
-  const { words } = await request.json();
+  const { words } = await readBody(request);
   const text = (v: unknown) => typeof v === "string" && v.length <= 2000;
   if (!Array.isArray(words) || !words.length || words.length > 100
     || !words.every((w) => w && text(w.word) && w.word && text(w.language) && w.language && (w.reading == null || text(w.reading)) && (w.translation == null || text(w.translation)))) {

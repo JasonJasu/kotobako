@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { api } from '$lib/api';
-  import { playWord } from '$lib/audio';
-  import { rememberSearch } from '$lib/searches';
-  import SpeakerIcon from '$lib/components/SpeakerIcon.svelte';
+  import { api } from '#lib/api.ts';
+  import { playWord } from '#lib/audio.ts';
+  import { rememberSearch } from '#lib/searches.ts';
+  import SpeakerIcon from '#lib/components/SpeakerIcon.svelte';
 
   let { word, lang, deckId, x, y, onclose, onsaved }:
     { word: string; lang: string; deckId: string; x: number; y: number; onclose: () => void; onsaved: () => void } = $props();
@@ -48,7 +48,7 @@
       {#if data.reading}<span class="wp-reading jp">{data.reading}</span>{/if}
       <div class="wp-header-btns">
         <button class="wp-icon-btn" aria-label="Play" onclick={() => playWord(data.word, lang, data.reading ?? '').catch(() => (error = 'No audio available'))}><SpeakerIcon /></button>
-        <button class="wp-icon-btn" class:active={!!edits} aria-label={edits ? 'Cancel edit' : 'Edit'}
+        <button class={['wp-icon-btn', { active: !!edits }]} aria-label={edits ? 'Cancel edit' : 'Edit'}
           onclick={() => edits = edits ? null : { meaning: data.meaning, translation: data.translation }}>{edits ? '✕' : '✎'}</button>
       </div>
     </div>

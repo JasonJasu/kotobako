@@ -4,7 +4,7 @@ Vocabulary flashcards that run on your own computer. Paste words or a whole arti
 
 ## Start
 
-You need [Node.js](https://nodejs.org) 22 or newer.
+You need [Node.js](https://nodejs.org) 22.17 or newer.
 
 On Windows, double-click **Start Kotoba.cmd**. Anywhere else:
 

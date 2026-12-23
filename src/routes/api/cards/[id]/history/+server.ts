@@ -1,5 +1,5 @@
 import { json } from "@sveltejs/kit";
-import { getDB } from "$lib/server/db";
+import { getDB } from "#lib/server/db.ts";
 
 // When a card was added and every answer given to it, latest first
 export async function GET({ params }) {

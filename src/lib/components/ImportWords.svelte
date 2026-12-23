@@ -21,7 +21,7 @@
 
 <script lang="ts">
   import { getContext } from 'svelte';
-  import { sse } from '$lib/sse';
+  import { sse } from '#lib/sse.ts';
   const app: any = getContext('app');
 
 
@@ -124,8 +124,8 @@
 
 <div class="import">
   <div class="actions">
-    <button class="btn" class:primary={importMode === 'words'} aria-pressed={importMode === 'words'} onclick={() => importMode = 'words'}>Word list</button>
-    <button class="btn" class:primary={importMode === 'article'} aria-pressed={importMode === 'article'} onclick={() => importMode = 'article'}>Article</button>
+    <button class={['btn', { primary: importMode === 'words' }]} aria-pressed={importMode === 'words'} onclick={() => importMode = 'words'}>Word list</button>
+    <button class={['btn', { primary: importMode === 'article' }]} aria-pressed={importMode === 'article'} onclick={() => importMode = 'article'}>Article</button>
   </div>
   {#if importMode === 'article'}
     {#if !articleFound}
@@ -203,10 +203,7 @@
   {#if importLog.length}
     <div class="import-log">
       {#each importLog.slice().reverse() as l}
-        <div class="log-line"
-          class:log-skip={l.status==='skipped'}
-          class:log-err={l.status==='error'}
-          class:log-spell={l.status==='not_found'}>
+        <div class={['log-line', { 'log-skip': l.status==='skipped', 'log-err': l.status==='error', 'log-spell': l.status==='not_found' }]}>
           {l.status==='done'?'✓':l.status==='skipped'?'⟳':l.status==='not_found'?'?':'✗'} {l.word}
         </div>
       {/each}

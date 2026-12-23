@@ -1,5 +1,5 @@
 import { json } from "@sveltejs/kit";
-import { exportDeck, importDeck } from "$lib/server/deck-file";
+import { exportDeck, importDeck } from "#lib/server/deck-file.ts";
 
 export async function GET({ url }) {
   const deck = await exportDeck(url.searchParams.get("deck_id") ?? "");
@@ -16,8 +16,8 @@ export async function GET({ url }) {
 // `progress` false adds every card as new
 export async function POST({ request }) {
   try {
-    const { file, progress } = await request.json();
-    return json(await importDeck(file, progress !== false));
+    const body = await request.json();
+    return json(await importDeck(body?.file, body?.progress !== false));
   } catch (e: any) {
     return json({ error: e instanceof SyntaxError ? "This isn't a Kotoba deck file" : e.message }, { status: 400 });
   }

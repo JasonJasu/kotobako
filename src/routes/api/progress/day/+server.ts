@@ -1,5 +1,5 @@
 import { json } from "@sveltejs/kit";
-import { studyDay } from "$lib/server/progress";
+import { studyDay } from "#lib/server/progress.ts";
 
 // ?day=2026-12-23&deck_id= → what was studied and looked up that day
 export async function GET({ url }) {

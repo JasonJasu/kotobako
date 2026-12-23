@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { api } from '$lib/api';
-  import { clock, dayName, daysAgo } from '$lib/dates';
+  import { api } from '#lib/api.ts';
+  import { clock, dayName, daysAgo } from '#lib/dates.ts';
 
   let { language, address, version, onchange }: { language: string; address: (word: string, id?: number) => string; version: number; onchange: () => void } = $props();
   const PAGE = 100;
@@ -40,7 +40,7 @@
     <h2>Search history</h2>
     <div class="actions">
       <select class="btn" aria-label="Time period" bind:value={period} onchange={() => limit = PAGE}>{#each PERIODS as [value, label]}<option {value}>{label}</option>{/each}</select>
-      <button class="btn" class:primary={unsaved} aria-pressed={unsaved} onclick={() => { unsaved = !unsaved; limit = PAGE; }}>Not saved yet</button>
+      <button class={['btn', { primary: unsaved }]} aria-pressed={unsaved} onclick={() => { unsaved = !unsaved; limit = PAGE; }}>Not saved yet</button>
       <button class="btn" disabled={!found.total} onclick={clear}>Clear</button>
     </div>
   </div>
@@ -53,7 +53,7 @@
           <a href={address(s.word, s.entry_id ?? undefined)}>
             <span class="jp word">{s.word}</span>{#if s.reading && s.reading !== s.word}<span class="jp reading">{s.reading}</span>{/if}
             <span class="gloss">{s.translation}</span>
-            {#if s.days > 1 || s.has_card}<span class="facts">{#if s.days > 1}<span class:often={!s.has_card}>looked up on {s.days} days</span>{/if}{s.days > 1 && s.has_card ? ' · ' : ''}{s.has_card ? '✓ Card' : ''}</span>{/if}
+            {#if s.days > 1 || s.has_card}<span class="facts">{#if s.days > 1}<span class={{ often: !s.has_card }}>looked up on {s.days} days</span>{/if}{s.days > 1 && s.has_card ? ' · ' : ''}{s.has_card ? '✓ Card' : ''}</span>{/if}
           </a>
           <button class="btn" aria-label="Remove {s.word} from the search history" title="Remove from the history" onclick={() => remove(`id=${s.id}`)}>✕</button>
         </li>

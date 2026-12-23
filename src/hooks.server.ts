@@ -1,10 +1,11 @@
-import { building } from "$app/environment";
-import { json, redirect, type Handle } from "@sveltejs/kit";
-import { isAllowed, isCrossSite } from "$lib/server/auth";
-import { dailyBackup, getDB, initializeDB } from "$lib/server/db";
-import { autoUpdate } from "$lib/server/dictionary-updates";
-import { saveSecondBackup, secondBackup } from "$lib/server/second-backup";
-import { startVoice } from "$lib/server/voice";
+import { building } from "$app/env";
+import { json, redirect } from "@sveltejs/kit";
+import type { Handle, HandleServerError } from "@sveltejs/kit/hooks";
+import { isAllowed, isCrossSite } from "#lib/server/auth.ts";
+import { dailyBackup, getDB, initializeDB } from "#lib/server/db.ts";
+import { autoUpdate } from "#lib/server/dictionary-updates.ts";
+import { saveSecondBackup, secondBackup } from "#lib/server/second-backup.ts";
+import { startVoice } from "#lib/server/voice.ts";
 
 let lastRequest = Date.now();
 
@@ -32,4 +33,11 @@ export const handle: Handle = async ({ event, resolve }) => {
     redirect(303, "/login");
   }
   return resolve(event);
+};
+
+// Kotoba's own messages pass through. Anything unexpected is written to the window Kotoba runs in, and gets a readable message.
+export const handleError: HandleServerError = ({ error, kind, event }) => {
+  if (kind !== "unknown") return;
+  console.error(`[${event.request.method} ${event.url.pathname}]`, error);
+  return { message: "Something went wrong in Kotoba. The window it runs in shows the details." };
 };

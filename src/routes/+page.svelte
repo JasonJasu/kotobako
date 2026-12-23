@@ -7,12 +7,12 @@
 
 <script lang="ts">
   import { getContext, onMount, untrack } from 'svelte';
-  import { api } from '$lib/api';
-  import Card from '$lib/components/Card.svelte';
-  import DeckPicker from '$lib/components/DeckPicker.svelte';
-  import EditDialog from '$lib/components/EditDialog.svelte';
-  import WordPopup from '$lib/components/WordPopup.svelte';
-  import { AGAIN, HARD, GOOD, EASY, type Quality } from '$lib/srs';
+  import { api } from '#lib/api.ts';
+  import Card from '#lib/components/Card.svelte';
+  import DeckPicker from '#lib/components/DeckPicker.svelte';
+  import EditDialog from '#lib/components/EditDialog.svelte';
+  import WordPopup from '#lib/components/WordPopup.svelte';
+  import { AGAIN, HARD, GOOD, EASY, type Quality } from '#lib/srs.ts';
 
   const app: any = getContext('app');
   const GAP = 12, PAD = 14;
@@ -258,7 +258,7 @@
       <DeckPicker label="Deck to study" />
       {#if practice}<span class="stat-pill ok">Extra practice, doesn't change your schedule</span>
       {:else}<span class="stat-pill due">{stats.due} due{#if stats.minutes}<span title="Based on your own pace over the last month">, about {stats.minutes < 60 ? `${stats.minutes} min` : `${Math.floor(stats.minutes / 60)} h ${stats.minutes % 60} min`}</span>{/if}</span>{/if}
-      {#if goal}<span class="stat-pill goal" class:ok={stats.goalDone >= goal} style="--done:{Math.min(100, (stats.goalDone / goal) * 100)}%" title="Your daily goal, counting every deck">{stats.goalDone >= goal ? `✓ Goal met, ${stats.goalDone} today` : `${stats.goalDone} of ${goal} today`}</span>
+      {#if goal}<span class={['stat-pill goal', { ok: stats.goalDone >= goal }]} style="--done:{Math.min(100, (stats.goalDone / goal) * 100)}%" title="Your daily goal, counting every deck">{stats.goalDone >= goal ? `✓ Goal met, ${stats.goalDone} today` : `${stats.goalDone} of ${goal} today`}</span>
       {:else if stats.reviewedToday > 0}<span class="stat-pill ok">✓ {stats.reviewedToday} today</span>{/if}
       {#if stats.total > 0}<span class="learned" title="Remembered at least 3 times in a row">{stats.learned} of {stats.total} learned</span>{/if}
     </div>
@@ -296,7 +296,7 @@
       </div>
     {:else}
       {#each slots as slot, i (i)}
-        <div class="cell" style={position(i)} class:cell-out={slot?.leaving} class:cell-in={slot?.entering} role="presentation" onpointerdown={() => selected = i} onfocusin={() => selected = i}>
+        <div class={['cell', { 'cell-out': slot?.leaving, 'cell-in': slot?.entering }]} style={position(i)} role="presentation" onpointerdown={() => selected = i} onfocusin={() => selected = i}>
           {#if slot}
             {#key slot.card.id}
               <Card bind:this={cardRefs[i]} card={slot.card} height={grid.h} {mode} bind:flipped={slot.flipped} active={selected === i} marked={selected === i && slots.length > 1}

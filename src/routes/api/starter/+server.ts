@@ -1,8 +1,9 @@
+import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
 import { randomUUID } from "node:crypto";
-import { getDB } from "$lib/server/db";
-import { getDictDB } from "$lib/server/dictionaries";
-import { cardInsert, lookup } from "$lib/server/lookup";
+import { getDB } from "#lib/server/db.ts";
+import { getDictDB } from "#lib/server/dictionaries.ts";
+import { cardInsert, lookup } from "#lib/server/lookup.ts";
 
 // How many words each JLPT level has; empty when the installed dictionary doesn't know the levels
 export async function GET() {
@@ -12,7 +13,7 @@ export async function GET() {
 
 // Makes a deck with every word of a level, most useful first, streaming progress
 export async function POST({ request }) {
-  const { level } = await request.json();
+  const { level } = await readBody(request, { level: "number" });
   const db = getDB();
   const { rows } = await (await getDictDB()).execute({
     sql: "SELECT id, word FROM entries WHERE jlpt=? ORDER BY common DESC, json_array_length(examples) DESC, id",

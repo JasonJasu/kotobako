@@ -1,5 +1,5 @@
 // Words that mean nearly the same, and opposites. WordNet groups words by meaning; JMdict's editors link some by hand.
-import { toHiragana } from "$lib/romaji";
+import { toHiragana } from "#lib/romaji.ts";
 import { getDictDB } from "./dictionaries";
 import { findEntries, type Entry } from "./lookup";
 import { OPPOSITES } from "./opposites";

@@ -1,11 +1,12 @@
+import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
-import { restoreFile } from "$lib/server/backup";
-import { listBackups } from "$lib/server/db";
+import { restoreFile } from "#lib/server/backup.ts";
+import { listBackups } from "#lib/server/db.ts";
 
 export const GET = () => json(listBackups());
 
 export async function POST({ request }) {
-  const { name } = await request.json();
+  const { name } = await readBody(request, { name: "text" });
   try {
     return json(await restoreFile(name));
   } catch (e: any) {

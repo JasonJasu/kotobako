@@ -1,7 +1,7 @@
 <script lang="ts">
   // Suggests cards for words that keep being looked up
   import { getContext } from 'svelte';
-  import { api } from '$lib/api';
+  import { api } from '#lib/api.ts';
 
   let { language, address, version, onchange }: { language: string; address: (word: string, id?: number) => string; version: number; onchange: () => void } = $props();
   const app: any = getContext('app');

@@ -1,5 +1,6 @@
+import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
-import { getDB } from "$lib/server/db";
+import { getDB } from "#lib/server/db.ts";
 
 export async function GET() {
   const { rows } = await getDB().execute(
@@ -9,7 +10,7 @@ export async function GET() {
 
 // Restore a deck
 export async function POST({ request }) {
-  const { id } = await request.json();
+  const { id } = await readBody(request, { id: "text" });
   await getDB().execute({ sql: "UPDATE decks SET deleted_at=NULL WHERE id=?", args: [id] });
   return json({ ok: true });
 }

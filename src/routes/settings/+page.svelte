@@ -1,9 +1,9 @@
 <script lang="ts">
   import { getContext, onMount } from 'svelte';
-  import { api } from '$lib/api';
-  import { play } from '$lib/audio';
-  import SpeakerIcon from '$lib/components/SpeakerIcon.svelte';
-  import { FIELDS, parseAnki, toCards, type Field, type ParsedAnki } from '$lib/anki';
+  import { api } from '#lib/api.ts';
+  import { play } from '#lib/audio.ts';
+  import SpeakerIcon from '#lib/components/SpeakerIcon.svelte';
+  import { FIELDS, parseAnki, toCards, type Field, type ParsedAnki } from '#lib/anki.ts';
 
   const app: any = getContext('app');
   let notice: { where: string; text: string; bad?: boolean } | null = $state(null);
@@ -150,7 +150,7 @@
 </script>
 
 {#snippet result(where: string)}
-  {#if notice?.where === where && notice.text}<p class="notice" class:bad={notice.bad} role="status">{notice.text}</p>{/if}
+  {#if notice?.where === where && notice.text}<p class={['notice', { bad: notice.bad }]} role="status">{notice.text}</p>{/if}
 {/snippet}
 
 <div class="panel-page">
@@ -160,7 +160,7 @@
     <h2>Appearance</h2>
     <div class="actions" role="group" aria-label="Appearance">
       {#each [['light', 'Light'], ['dark', 'Dark'], ['system', 'Match my device']] as [value, label]}
-        <button class="btn" class:primary={app.settings.theme === value} aria-pressed={app.settings.theme === value} onclick={() => run('theme', async () => { await app.saveSettings({ theme: value }); return ''; })}>{label}</button>
+        <button class={['btn', { primary: app.settings.theme === value }]} aria-pressed={app.settings.theme === value} onclick={() => run('theme', async () => { await app.saveSettings({ theme: value }); return ''; })}>{label}</button>
       {/each}
     </div>
     {@render result('theme')}

@@ -8,7 +8,7 @@
 <script lang="ts">
   // The fields of a card. The draft belongs to the caller, so it survives closing the form.
   import type { Snippet } from 'svelte';
-  import { api } from '$lib/api';
+  import { api } from '#lib/api.ts';
 
   let { card, draft = $bindable(), onsaved, children }: { card: any; draft: Draft; onsaved: (fields: any) => void; children?: Snippet } = $props();
   let saving = $state(false);

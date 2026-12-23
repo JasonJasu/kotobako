@@ -1,4 +1,4 @@
-import { toHiragana } from "$lib/romaji";
+import { toHiragana } from "#lib/romaji.ts";
 import { getDB } from "./db";
 import { findEntries } from "./lookup";
 

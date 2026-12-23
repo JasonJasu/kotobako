@@ -1,10 +1,10 @@
 <script lang="ts">
   import { getContext } from 'svelte';
   import { goto } from '$app/navigation';
-  import { api } from '$lib/api';
-  import DeckPicker from '$lib/components/DeckPicker.svelte';
-  import Sentence from '$lib/components/Sentence.svelte';
-  import { romajiToKana } from '$lib/romaji';
+  import { api } from '#lib/api.ts';
+  import DeckPicker from '#lib/components/DeckPicker.svelte';
+  import Sentence from '#lib/components/Sentence.svelte';
+  import { romajiToKana } from '#lib/romaji.ts';
 
   const app: any = getContext('app');
   let points: any[] = $state([]);
@@ -44,7 +44,7 @@
 <div class="panel-page">
   <div class="title"><h1>Japanese grammar</h1><div>Add to <DeckPicker label="Add to" /></div></div>
   <div class="actions top">
-    {#each [5, 4, 3] as l}<button class="btn" class:primary={level === l && !search} aria-pressed={level === l && !search} onclick={() => { level = l; search = ''; }}>N{l}</button>{/each}
+    {#each [5, 4, 3] as l}<button class={['btn', { primary: level === l && !search }]} aria-pressed={level === l && !search} onclick={() => { level = l; search = ''; }}>N{l}</button>{/each}
     <input bind:value={search} placeholder="Search: tekara, must, なら…" aria-label="Search grammar" />
     {#if !search}<button class="btn" onclick={makeDeck} disabled={busy}>Study all of N{level} as a deck</button>{/if}
   </div>

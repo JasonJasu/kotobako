@@ -3,8 +3,8 @@ import { getDB } from "./db";
 import { getDictDB } from "./dictionaries";
 import { pitchAccent } from "./lookup";
 import { analyzeJapanese, isEnding, type JapaneseToken } from "./reading";
-import { conjugate, type Kind } from "$lib/conjugate";
-import { toHiragana } from "$lib/romaji";
+import { conjugate, type Kind } from "#lib/conjugate.ts";
+import { toHiragana } from "#lib/romaji.ts";
 
 export type Ruby = [text: string, reading: string | null][];
 export interface SentenceToken { t: string; click: boolean; ruby: Ruby }

@@ -2,8 +2,8 @@
   // Plays a word after hovering over it for 3 seconds, or right away with the speaker button
   import type { Snippet } from 'svelte';
   import { onDestroy } from 'svelte';
-  import { playWord } from '$lib/audio';
-  import SpeakerIcon from '$lib/components/SpeakerIcon.svelte';
+  import { playWord } from '#lib/audio.ts';
+  import SpeakerIcon from '#lib/components/SpeakerIcon.svelte';
 
   let { word, lang, reading = '', button = false, children }:
     { word: string; lang: string; reading?: string; button?: boolean; children: Snippet } = $props();
@@ -42,7 +42,7 @@
 <span class="wrap" role="presentation" onpointerenter={start} onpointerleave={stop}>
   {@render children()}
   {#if progress > 0 || playing}
-    <svg class="audio-circle" class:playing viewBox="0 0 24 24" aria-hidden="true">
+    <svg class={['audio-circle', { playing }]} viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="10" class="arc-bg" />
       {#if playing}<circle cx="12" cy="12" r="4" class="arc-dot" />
       {:else}<path d={arc(progress)} class="arc-fill" fill="none" stroke-width="2" stroke-linecap="round" />{/if}

@@ -2,7 +2,7 @@
 import { segmentChinese } from "./chinese";
 import { difficulty, findBaseForm, findEntries, type Entry } from "./lookup";
 import { analyzeJapanese, type JapaneseToken } from "./reading";
-import { toHiragana } from "$lib/romaji";
+import { toHiragana } from "#lib/romaji.ts";
 
 export interface ArticleWord {
   entry_id: number;

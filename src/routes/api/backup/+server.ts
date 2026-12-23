@@ -1,5 +1,5 @@
 import { json } from "@sveltejs/kit";
-import { exportAll, restoreAll } from "$lib/server/backup";
+import { exportAll, restoreAll } from "#lib/server/backup.ts";
 
 export async function GET() {
   const name = `kotoba-backup-${new Date().toLocaleDateString("sv")}.json`;

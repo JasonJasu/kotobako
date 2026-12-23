@@ -1,8 +1,9 @@
+import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
-import { extractWords } from "$lib/server/article";
-import { getDB } from "$lib/server/db";
-import { hasDictionary, keyWords, lookup, saveCard } from "$lib/server/lookup";
-import { hasCard } from "$lib/server/study";
+import { extractWords } from "#lib/server/article.ts";
+import { getDB } from "#lib/server/db.ts";
+import { hasDictionary, keyWords, lookup, saveCard } from "#lib/server/lookup.ts";
+import { hasCard } from "#lib/server/study.ts";
 
 const MAX_CHARS = 20_000;
 
@@ -13,7 +14,7 @@ async function deckInfo(id: string) {
 
 // Step 1: list the words in a text that aren't in the deck yet, flagging those marked as known
 export async function POST({ request }) {
-  const { text, deck_id } = await request.json();
+  const { text, deck_id } = await readBody(request, { deck_id: "text" });
   if (typeof text !== "string" || !text.trim()) return json({ error: "Paste some text first" }, { status: 400 });
   if (text.length > MAX_CHARS) {
     return json({ error: `That's ${text.length.toLocaleString("en")} characters. The limit is ${MAX_CHARS.toLocaleString("en")}, so split it into parts.` }, { status: 413 });
@@ -33,12 +34,13 @@ export async function POST({ request }) {
 
 // Step 2: add the chosen words, each with the sentence it was found in as its first example
 export async function PUT({ request }) {
-  const { words, deck_id } = await request.json();
+  const { words, deck_id } = await readBody(request, { deck_id: "text", words: "list" });
   const deck = await deckInfo(deck_id);
   if (!deck) return json({ error: "Deck not found" }, { status: 404 });
+  if (!words.every((w: any) => typeof w?.word === "string")) return json({ error: "words are not valid" }, { status: 400 });
   let added = 0;
   for (const { word, entry_id, sentence } of words) {
-    const data = await lookup(word, deck.language, entry_id);
+    const data = await lookup(word, deck.language, Number(entry_id) || undefined);
     if (!data || (await hasCard(deck.id, data))) continue;
     if (sentence) {
       data.examples = [sentence, ...data.examples.filter((e) => e.split("\n")[0] !== sentence)].slice(0, 2);

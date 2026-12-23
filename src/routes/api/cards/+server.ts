@@ -1,9 +1,9 @@
 import { json } from "@sveltejs/kit";
-import { getDB } from "$lib/server/db";
-import { makeCloze } from "$lib/server/cloze";
-import { present } from "$lib/server/present";
-import { trashCard } from "$lib/server/trash";
-import { parseCard, practiceQueue, studyQueue } from "$lib/server/study";
+import { getDB } from "#lib/server/db.ts";
+import { makeCloze } from "#lib/server/cloze.ts";
+import { present } from "#lib/server/present.ts";
+import { trashCard } from "#lib/server/trash.ts";
+import { parseCard, practiceQueue, studyQueue } from "#lib/server/study.ts";
 
 const forStudy = (rows: any[], mode: string | null) =>
   Promise.all(rows.map(async (c) => ({ ...(await present(c)), cloze: mode === "cloze" ? await makeCloze(c) : null })));

@@ -5,7 +5,7 @@
 </script>
 
 <nav aria-label="Kanji and kana">
-  {#each TABS as [href, label]}<a class="btn" class:primary={page.url.pathname === href} aria-current={page.url.pathname === href ? 'page' : undefined} {href}>{label}</a>{/each}
+  {#each TABS as [href, label]}<a class={['btn', { primary: page.url.pathname === href }]} aria-current={page.url.pathname === href ? 'page' : undefined} {href}>{label}</a>{/each}
 </nav>
 {@render children()}
 

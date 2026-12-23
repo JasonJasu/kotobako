@@ -9,8 +9,8 @@ import { dirname, join } from "node:path";
 import { PassThrough, Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
-import type { Kind } from "$lib/conjugate";
-import { toHiragana } from "$lib/romaji";
+import type { Kind } from "#lib/conjugate.ts";
+import { toHiragana } from "#lib/romaji.ts";
 
 const DICT_DB_PATH = process.env.DICT_DB_PATH ?? join(process.cwd(), "dictionaries.db");
 

@@ -3,7 +3,7 @@ import { segmentChinese } from "./chinese";
 import { findBaseForm } from "./lookup";
 import { GRAMMAR } from "./grammar";
 import { analyzeJapanese, isEnding, type JapaneseToken } from "./reading";
-import { toHiragana } from "$lib/romaji";
+import { toHiragana } from "#lib/romaji.ts";
 
 export interface Cloze { before: string; after: string; en: string; answers: string[] }
 

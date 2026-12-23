@@ -1,10 +1,10 @@
 <script lang="ts">
   import { getContext, untrack } from 'svelte';
-  import { api } from '$lib/api';
+  import { api } from '#lib/api.ts';
   import CardHistory from './CardHistory.svelte';
   import CardForm, { draftOf, type Draft } from './CardForm.svelte';
-  import { formatDays } from '$lib/srs';
-  import { romajiToKana, toHiragana } from '$lib/romaji';
+  import { formatDays } from '#lib/srs.ts';
+  import { romajiToKana, toHiragana } from '#lib/romaji.ts';
 
   const app: any = getContext('app');
   const PAGE = 100;
@@ -76,7 +76,7 @@
   function more(node: HTMLElement) {
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) shown += PAGE; }, { rootMargin: '300px' });
     io.observe(node);
-    return { destroy: () => io.disconnect() };
+    return () => io.disconnect();
   }
 </script>
 
@@ -92,14 +92,14 @@
   {:else}
     <div class="mc-list">
       {#each filtered.slice(0, shown) as c (c.id)}
-        <div class="mc-item" class:mc-item-open={open === c.id}>
+        <div class={['mc-item', { 'mc-item-open': open === c.id }]}>
           <button class="mc-row" aria-expanded={open === c.id} onclick={() => toggle(c)}>
             <span class="mc-main">
               <span class="mc-word jp">{c.word}</span>
               {#if c.reading && c.reading !== c.word}<span class="mc-reading jp">{c.reading}</span>{/if}
               {#if c.translation || c.meaning}<span class="mc-gloss">{c.translation || c.meaning}</span>{/if}
             </span>
-            <span class="mc-badges"><span class="mc-badge" class:hot={['due', 'new'].includes(due(c))}>{due(c)}</span></span>
+            <span class="mc-badges"><span class={['mc-badge', { hot: ['due', 'new'].includes(due(c)) }]}>{due(c)}</span></span>
           </button>
           {#if open === c.id && drafts[c.id]}
             <div class="mc-detail">
@@ -116,7 +116,7 @@
       {:else}
         <div class="manage-loading">{cards.length ? 'No matching cards' : 'This deck is empty'}</div>
       {/each}
-      {#if shown < filtered.length}{#key shown}<div class="manage-loading" use:more>Loading…</div>{/key}{/if}
+      {#if shown < filtered.length}{#key shown}<div class="manage-loading" {@attach more}>Loading…</div>{/key}{/if}
     </div>
   {/if}
 </div>

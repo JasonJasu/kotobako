@@ -1,6 +1,7 @@
+import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
-import { getDB } from "$lib/server/db";
-import { readValue } from "$lib/server/settings";
+import { getDB } from "#lib/server/db.ts";
+import { readValue } from "#lib/server/settings.ts";
 
 const KINDS = ["time", "listen", "kanji", "missed"];
 const PAGES = ["study", "dictionary", "kanji", "grammar"];
@@ -18,7 +19,7 @@ export async function GET() {
 
 // Adds to the day's totals
 export async function POST({ request }) {
-  const { events } = await request.json();
+  const { events } = await readBody(request);
   const valid = (e: any) => KINDS.includes(e?.kind) && typeof e.detail === "string" && !!e.detail.trim() && e.detail.length <= 200
     && (e.language === undefined || (typeof e.language === "string" && e.language.length <= 40))
     && (e.kind === "time" ? PAGES.includes(e.detail) && Number.isInteger(e.seconds) && e.seconds > 0 && e.seconds <= 600 : e.seconds === undefined);

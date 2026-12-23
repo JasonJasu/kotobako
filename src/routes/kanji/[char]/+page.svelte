@@ -1,12 +1,12 @@
 <script lang="ts">
   import { getContext } from 'svelte';
   import { page } from '$app/state';
-  import { api } from '$lib/api';
-  import { record } from '$lib/activity';
-  import { playWord } from '$lib/audio';
-  import DeckPicker from '$lib/components/DeckPicker.svelte';
-  import SpeakerIcon from '$lib/components/SpeakerIcon.svelte';
-  import Strokes from '$lib/components/Strokes.svelte';
+  import { api } from '#lib/api.ts';
+  import { record } from '#lib/activity.ts';
+  import { playWord } from '#lib/audio.ts';
+  import DeckPicker from '#lib/components/DeckPicker.svelte';
+  import SpeakerIcon from '#lib/components/SpeakerIcon.svelte';
+  import Strokes from '#lib/components/Strokes.svelte';
 
   const app: any = getContext('app');
   let kanji: any = $state(null);

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getContext } from 'svelte';
-  import { api } from '$lib/api';
-  import DeckPicker from '$lib/components/DeckPicker.svelte';
+  import { api } from '#lib/api.ts';
+  import DeckPicker from '#lib/components/DeckPicker.svelte';
 
   const app: any = getContext('app');
   let kanji: any[] | null = $state(null);

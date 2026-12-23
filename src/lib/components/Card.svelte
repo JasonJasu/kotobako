@@ -2,9 +2,9 @@
   import HoverAudio from './HoverAudio.svelte';
   import Pitch from './Pitch.svelte';
   import Sentence from './Sentence.svelte';
-  import { alsoAccepted, isCorrect } from '$lib/answer';
-  import { tokenize } from '$lib/tokenize';
-  import { AGAIN, HARD, GOOD, EASY, intervalLabel, type Quality } from '$lib/srs';
+  import { alsoAccepted, isCorrect } from '#lib/answer.ts';
+  import { tokenize } from '#lib/tokenize.ts';
+  import { AGAIN, HARD, GOOD, EASY, intervalLabel, type Quality } from '#lib/srs.ts';
 
   let { card, height, mode, flipped = $bindable(false), active, marked, showReading, furigana, practice, hint, onreview, onhint, onedit, onlookup }: {
     card: any; height: number; mode: string; flipped?: boolean; active: boolean; marked: boolean; showReading: boolean; furigana: boolean; practice: boolean;
@@ -81,7 +81,7 @@
   {#if card.other_cards?.length}<div class="ask">not <span class="jp">{card.other_cards.join('、')}</span> (another card)</div>{/if}
 {/snippet}
 
-<div class="card-wrap" class:selected={marked} style="{swipeStyle};height:{height}px" role="group" aria-label="Flashcard {flipped ? card.word : ''}"
+<div class={['card-wrap', { selected: marked }]} style="{swipeStyle};height:{height}px" role="group" aria-label="Flashcard {flipped ? card.word : ''}"
   onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={() => { startX = null; dx = 0; }}>
   {#if dx > 30}<div class="swipe-ind r">✓ Good</div>{/if}
   {#if dx < -30}<div class="swipe-ind l">✗ Again</div>{/if}
@@ -89,7 +89,7 @@
   <div class="freq-stripe" style="background:{color(card.frequency_hint)}"></div>
 
   <div class="card-scene" style="height:{height}px">
-    <div class="card-3d preserve-3d" class:flipped style="height:{height}px">
+    <div class={['card-3d preserve-3d', { flipped }]} style="height:{height}px">
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (only focusable when it is a button) -->
       <div class="card-face card-front backface-hidden" inert={flipped} role={typed ? 'group' : 'button'} tabindex={typed ? -1 : 0} aria-label={typed ? 'Question' : 'Show answer'}
         onclick={flip} onkeydown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); flipped = true; } }}>
@@ -135,7 +135,7 @@
               </div>
               {#if card.reading}<div class="cb-reading jp"><Pitch reading={card.reading} accents={card.pitch} /></div>{/if}
               {#if card.also_read?.length}<div class="cb-also">also read <span class="jp">{card.also_read.join('、')}</span></div>{/if}
-              {#if verdict !== null}<div class="verdict" class:ok={verdict} role="status">{verdict ? '✓ Correct' : '✗ You typed'}{#if !verdict}{' '}<span class="jp">{answer}</span>{#if ask === 'cloze'}, the sentence has <span class="jp">{card.cloze.answers[0]}</span>{/if}{/if}</div>{/if}
+              {#if verdict !== null}<div class={['verdict', { ok: verdict }]} role="status">{verdict ? '✓ Correct' : '✗ You typed'}{#if !verdict}{' '}<span class="jp">{answer}</span>{#if ask === 'cloze'}, the sentence has <span class="jp">{card.cloze.answers[0]}</span>{/if}{/if}</div>{/if}
             </div>
             {#if card.language === 'Japanese' && HAN.test(card.word)}
               <div class="kanji-links jp">{#each new Set<string>(card.word.match(/\p{Script=Han}/gu)) as k}<a href="/kanji/{k}" title="About {k}">{k}</a>{/each}</div>

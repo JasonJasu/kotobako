@@ -3,10 +3,10 @@ import { randomUUID } from "node:crypto";
 import { getDB } from "./db";
 import { getDictDB, installedLanguages, type Example } from "./dictionaries";
 import { analyzeJapanese } from "./reading";
-import { romajiToKana, toHiragana, toKatakana } from "$lib/romaji";
+import { romajiToKana, toHiragana, toKatakana } from "#lib/romaji.ts";
 import { formMeans } from "./english-forms";
 import { segmentChinese } from "./chinese";
-import { startingEase } from "$lib/srs";
+import { startingEase } from "#lib/srs.ts";
 
 export interface WordData {
   word: string;

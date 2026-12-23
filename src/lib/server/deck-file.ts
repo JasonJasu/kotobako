@@ -1,7 +1,7 @@
 // One deck as a file: its cards, their schedule and their review history.
 // Opening one always makes a new deck, so it can't change the decks already there.
 import { randomUUID } from "node:crypto";
-import { LANGUAGES } from "$lib/languages";
+import { LANGUAGES } from "#lib/languages.ts";
 import { getDB } from "./db";
 
 const FORMAT = 1;

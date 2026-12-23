@@ -1,9 +1,10 @@
+import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
-import { FIELDS, toAnki, type AnkiCard } from "$lib/anki";
-import { toHiragana } from "$lib/romaji";
-import { getDB } from "$lib/server/db";
-import { lookup, saveCard } from "$lib/server/lookup";
-import { findCard, parseCard } from "$lib/server/study";
+import { FIELDS, toAnki, type AnkiCard } from "#lib/anki.ts";
+import { toHiragana } from "#lib/romaji.ts";
+import { getDB } from "#lib/server/db.ts";
+import { lookup, saveCard } from "#lib/server/lookup.ts";
+import { findCard, parseCard } from "#lib/server/study.ts";
 
 export async function GET({ url }) {
   const db = getDB();
@@ -21,7 +22,7 @@ export async function GET({ url }) {
 
 // Adds cards from an Anki file. Anything the file leaves out is filled in from the dictionary.
 export async function POST({ request }) {
-  const { deck_id, cards } = (await request.json()) as { deck_id: string; cards: AnkiCard[] };
+  const { deck_id, cards } = (await readBody(request, { deck_id: "text", cards: "list" })) as { deck_id: string; cards: AnkiCard[] };
   const db = getDB();
   const deck = (await db.execute({ sql: "SELECT language FROM decks WHERE id=?", args: [deck_id] })).rows[0];
   if (!deck) return json({ error: "Deck not found" }, { status: 404 });

@@ -1,5 +1,7 @@
+import { readBody } from "#lib/server/body.ts";
+import { LANGUAGES } from "#lib/languages.ts";
 import { json } from "@sveltejs/kit";
-import { getDB } from "$lib/server/db";
+import { getDB } from "#lib/server/db.ts";
 import { randomUUID } from "node:crypto";
 
 export async function GET() {
@@ -7,16 +9,18 @@ export async function GET() {
 }
 
 export async function POST({ request }) {
-  const { name, language = "Japanese" } = await request.json();
+  const { name, language = "Japanese" } = await readBody(request, { language: "text?" });
   if (typeof name !== "string" || !name.trim()) return json({ error: "Give the deck a name" }, { status: 400 });
+  if (!LANGUAGES.includes(language)) return json({ error: "Kotoba doesn't know that language" }, { status: 400 });
   const id = randomUUID();
   await getDB().execute({ sql: "INSERT INTO decks (id, name, language) VALUES (?,?,?)", args: [id, name.trim(), language] });
   return json({ id, name: name.trim(), language });
 }
 
 export async function PATCH({ request }) {
-  const { id, name, language } = await request.json();
-  if (!id) return json({ error: "id required" }, { status: 400 });
+  const { id, name, language } = await readBody(request, { id: "text", name: "text?", language: "text?" });
+  if (name != null && !name.trim()) return json({ error: "Give the deck a name" }, { status: 400 });
+  if (language != null && !LANGUAGES.includes(language)) return json({ error: "Kotoba doesn't know that language" }, { status: 400 });
   await getDB().execute({
     sql: "UPDATE decks SET name=COALESCE(?,name), language=COALESCE(?,language) WHERE id=?",
     args: [name ?? null, language ?? null, id],

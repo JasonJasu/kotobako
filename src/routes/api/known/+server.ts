@@ -1,9 +1,10 @@
+import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
-import { getDB } from "$lib/server/db";
+import { getDB } from "#lib/server/db.ts";
 
 // Mark words as known (or not) in the deck's language, so article import can hide them
 export async function POST({ request }) {
-  const { words, deck_id, known } = await request.json();
+  const { words, deck_id, known } = await readBody(request, { deck_id: "text" });
   if (!Array.isArray(words) || !words.every((w) => typeof w === "string" && w)) {
     return json({ error: "words required" }, { status: 400 });
   }

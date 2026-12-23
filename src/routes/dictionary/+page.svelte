@@ -3,17 +3,17 @@
   import { getContext, untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { api } from '$lib/api';
-  import { playWord } from '$lib/audio';
-  import { rememberSearch } from '$lib/searches';
-  import SpeakerIcon from '$lib/components/SpeakerIcon.svelte';
-  import DeckPicker from '$lib/components/DeckPicker.svelte';
-  import Dictionaries from '$lib/components/Dictionaries.svelte';
-  import Pitch from '$lib/components/Pitch.svelte';
-  import WorthSaving from '$lib/components/WorthSaving.svelte';
-  import SearchHistory from '$lib/components/SearchHistory.svelte';
-  import SimilarWords from '$lib/components/SimilarWords.svelte';
-  import Sentence from '$lib/components/Sentence.svelte';
+  import { api } from '#lib/api.ts';
+  import { playWord } from '#lib/audio.ts';
+  import { rememberSearch } from '#lib/searches.ts';
+  import SpeakerIcon from '#lib/components/SpeakerIcon.svelte';
+  import DeckPicker from '#lib/components/DeckPicker.svelte';
+  import Dictionaries from '#lib/components/Dictionaries.svelte';
+  import Pitch from '#lib/components/Pitch.svelte';
+  import WorthSaving from '#lib/components/WorthSaving.svelte';
+  import SearchHistory from '#lib/components/SearchHistory.svelte';
+  import SimilarWords from '#lib/components/SimilarWords.svelte';
+  import Sentence from '#lib/components/Sentence.svelte';
 
   const app: any = getContext('app');
   type Edits = { meaning: string; translation: string };
@@ -40,7 +40,7 @@
   const ready = $derived(app.decks.length > 0 || app.packs.length > 0); // the deck decides the language
 
   const address = (word: string, id?: number) => `/dictionary?q=${encodeURIComponent(word)}${id ? `&entry=${id}` : ''}`;
-  const open = (word: string, id?: number) => goto(address(word, id), { keepFocus: true });
+  const open = (word: string, id?: number) => goto(address(word, id), { reset: false });
 
   async function look() {
     const mine = ++request;
@@ -100,11 +100,11 @@
 </script>
 
 {#snippet saveButton(d: any, edits?: Edits | null)}
-  {@const state = saved[key(d)]}
+  {const state = $derived(saved[key(d)])}
   <button class="btn primary" disabled={!!state || !app.deckId} onclick={() => save(d, edits)}>{state === 'saved' ? '✓ Saved' : state ? 'Saving…' : 'Save'}</button>
 {/snippet}
 {#snippet meaningList(text: string)}
-  {@const list = meanings(text)}
+  {const list = $derived(meanings(text))}
   {#if list.length > 1 && list.every((m) => /^\d+\. /.test(m))}<ol>{#each list as m}<li>{m.replace(/^\d+\. /, '')}</li>{/each}</ol>
   {:else}<div class="plain">{text}</div>{/if}
 {/snippet}
@@ -163,7 +163,7 @@
       </div>
     {/if}
 
-    <div class="columns" class:wide={!single.conjugation}>
+    <div class={['columns', { wide: !single.conjugation }]}>
       <div>
         <h2>Meaning</h2>
         {#if draft}
@@ -179,7 +179,7 @@
         {#if single.examples?.length}
           <h2>Examples</h2>
           {#each single.examples.slice(0, 2) as ex, i}
-            {@const [text, en] = ex.split('\n')}
+            {const [text, en] = $derived(ex.split('\n'))}
             <div class="example jp">{#if single.sentences}<Sentence tokens={single.sentences[i]} lang="Japanese" furigana={app.settings.furigana} />{:else}{text}{/if}</div>
             {#if en}<div class="english">{en}</div>{/if}
           {/each}
@@ -222,7 +222,7 @@
           <div class="row"><a class="jp word" href={address(r.word, r.entry_id)}>{r.word}</a>{#if r.reading}<span class="jp reading">{r.reading}</span>{/if}{#if r.word_class && r.word_class !== 'other'}<span class="tag">{r.word_class}</span>{/if}<span class="push">{@render saveButton(r)}</span></div>
           {@render meaningList(r.meaning)}
           {#if r.examples?.length}
-            {@const [text, en] = r.examples[0].split('\n')}
+            {const [text, en] = $derived(r.examples[0].split('\n'))}
             <div class="example jp">{#if r.sentences}<Sentence tokens={r.sentences[0]} lang="Japanese" furigana={app.settings.furigana} />{:else}{text}{/if}</div>
             {#if en}<div class="english">{en}</div>{/if}
           {/if}

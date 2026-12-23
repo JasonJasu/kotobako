@@ -1,9 +1,9 @@
 <script lang="ts">
   import { getContext } from 'svelte';
-  import { api } from '$lib/api';
-  import DeckPicker from '$lib/components/DeckPicker.svelte';
-  import StudyCalendar from '$lib/components/StudyCalendar.svelte';
-  import BarChart from '$lib/components/BarChart.svelte';
+  import { api } from '#lib/api.ts';
+  import DeckPicker from '#lib/components/DeckPicker.svelte';
+  import StudyCalendar from '#lib/components/StudyCalendar.svelte';
+  import BarChart from '#lib/components/BarChart.svelte';
 
   const app: any = getContext('app');
   let everything = $state(false);
@@ -43,8 +43,8 @@
 <div class="panel-page">
   <div class="top"><h1>Progress</h1>{#if !everything}<DeckPicker />{/if}</div>
   <div class="actions scope">
-    <button class="btn" class:primary={!everything} aria-pressed={!everything} onclick={() => everything = false}>One deck</button>
-    <button class="btn" class:primary={everything} aria-pressed={everything} onclick={() => everything = true}>All decks</button>
+    <button class={['btn', { primary: !everything }]} aria-pressed={!everything} onclick={() => everything = false}>One deck</button>
+    <button class={['btn', { primary: everything }]} aria-pressed={everything} onclick={() => everything = true}>All decks</button>
   </div>
   {#if error}<p class="notice bad">{error}</p>{/if}
   {#if data}

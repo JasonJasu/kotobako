@@ -3,9 +3,9 @@
   import { onMount, setContext } from 'svelte';
   import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
-  import { trackTime } from '$lib/activity';
-  import { api } from '$lib/api';
-  import { applyTheme } from '$lib/theme';
+  import { trackTime } from '#lib/activity.ts';
+  import { api } from '#lib/api.ts';
+  import { applyTheme } from '#lib/theme.ts';
   let { children } = $props();
 
   let deckId = $state('');
@@ -124,8 +124,8 @@
       <div class="brand"><span class="jp">言葉</span>kotoba</div>
       {#each LINKS.slice(0, 4) as [href, label]}{@render link(href, label)}{/each}
       <div class="rest" bind:this={moreEl}>
-        <button class="more" class:on={LINKS.slice(4).some(([href]) => current(href))} aria-expanded={more} onclick={() => more = !more}>{@render icon('More')}More</button>
-        <div class="menu" class:open={more}>{#each LINKS.slice(4) as [href, label]}{@render link(href, label)}{/each}</div>
+        <button class={['more', { on: LINKS.slice(4).some(([href]) => current(href)) }]} aria-expanded={more} onclick={() => more = !more}>{@render icon('More')}More</button>
+        <div class={['menu', { open: more }]}>{#each LINKS.slice(4) as [href, label]}{@render link(href, label)}{/each}</div>
       </div>
     </nav>
     <main>{@render children()}</main>

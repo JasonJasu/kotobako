@@ -7,7 +7,7 @@
 </script>
 
 {#if accents?.length}
-  {#each accents.filter((n) => n <= morae.length) as n, k}{#if k}<span class="or">or</span>{/if}<span class="pitch" title="Pitch accent {n}: {describe(n)}">{#each morae as m, i}<span class:high={high(i, n)} class:drop={i === n - 1}>{m}</span>{/each}<small>{n}</small></span>{/each}
+  {#each accents.filter((n) => n <= morae.length) as n, k}{#if k}<span class="or">or</span>{/if}<span class="pitch" title="Pitch accent {n}: {describe(n)}">{#each morae as m, i}<span class={{ high: high(i, n), drop: i === n - 1 }}>{m}</span>{/each}<small>{n}</small></span>{/each}
 {:else}{reading}{/if}
 
 <style>

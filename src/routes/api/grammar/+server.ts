@@ -1,9 +1,10 @@
+import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
 import { randomUUID } from "node:crypto";
-import { getDB } from "$lib/server/db";
-import { GRAMMAR, grammarCard } from "$lib/server/grammar";
-import { cardInsert } from "$lib/server/lookup";
-import { annotate } from "$lib/server/present";
+import { getDB } from "#lib/server/db.ts";
+import { GRAMMAR, grammarCard } from "#lib/server/grammar.ts";
+import { cardInsert } from "#lib/server/lookup.ts";
+import { annotate } from "#lib/server/present.ts";
 
 let points: Promise<any[]> | null = null;
 const load = () => (points ??= Promise.all(GRAMMAR.map(async (p) => ({
@@ -27,7 +28,7 @@ export async function GET({ url }) {
 
 // { pattern, deck_id } → one card; { level } → a new deck with the whole level
 export async function POST({ request }) {
-  const { pattern, deck_id, level } = await request.json();
+  const { pattern, deck_id, level } = await readBody(request, { pattern: "text?", deck_id: "text?" });
   const db = getDB();
   if (level) {
     const chosen = GRAMMAR.filter((p) => p.level === level);

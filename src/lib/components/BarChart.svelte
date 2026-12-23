@@ -19,14 +19,14 @@
     {#each [top, top / 2, 0] as v}<div class="line" style="bottom:{(v / top) * 100}%"><span>{v}</span></div>{/each}
     <div class="bars">
       {#each data as d, i}
-        <div class="col" class:on={active === i} role="presentation" onpointerenter={() => active = i} onpointerdown={() => active = i}>
+        <div class={['col', { on: active === i }]} role="presentation" onpointerenter={() => active = i} onpointerdown={() => active = i}>
           <div class="bar" style="height:{(d.total / top) * 100}%"></div>
         </div>
       {/each}
     </div>
     {#if active !== null}
-      {@const d = data[active]}
-      <div class="tip" class:left={active > data.length / 2} style="left:{((active + 0.5) / data.length) * 100}%">
+      {const d = $derived(data[active])}
+      <div class={['tip', { left: active > data.length / 2 }]} style="left:{((active + 0.5) / data.length) * 100}%">
         <strong>{d.total} {unit}</strong><br>{date(d.day, true)}{#if d.note && d.total}<br>{d.note}{/if}
       </div>
     {/if}

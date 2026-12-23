@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { play } from '$lib/audio';
-  import Strokes from '$lib/components/Strokes.svelte';
-  import { toKatakana } from '$lib/romaji';
+  import { play } from '#lib/audio.ts';
+  import Strokes from '#lib/components/Strokes.svelte';
+  import { toKatakana } from '#lib/romaji.ts';
 
   // Rows of kana=romaji; - leaves a gap
   const TABLES: [string, number, string][] = [
@@ -24,8 +24,8 @@
 <div class="panel-page">
   <h1>Kana tables</h1>
   <div class="actions top">
-    <button class="btn" class:primary={!katakana} aria-pressed={!katakana} onclick={() => katakana = false}>Hiragana</button>
-    <button class="btn" class:primary={katakana} aria-pressed={katakana} onclick={() => katakana = true}>Katakana</button>
+    <button class={['btn', { primary: !katakana }]} aria-pressed={!katakana} onclick={() => katakana = false}>Hiragana</button>
+    <button class={['btn', { primary: katakana }]} aria-pressed={katakana} onclick={() => katakana = true}>Katakana</button>
     <button class="btn" aria-pressed={quiz} onclick={() => quiz = !quiz}>{quiz ? 'Show' : 'Hide'} the romaji</button>
   </div>
   <p>Press a character to hear it and see how it's written.</p>
@@ -36,7 +36,7 @@
     <h2>{t.title}</h2>
     <div class="table" style="grid-template-columns:repeat({t.columns}, 1fr)">
       {#each t.cells as c}
-        {#if c}<button class:on={chosen === c[0]} aria-label="{show(c[0])}, {c[1]}" onclick={() => pick(c[0])}><span class="jp">{show(c[0])}</span><small class:quiz>{c[1]}</small></button>
+        {#if c}<button class={{ on: chosen === c[0] }} aria-label="{show(c[0])}, {c[1]}" onclick={() => pick(c[0])}><span class="jp">{show(c[0])}</span><small class={{ quiz }}>{c[1]}</small></button>
         {:else}<span></span>{/if}
       {/each}
     </div>

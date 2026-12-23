@@ -1,6 +1,7 @@
+import { readBody } from "#lib/server/body.ts";
 import { networkInterfaces } from "node:os";
 import { json } from "@sveltejs/kit";
-import { hasPassword, isThisComputer, setPassword } from "$lib/server/auth";
+import { hasPassword, isThisComputer, setPassword } from "#lib/server/auth.ts";
 
 // What the settings page needs to help connect a phone
 export async function GET(event) {
@@ -14,7 +15,7 @@ export async function GET(event) {
 
 export async function POST(event) {
   if (!isThisComputer(event)) return json({ error: "Change the password on the computer Kotoba runs on" }, { status: 403 });
-  const { password } = await event.request.json();
+  const { password } = await readBody(event.request);
   if (password !== null && (typeof password !== "string" || password.length < 6)) {
     return json({ error: "Use at least 6 characters" }, { status: 400 });
   }

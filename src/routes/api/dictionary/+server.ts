@@ -1,10 +1,11 @@
+import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
-import { conjugation, present } from "$lib/server/present";
-import { similarWords } from "$lib/server/similar";
-import { getDB } from "$lib/server/db";
-import { findCard } from "$lib/server/study";
-import { toHiragana } from "$lib/romaji";
-import { detectLanguage, findBaseForm, hasDictionary, lookup, saveCard, searchEnglish, searchRomaji, splitWords, suggest } from "$lib/server/lookup";
+import { conjugation, present } from "#lib/server/present.ts";
+import { similarWords } from "#lib/server/similar.ts";
+import { getDB } from "#lib/server/db.ts";
+import { findCard } from "#lib/server/study.ts";
+import { toHiragana } from "#lib/romaji.ts";
+import { detectLanguage, findBaseForm, hasDictionary, lookup, saveCard, searchEnglish, searchRomaji, splitWords, suggest } from "#lib/server/lookup.ts";
 
 async function lookupWord(word: string, lang: string | null, entry?: number) {
   const language = await detectLanguage(word, lang);
@@ -55,7 +56,7 @@ export async function GET({ url }) {
 // Save a word to a deck. `edits` carries the user's own meaning/translation, if they changed them.
 export async function POST({ request }) {
   const db = getDB();
-  const { word, deck_id, edits, entry } = await request.json();
+  const { word, deck_id, edits, entry } = await readBody(request, { word: "text", deck_id: "text" });
   const deck = (await db.execute({ sql: "SELECT language FROM decks WHERE id=?", args: [deck_id] })).rows[0];
   if (!deck) return json({ error: "Deck not found" }, { status: 404 });
 

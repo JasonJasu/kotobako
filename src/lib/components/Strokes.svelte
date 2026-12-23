@@ -1,6 +1,6 @@
 <script lang="ts">
   // Draws a character stroke by stroke. `compact` leaves out the buttons: pressing the drawing repeats it.
-  import { api } from '$lib/api';
+  import { api } from '#lib/api.ts';
 
   let { char, size = 180, compact = false }: { char: string; size?: number; compact?: boolean } = $props();
   let paths: string[] = $state([]);
@@ -26,7 +26,7 @@
       {#key run}
         {#each paths as d, i}<path class="ink" {d} pathLength="1" style="animation-delay:{i * 0.55}s" />{/each}
       {/key}
-      {#if numbers}{#each paths as d, i}{@const [x, y] = start(d)}<text x={Math.max(1, x - 7)} y={Math.max(7, y + 1)}>{i + 1}</text>{/each}{/if}
+      {#if numbers}{#each paths as d, i}{const [x, y] = $derived(start(d))}<text x={Math.max(1, x - 7)} y={Math.max(7, y + 1)}>{i + 1}</text>{/each}{/if}
     </svg></button>
     {#if !compact}<div class="actions">
       <button class="btn" onclick={() => run++}>▶ Draw again</button>

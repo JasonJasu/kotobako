@@ -1,10 +1,11 @@
+import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
-import { present } from "$lib/server/present";
-import { getDB } from "$lib/server/db";
-import { discover, hasDictionary, saveCard } from "$lib/server/lookup";
+import { present } from "#lib/server/present.ts";
+import { getDB } from "#lib/server/db.ts";
+import { discover, hasDictionary, saveCard } from "#lib/server/lookup.ts";
 
 export async function POST({ request }) {
-  const { deck_id, language } = await request.json();
+  const { deck_id, language } = await readBody(request, { deck_id: "text", language: "text?" });
   const db = getDB();
   const rows = (await db.execute({ sql: "SELECT word, language, words FROM cards WHERE deck_id=?", args: [deck_id] })).rows as any[];
   if (!rows.length) return json({ error: "No words in deck yet" }, { status: 400 });

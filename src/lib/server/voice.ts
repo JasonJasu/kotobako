@@ -3,7 +3,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { toHiragana, toKatakana } from "$lib/romaji";
+import { toHiragana, toKatakana } from "#lib/romaji.ts";
 import { pitchAccent } from "./lookup";
 import { getSettings } from "./settings";
 

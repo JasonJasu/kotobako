@@ -3,6 +3,12 @@
 	"private": true,
 	"version": "0.0.1",
 	"type": "module",
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"engines": {
+		"node": ">=22.17"
+	},
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
@@ -14,16 +20,16 @@
 		"test": "node --test \"tests/*.test.mjs\""
 	},
 	"devDependencies": {
-		"@sveltejs/kit": "^2.63.0",
+		"@sveltejs/kit": "^3.7.0",
 		"@sveltejs/vite-plugin-svelte": "^7.1.2",
-		"svelte": "^5.56.1",
+		"svelte": "^5.63.0",
 		"svelte-check": "^4.6.0",
 		"typescript": "^6.0.3",
 		"vite": "^8.0.16"
 	},
 	"dependencies": {
 		"@libsql/client": "^0.17.4",
-		"@sveltejs/adapter-node": "^5.5.6",
+		"@sveltejs/adapter-node": "^6.0.8",
 		"@tailwindcss/vite": "^4.3.1",
 		"kuroshiro": "^1.2.0",
 		"kuroshiro-analyzer-kuromoji": "^1.1.0",

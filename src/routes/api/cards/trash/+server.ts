@@ -1,6 +1,7 @@
+import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
-import { getDB } from "$lib/server/db";
-import { deleteForever, restoreCard } from "$lib/server/trash";
+import { getDB } from "#lib/server/db.ts";
+import { deleteForever, restoreCard } from "#lib/server/trash.ts";
 
 export async function GET() {
   const { rows } = await getDB().execute(
@@ -10,7 +11,7 @@ export async function GET() {
 }
 
 export async function POST({ request }) {
-  const error = await restoreCard((await request.json()).id);
+  const error = await restoreCard((await readBody(request, { id: "text" })).id);
   return error ? json({ error }, { status: 409 }) : json({ ok: true });
 }
 

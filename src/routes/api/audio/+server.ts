@@ -1,5 +1,5 @@
-import { detectLanguage } from "$lib/server/lookup";
-import { speak } from "$lib/server/voice";
+import { detectLanguage } from "#lib/server/lookup.ts";
+import { speak } from "#lib/server/voice.ts";
 
 export async function GET({ url }) {
   const word = url.searchParams.get("word") ?? "";

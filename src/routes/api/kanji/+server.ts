@@ -1,7 +1,7 @@
 import { json } from "@sveltejs/kit";
-import { getDB } from "$lib/server/db";
-import { getDictDB } from "$lib/server/dictionaries";
-import { kanjiInfo } from "$lib/server/lookup";
+import { getDB } from "#lib/server/db.ts";
+import { getDictDB } from "#lib/server/dictionaries.ts";
+import { kanjiInfo } from "#lib/server/lookup.ts";
 
 // ?char=食&deck_id= → one kanji, the words that use it and which of them the deck has; ?deck_id= → every kanji in a deck
 export async function GET({ url }) {

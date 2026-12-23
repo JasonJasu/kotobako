@@ -1,5 +1,9 @@
 // Reads the progress messages a long-running request sends back, one at a time
 export async function* sse(res: Response) {
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.error ?? data?.message ?? "Something went wrong");
+  }
   const reader = res.body!.getReader();
   const dec = new TextDecoder();
   let buf = "";

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { api } from '$lib/api';
-  import { applyTheme } from '$lib/theme';
+  import { api } from '#lib/api.ts';
+  import { applyTheme } from '#lib/theme.ts';
 
   let ready = $state(true);
   let password = $state('');

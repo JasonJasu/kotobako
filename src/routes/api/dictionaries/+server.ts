@@ -1,6 +1,7 @@
-import { updateErrors } from "$lib/server/dictionary-updates";
+import { readBody } from "#lib/server/body.ts";
+import { updateErrors } from "#lib/server/dictionary-updates.ts";
 import { json } from "@sveltejs/kit";
-import { installPack, listPacks, removePack } from "$lib/server/dictionaries";
+import { installPack, listPacks, removePack } from "#lib/server/dictionaries.ts";
 
 export async function GET() {
   return json((await listPacks()).map((p) => ({ ...p, error: updateErrors.get(p.id) })));
@@ -8,7 +9,7 @@ export async function GET() {
 
 // Installs a dictionary add-on, streaming progress
 export async function POST({ request }) {
-  const { id, ifNewer } = await request.json();
+  const { id, ifNewer } = await readBody(request, { id: "text" });
   let open = true;
   const stream = new ReadableStream({
     async start(controller) {

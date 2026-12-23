@@ -1,7 +1,7 @@
 // What to study now, recording reviews, and undoing them.
-import { toHiragana } from "$lib/romaji";
+import { toHiragana } from "#lib/romaji.ts";
 import { randomUUID } from "node:crypto";
-import { AGAIN, RELEARN_MINUTES, schedule, type Quality } from "$lib/srs";
+import { AGAIN, RELEARN_MINUTES, schedule, type Quality } from "#lib/srs.ts";
 import { getDB } from "./db";
 import { getDictDB } from "./dictionaries";
 import { getSettings, readValue, writeValue } from "./settings";
@@ -31,12 +31,31 @@ export async function hasCard(deckId: string, d: { word: string; language: strin
   return rows.some((r) => !r.reading || same.has(toHiragana(String(r.reading))));
 }
 
-// The reviews in every deck outside the trash. A deck opened from a file repeats the reviews of its original,
-// so the same answer to the same word at the same moment counts once, for the deck that had it first.
-export const ALL_REVIEWS = `(
-  SELECT r.*, MIN(r.rowid) FROM reviews r LEFT JOIN cards c ON c.id=r.card_id LEFT JOIN deleted_cards x ON x.id=r.card_id
-  WHERE r.deck_id IN (SELECT id FROM decks WHERE deleted_at IS NULL)
-  GROUP BY r.reviewed_at, r.quality, r.practice, COALESCE(c.word, x.word, r.card_id), COALESCE(c.reading, json_extract(x.data,'$.reading')))`;
+// A deck opened from a file repeats the reviews of its original. This lists those repeats (the same answer to the same word
+// at the same moment, in another deck), so numbers for all decks together count them once, for the deck that had them first.
+export async function repeatedReviews(since = 0, until = Number.MAX_SAFE_INTEGER): Promise<number[]> {
+  const db = getDB();
+  const live = "(SELECT id FROM decks WHERE deleted_at IS NULL)";
+  const { rows } = await db.execute({
+    sql: `SELECT rowid id, card_id, reviewed_at, quality, practice FROM reviews WHERE deck_id IN ${live} AND reviewed_at IN (
+            SELECT reviewed_at FROM reviews WHERE deck_id IN ${live} AND reviewed_at>=? AND reviewed_at<?
+            GROUP BY reviewed_at HAVING MIN(deck_id)<MAX(deck_id)) ORDER BY rowid`,
+    args: [since, until],
+  });
+  if (!rows.length) return [];
+  // Read apart from the reviews, which is much faster than joining them
+  const words = new Map((await db.execute(`SELECT id, word, reading FROM cards WHERE deck_id IN ${live}
+    UNION ALL SELECT id, word, json_extract(data,'$.reading') FROM deleted_cards`)).rows.map((c) => [c.id, `${c.word} ${c.reading}`]));
+  const seen = new Set<string>();
+  return rows.flatMap((r) => {
+    const key = `${r.reviewed_at} ${r.quality} ${r.practice} ${words.get(r.card_id) ?? r.card_id}`;
+    if (seen.has(key)) return [Number(r.id)];
+    seen.add(key);
+    return [];
+  });
+}
+// Goes with `args: [JSON.stringify(await repeatedReviews())]`
+export const IN_ALL_DECKS = "r.deck_id IN (SELECT id FROM decks WHERE deleted_at IS NULL) AND r.rowid NOT IN (SELECT value FROM json_each(?))";
 
 export function parseCard(row: any) {
   return { ...row, examples: JSON.parse(row.examples || "[]"), words: JSON.parse(row.words || "[]") };
@@ -115,8 +134,8 @@ export async function studyStats(deckId: string) {
     args: [deckId, dayStart()],
   });
   const everywhere = await getDB().execute({
-    sql: `SELECT COUNT(DISTINCT card_id) n FROM ${ALL_REVIEWS} WHERE reviewed_at>=?`,
-    args: [dayStart()],
+    sql: `SELECT COUNT(DISTINCT card_id) n FROM reviews r WHERE ${IN_ALL_DECKS} AND reviewed_at>=?`,
+    args: [JSON.stringify(await repeatedReviews(dayStart())), dayStart()],
   });
   const waiting = await n(NEW);
   const fresh = Math.min(waiting, await newCardsLeft(deckId));

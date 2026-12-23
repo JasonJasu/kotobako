@@ -6,9 +6,9 @@
 <script lang="ts">
   // The dictionary add-ons: install, update and remove
   import { getContext } from 'svelte';
-  import { browser } from '$app/environment';
-  import { api } from '$lib/api';
-  import { sse } from '$lib/sse';
+  import { browser } from '$app/env';
+  import { api } from '#lib/api.ts';
+  import { sse } from '#lib/sse.ts';
 
   let { open = $bindable(false), onchange }: { open?: boolean; onchange?: () => void } = $props();
   const app: any = getContext('app');

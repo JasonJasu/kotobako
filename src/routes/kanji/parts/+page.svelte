@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { api } from '$lib/api';
+  import { api } from '#lib/api.ts';
 
   let parts: { part: string; label: string; strokes: number }[] = $state([]);
   let kanji: any[] = $state([]);
@@ -33,7 +33,7 @@
     {#each groups as g (g.n)}
       <div class="group"><small>{g.n}</small>
         <div>{#each g.parts as p (p.part)}
-          <button class="part jp" class:on={chosen.includes(p.part)} aria-pressed={chosen.includes(p.part)}
+          <button class={['part jp', { on: chosen.includes(p.part) }]} aria-pressed={chosen.includes(p.part)}
             disabled={!!possible && !possible.includes(p.part) && !chosen.includes(p.part)} onclick={() => toggle(p.part)}>{p.label}</button>
         {/each}</div>
       </div>

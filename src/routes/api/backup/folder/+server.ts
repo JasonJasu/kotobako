@@ -1,6 +1,7 @@
+import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
-import { isThisComputer } from "$lib/server/auth";
-import { chooseSecondFolder, saveSecondBackup, secondBackup } from "$lib/server/second-backup";
+import { isThisComputer } from "#lib/server/auth.ts";
+import { chooseSecondFolder, saveSecondBackup, secondBackup } from "#lib/server/second-backup.ts";
 
 // Where the folder is only matters, and is only shown, on the computer Kotoba runs on
 const status = (local: boolean) => {
@@ -12,7 +13,7 @@ export const GET = (event) => json(status(isThisComputer(event)));
 
 export async function POST(event) {
   if (!isThisComputer(event)) return json({ error: "Choose the folder on the computer Kotoba runs on" }, { status: 403 });
-  const { folder } = await event.request.json();
+  const { folder } = await readBody(event.request);
   if (folder !== null && typeof folder !== "string") return json({ error: "folder required" }, { status: 400 });
   try {
     await chooseSecondFolder(folder);

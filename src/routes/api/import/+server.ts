@@ -1,19 +1,22 @@
-import { getDB } from "$lib/server/db";
-import { detectLanguage, hasDictionary, lookup, saveCard, splitWords, suggest } from "$lib/server/lookup";
-import { getJapaneseReading } from "$lib/server/reading";
-import { hasCard } from "$lib/server/study";
-import { toHiragana } from "$lib/romaji";
+import { json } from "@sveltejs/kit";
+import { readBody } from "#lib/server/body.ts";
+import { getDB } from "#lib/server/db.ts";
+import { detectLanguage, hasDictionary, lookup, saveCard, splitWords, suggest } from "#lib/server/lookup.ts";
+import { getJapaneseReading } from "#lib/server/reading.ts";
+import { hasCard } from "#lib/server/study.ts";
+import { toHiragana } from "#lib/romaji.ts";
 
 // 辛い（からい） asks for one of the word's readings
 const WITH_READING = /^(.+?)[(（[［【]([\u3040-\u30FF]+)[)）\]］】]$/;
 
 export async function POST({ request }) {
   // confirmed = words to add even though the dictionary doesn't have them
-  const { words, deck_id, confirmed } = await request.json();
+  const { words, deck_id, confirmed } = await readBody(request, { words: "text", deck_id: "text", confirmed: "list?" });
   const confirmedSet = new Set<string>(confirmed ?? []);
   const db = getDB();
   const deckRow = await db.execute({ sql: "SELECT language FROM decks WHERE id=?", args: [deck_id] });
-  const deckLang = String(deckRow.rows[0]?.language ?? "Japanese");
+  if (!deckRow.rows.length) return json({ error: "Deck not found" }, { status: 404 });
+  const deckLang = String(deckRow.rows[0].language);
   const wordList = await splitWords(words, deckLang);
   const total = wordList.length;
 

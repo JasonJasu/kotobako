@@ -1,5 +1,5 @@
 import { json } from "@sveltejs/kit";
-import { getDictDB } from "$lib/server/dictionaries";
+import { getDictDB } from "#lib/server/dictionaries.ts";
 
 // ?char=食 → the path of each stroke, in writing order, on a 109 × 109 square
 export async function GET({ url }) {

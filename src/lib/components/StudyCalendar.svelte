@@ -1,7 +1,7 @@
 <script lang="ts">
   // A year of days, darker the more was studied. Choosing a day shows what was done.
   import { tick } from 'svelte';
-  import { api } from '$lib/api';
+  import { api } from '#lib/api.ts';
 
   let { data, deckId }: { data: { day: string; total: number; correct: number }[]; deckId: string } = $props();
   const WEEKS = 53;
@@ -61,7 +61,7 @@
     {#each months as m}<span class="month" style="grid-column:{m.w + 2}" aria-hidden="true">{m.name}</span>{/each}
     {#each [['Mon', 2], ['Wed', 4], ['Fri', 6]] as [name, row]}<span class="weekday" style="grid-row:{row}" aria-hidden="true">{name}</span>{/each}
     {#each days as d, i}
-      {@const label = `${long(d)}: ${many(byDay.get(key(d))?.total ?? 0, 'review')}`}
+      {const label = $derived(`${long(d)}: ${many(byDay.get(key(d))?.total ?? 0, 'review')}`)}
       <button class="day l{level(key(d))}" style="grid-column:{Math.floor(i / 7) + 2};grid-row:{(i % 7) + 2}" tabindex={focus === i ? 0 : -1}
         aria-pressed={chosen === i} aria-label={label} title={label} onclick={() => choose(i)} onkeydown={keydown}></button>
     {/each}

@@ -1,11 +1,11 @@
 <script lang="ts">
   import { getContext } from 'svelte';
   import { goto } from '$app/navigation';
-  import { api } from '$lib/api';
-  import { LANGUAGES } from '$lib/languages';
-  import { sse } from '$lib/sse';
-  import CardList from '$lib/components/CardList.svelte';
-  import ImportWords, { importer } from '$lib/components/ImportWords.svelte';
+  import { api } from '#lib/api.ts';
+  import { LANGUAGES } from '#lib/languages.ts';
+  import { sse } from '#lib/sse.ts';
+  import CardList from '#lib/components/CardList.svelte';
+  import ImportWords, { importer } from '#lib/components/ImportWords.svelte';
 
   const app: any = getContext('app');
   let form: { id?: string; name: string; language: string } | null = $state(null);
@@ -122,7 +122,7 @@
 
   <div class="decks">
     {#each app.decks as d (d.id)}
-      <div class="deck" class:on={d.id === app.deckId}>
+      <div class={['deck', { on: d.id === app.deckId }]}>
         <button class="pick" aria-pressed={d.id === app.deckId} onclick={() => app.setDeck(d.id)}><b>{d.name}</b><span>{d.language}</span></button>
         <div class="actions">
           <button class="btn" onclick={() => study(d)}>Study</button>
