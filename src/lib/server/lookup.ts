@@ -4,12 +4,15 @@ import { getDB } from "./db";
 import { getDictDB, installedLanguages, type Example } from "./dictionaries";
 import { analyzeJapanese } from "./reading";
 import { romajiToKana, toHiragana, toKatakana } from "$lib/romaji";
+import { formMeans } from "./english-forms";
 import { segmentChinese } from "./chinese";
 import { startingEase } from "$lib/srs";
 
 export interface WordData {
   word: string;
   originalWord?: string;
+  own_entry?: number; // the form that was looked up is also a word of its own
+  form_of?: string[]; // the word shown is also a form of these
   language: string;
   reading: string | null;
   meaning: string;
@@ -88,9 +91,13 @@ export async function splitWords(text: string, lang: string): Promise<string[]> 
 
 // Dictionary form of a word (潤んだ → 潤む), or null if no installed dictionary has it
 export async function findBaseForm(word: string, lang: string): Promise<string | null> {
-  if (await isForm(word, lang)) return word;
   const lower = word.toLowerCase();
-  if (lower !== word && (await isForm(lower, lang))) return lower;
+  for (const form of new Set([word, lower])) {
+    if (!(await isForm(form, lang))) continue;
+    if (lang !== "English") return form;
+    const [base] = await baseWords(form, lang);
+    return base && formMeans(form, base) === "base" ? base : form;
+  }
 
   if (lang === "Japanese") {
     // Un-inflect the last word, dropping trailing endings and particles until something matches
@@ -110,19 +117,44 @@ export async function findBaseForm(word: string, lang: string): Promise<string |
     return null;
   }
 
-  const db = await getDictDB();
   for (const form of new Set([word, lower])) {
-    const r = await db.execute({ sql: "SELECT DISTINCT lemma FROM inflections WHERE language=? AND form=? LIMIT 5", args: [lang, form] });
-    for (const { lemma } of r.rows) if (await isForm(String(lemma), lang)) return String(lemma);
+    const [base] = await baseWords(form, lang);
+    if (base) return base;
   }
   return null;
 }
 
+// The words a form comes from, the one with the most meanings first: went → go, wend.
+// CROSS JOIN keeps SQLite from starting with every form in the language, which takes minutes.
+async function baseWords(form: string, lang: string): Promise<string[]> {
+  const { rows } = await (await getDictDB()).execute({
+    sql: `SELECT i.lemma, i.n, SUM(json_array_length(e.senses) + json_array_length(e.examples)) size
+          FROM (SELECT lemma, COUNT(*) n FROM inflections WHERE language=? AND form=? AND lemma<>form GROUP BY lemma) i
+          CROSS JOIN forms f ON f.language=? AND f.form=i.lemma CROSS JOIN entries e ON e.id=f.entry_id
+          GROUP BY i.lemma ORDER BY i.n>1 DESC, size DESC, i.lemma`, // listed once is often dialect or a misspelling
+    args: [lang, form, lang],
+  });
+  return rows.filter((r, i) => !i || (Number(r.n) > 1 && Number(r.size) >= 10)).map((r) => String(r.lemma));
+}
+
 // entryId picks one entry when several share the same spelling
 export async function lookup(word: string, lang: string, entryId = 0): Promise<WordData | null> {
-  const base = await findBaseForm(word, lang);
+  const db = await getDictDB();
+  // An entry of the word itself was asked for: "went" as a noun
+  const asked = entryId && (await db.execute({ sql: "SELECT 1 FROM forms WHERE language=? AND form=? AND entry_id=?", args: [lang, word, entryId] })).rows.length;
+  const base = asked ? word : await findBaseForm(word, lang);
   if (!base) return null;
-  const rows = (await (await getDictDB()).execute({
+  const forms: Pick<WordData, "own_entry" | "form_of"> = {};
+  if (lang === "English") {
+    const lower = word.toLowerCase();
+    if (base !== word && base !== lower) {
+      const own = (await db.execute({ sql: "SELECT entry_id FROM forms WHERE language=? AND form=? ORDER BY rank, entry_id LIMIT 1", args: [lang, lower] })).rows[0];
+      if (own) forms.own_entry = Number(own.entry_id);
+    }
+    const form = base === word ? word : lower;
+    forms.form_of = (await baseWords(form, lang)).filter((b) => b !== base && formMeans(form, b) !== "own").slice(0, 2);
+  }
+  const rows = (await db.execute({
     sql: `SELECT e.*, f.reading FROM forms f JOIN entries e ON e.id=f.entry_id
           WHERE f.language=? AND f.form=? ORDER BY e.id=? DESC, f.rank, e.id LIMIT 6`,
     args: [lang, base, entryId],
@@ -135,6 +167,7 @@ export async function lookup(word: string, lang: string, entryId = 0): Promise<W
     jlpt: top.jlpt,
     word: base,
     originalWord: base !== word ? word : undefined,
+    ...forms,
     language: lang,
     reading: top.reading,
     meaning: senses.length > 1 ? senses.slice(0, 5).map((s, i) => `${i + 1}. ${s}`).join("\n") : senses[0],

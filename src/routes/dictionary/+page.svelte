@@ -136,6 +136,8 @@
         <h1 class="jp">{single.word}</h1>
         {#if single.reading}<div class="reading jp"><Pitch reading={single.reading} accents={single.pitch} /></div>{/if}
         {#if single.also_read?.length}<div>also read <span class="jp">{single.also_read.join('、')}</span></div>{/if}
+        {#if single.originalWord && single.originalWord.toLowerCase() !== single.word}<div><span class="jp">{single.originalWord}</span> is a form of <span class="jp">{single.word}</span>.{#if single.own_entry}{' '}<a href={address(single.originalWord.toLowerCase(), single.own_entry)}>Its own meanings</a>{/if}</div>{/if}
+        {#if single.form_of?.length}<div>Also a form of {#each single.form_of as w, i}{i ? ' and ' : ''}<a href={address(w)}>{w}</a>{/each}</div>{/if}
       </div>
       <div class="actions tags">
         {#each kanji as k}<a class="btn jp" href="/kanji/{k}" title="How to write {k}, its readings and other words" aria-label="About the kanji {k}">{k}</a>{/each}
@@ -249,6 +251,7 @@
   .head { display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px 18px; }
   h1 { font-size:54px !important; font-weight:400 !important; line-height:1.2; margin:0 !important; overflow-wrap:anywhere; }
   .reading { font-size:20px; color:var(--ctp-blue); }
+  .title a { color:var(--ctp-blue); }
   .tags { align-items:center; }
   .tag { padding:2px 9px; font-size:13px; background:var(--ctp-surface0); border-radius:6px; }
   .save { margin-left:auto !important; }
