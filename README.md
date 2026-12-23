@@ -54,7 +54,9 @@ If the page doesn't load, allow Node.js on private networks in your firewall. Tr
 | `dictionaries.db` | Installed dictionaries, which can be downloaded again |
 | `backups/` | Copies made automatically every day (the last 20), and before an upgrade or a restore (the last 20) |
 
-**Settings → Backup** saves everything in one file and restores it. Under **Second backup folder** you can also have Kotoba keep the last 20 daily copies in a cloud folder or on another drive. Those leave out the password, and **Restore a backup** opens them. Deleted cards and decks stay in **Settings** until you remove them there.
+**Settings → Backup** saves everything in one file and restores it. **Decks → Save deck as file** saves one deck with its progress, to share or to open in another Kotoba with **Open deck file**.
+
+Under **Settings → Backup → Second backup folder** you can also have Kotoba keep the last 20 daily copies in a cloud folder or on another drive. Those leave out the password, and **Restore a backup** opens them. Deleted cards and decks stay in **Settings** until you remove them there.
 
 For natural Japanese with the right pitch accent, Kotoba can use [COEIROINK](https://coeiroink.com) on the same computer: open it, or put the path of its folder in `voice-engine.txt` and Kotoba starts its engine itself. Each voice has its own terms of use and credit (COEIROINK:つくよみちゃん, for example). Otherwise, pronunciation uses your device's own voices. If it has none for the language, the word is sent to Google Translate to fetch the audio. Nothing else you study leaves your computer. The typefaces load from Google Fonts when you are online.
 

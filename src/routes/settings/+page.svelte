@@ -207,7 +207,7 @@
 
   <section>
     <h2>Backup</h2>
-    <p>Saves your decks, cards, review history, known words and settings in one file. Dictionaries aren't included, because you can download them again.</p>
+    <p>Saves your decks, cards, review history, known words and settings in one file. Dictionaries aren't included, because you can download them again. To save a single deck, go to <a href="/decks">Decks</a>.</p>
     <div class="actions">
       <a class="btn" href="/api/backup" download>Download backup</a>
       <label class="btn">Restore a backup<input type="file" accept=".json,application/json" onchange={restore} disabled={busy} /></label>
@@ -291,6 +291,7 @@
 </div>
 
 <style>
+  p a { color:var(--ctp-blue); }
   h3 { margin:20px 0 6px; padding-top:16px; border-top:1px solid var(--ctp-surface0); font-size:15px; font-weight:600; color:var(--ctp-text); }
   .folder { flex:1; min-width:200px; }
   .path { align-self:center; overflow-wrap:anywhere; }

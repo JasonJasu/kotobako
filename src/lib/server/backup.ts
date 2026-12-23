@@ -17,6 +17,7 @@ export async function exportAll(db = getDB()) {
 
 // Replaces everything. A copy of the current database is saved first, and a bad file changes nothing.
 export async function restoreAll(data: any) {
+  if (data?.app === "kotoba-deck") throw new Error("This file holds one deck. Open it with Decks → Open deck file.");
   if (data?.app !== "kotoba" || typeof data.tables !== "object" || !Array.isArray(data.tables?.decks) || !Array.isArray(data.tables?.cards)) {
     throw new Error("This isn't a Kotoba backup file");
   }
