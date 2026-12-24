@@ -12,6 +12,7 @@
   import Pitch from '#lib/components/Pitch.svelte';
   import WorthSaving from '#lib/components/WorthSaving.svelte';
   import SearchHistory from '#lib/components/SearchHistory.svelte';
+  import WordList from '#lib/components/WordList.svelte';
   import SimilarWords from '#lib/components/SimilarWords.svelte';
   import Sentence from '#lib/components/Sentence.svelte';
 
@@ -133,6 +134,7 @@
         {#each error.suggestions ?? [] as s}<button class="btn jp" onclick={() => open(s)}>{s}</button>{/each}
       </div>
     </section>
+    {#if error.containing}<WordList title="Words with {error.word} in them" words={error.containing} {address} />{/if}
     {#if error.parts?.length}
       <h2>Words inside <span class="jp">{error.word}</span></h2>
       <div class="matches">
@@ -202,6 +204,7 @@
           <div class="actions">{#each single.words as w}<a class="btn jp" href={address(w)}>{w}</a>{/each}</div>
         {/if}
         {#if single.similar}<SimilarWords similar={single.similar} {address} />{/if}
+        {#if single.containing}<WordList title="Words with {single.word} in them" words={single.containing} {address} />{/if}
       </div>
       {#if single.conjugation}
         <div>

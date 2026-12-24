@@ -356,8 +356,41 @@ export async function suggest(word: string, lang: string): Promise<string[]> {
     ...rows.map((r) => ({ form: String(r.form), rank: Number(r.rank), d: distance(w, String(r.form).toLowerCase()) })),
   ].filter((x) => x.d <= limit);
   const alike = lang === "Japanese" ? await soundsLike(w, scored.map((x) => x.form)) : new Set<string>();
+  // Two kanji have too many neighbours: 山林 is no guess for 山田
+  if (/^\p{Script=Han}{2}$/u.test(w)) return [...new Set(scored.filter((x) => alike.has(x.form)).sort((x, y) => x.rank - y.rank).map((x) => x.form))].slice(0, 6);
   scored.sort((x, y) => x.d - y.d || Number(alike.has(y.form)) - Number(alike.has(x.form)) || x.rank - y.rank);
   return [...new Set(scored.map((x) => x.form))].slice(0, 6);
+}
+
+export interface FoundWord { entry_id: number; word: string; reading: string | null; translation: string }
+
+// Longer words with this text in them, the ones that start with it first: 田文 → 山田文法
+export async function containing(text: string, lang: string, except?: number): Promise<FoundWord[]> {
+  const length = [...text].length, kanji = /\p{Script=Han}/u.test(text);
+  if (!["Japanese", "Chinese"].includes(lang) || length > 20 || (!kanji && length < 2)) return [];
+  const db = await getDictDB();
+  const starts = (await db.execute({
+    sql: "SELECT form FROM forms WHERE language=? AND form>? AND form<? GROUP BY form ORDER BY MIN(rank), length(form) LIMIT 30", args: [lang, text, text + "\uFFFF"],
+  })).rows.map((r) => String(r.form));
+  // Two kana turn up inside too many words to mean anything
+  const inside = !kanji && length < 3 ? [] : (await db.execute({
+    sql: "SELECT form FROM forms WHERE language=? AND instr(form,?)>1 GROUP BY form ORDER BY MIN(rank), length(form) LIMIT 30", args: [lang, text],
+  })).rows.map((r) => String(r.form));
+  const entries = await findEntries([...starts, ...inside], lang);
+  const seen = new Set([except]);
+  const pick = (forms: string[], most: number) => {
+    const out: FoundWord[] = [];
+    for (const form of forms) {
+      const e = entries.get(form)![0];
+      if (out.length === most) break;
+      if (seen.has(e.id)) continue;
+      seen.add(e.id);
+      out.push({ entry_id: e.id, word: kanji ? form : e.word, reading: e.reading, translation: JSON.parse(e.senses)[0] });
+    }
+    return out;
+  };
+  const first = pick(starts, 6);
+  return [...first, ...pick(inside, 10 - first.length)];
 }
 
 // Which of these are easily typed for the word: the same but for a long or voiced sound (べんきょ, べんきょう), or for one kanji with the same reading (日本吾, 日本語)

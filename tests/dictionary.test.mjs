@@ -104,6 +104,15 @@ test('suggests words when any one character is wrong, missing or extra', async (
 	assert.ok((await lookup.suggest('ととしょかん', 'Japanese')).includes('としょかん'));
 });
 
+test('lists longer words with the text in them, wherever it is', async () => {
+	const words = async (word) => (await call('dictionary', 'GET', { query: { word, lang: 'Japanese' } })).body.containing.map((w) => w.word);
+	assert.deepEqual(await words('書館'), ['図書館']);
+	assert.deepEqual(await words('不審'), ['不審者'], 'not the word itself');
+	assert.deepEqual(await words('しょかん'), ['図書館'], 'by reading');
+	assert.deepEqual(await words('ね'), []);
+	assert.deepEqual(await lookup.suggest('不明', 'Japanese'), [], 'no wild guesses for two kanji');
+});
+
 test('Japanese is looked up as Japanese whatever the deck is', async () => {
 	const find = async (word, lang) => (await call('dictionary', 'GET', { query: { word, lang } })).body;
 	assert.deepEqual([(await find('食べました', 'English')).word, (await find('猫', 'English')).language], ['食べる', 'Japanese']);

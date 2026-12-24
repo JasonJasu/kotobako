@@ -6,7 +6,7 @@ import { similarWords } from "#lib/server/similar.ts";
 import { getDB } from "#lib/server/db.ts";
 import { findCard } from "#lib/server/study.ts";
 import { toHiragana } from "#lib/romaji.ts";
-import { detectLanguage, findBaseForm, hasDictionary, lookup, saveCard, searchEnglish, searchRomaji, splitWords, suggest, typedLanguage } from "#lib/server/lookup.ts";
+import { containing, detectLanguage, findBaseForm, hasDictionary, lookup, saveCard, searchEnglish, searchRomaji, splitWords, suggest, typedLanguage } from "#lib/server/lookup.ts";
 
 async function lookupWord(word: string, lang: string | null, entry?: number) {
   const language = await detectLanguage(word, lang);
@@ -28,7 +28,7 @@ async function lookupWord(word: string, lang: string | null, entry?: number) {
 }
 
 // One word → its data; several → an array in the same order. Misses carry an `error`.
-// A Japanese miss lists the words inside it as `parts`.
+// A Japanese miss lists the words inside it as `parts`; `containing` has longer words with this one in them.
 // Latin text that isn't a word in the language is searched as English and romaji → { matches }.
 export async function GET({ url }) {
   const text = (url.searchParams.get("word") ?? "").replace(/[\uFF61-\uFF9F]+/g, (kana) => kana.normalize("NFKC")); // half-width: ｷﾘｽﾄ
@@ -50,9 +50,9 @@ export async function GET({ url }) {
   }
   if (words.length === 1) {
     const data = await lookupWord(words[0], lang, Number(url.searchParams.get("entry")) || undefined);
-    if ("error" in data) return json(data, { status: 404 });
+    if ("error" in data) return json({ ...data, containing: await containing(data.word, data.language) }, { status: 404 });
     const similar = data.language === "Japanese" && data.entry_id ? await similarWords(data.entry_id, data.reading, data.word) : null;
-    return json({ ...data, similar });
+    return json({ ...data, similar, containing: await containing(data.word, data.language, data.entry_id) });
   }
   const results = [];
   for (const w of words) results.push(await lookupWord(w, await typedLanguage(w, deckLang)));
