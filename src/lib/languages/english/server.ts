@@ -1,5 +1,5 @@
 // English forms: went → go, but building is also a word of its own (see ./forms).
-import { baseWords, firstEntry, formOf, listed } from "#lib/server/entries.ts";
+import { baseWords, findEntries, firstEntry, formOf, listed } from "#lib/server/entries.ts";
 import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel, cells } from "../levels";
@@ -20,6 +20,9 @@ const levelList: Parser = (line, w) => {
 // April, Germany, Paris. Other names, mostly surnames, are left out.
 const LEARNT_NAME = /^(?:An? |The )[^.:;]{0,60}\b(?:month of|country|nation|continent|capital)\b/;
 
+// Names are often typed in small letters: ukraine, united states of america
+const asName = (text: string) => text.toLowerCase().replace(/(?<![\p{L}'’])\p{L}/gu, (c) => c.toUpperCase()).replace(/ (Of|The|And)(?= )/g, (w) => w.toLowerCase());
+
 export const english: LanguageRules = {
   packs: [wiktionary(LANG, 534), levels(LANG, "Word levels A1–C2", "CEFR-J Wordlist 1.5 © Tono Laboratory, Tokyo University of Foreign Studies, free to use. C1–C2: Octanove Vocabulary Profile, CC BY-SA 4.0",
     [{ url: `${LISTS}/cefrj-vocabulary-profile-1.5.csv` }, { url: `${LISTS}/octanove-vocabulary-profile-c1c2-1.0.csv` }])],
@@ -28,7 +31,7 @@ export const english: LanguageRules = {
   grammar: GRAMMAR,
   async baseForm(word) {
     const form = await listed(word, LANG);
-    if (!form) return formOf(word, LANG);
+    if (!form) return (await formOf(word, LANG)) ?? listed(asName(word), LANG);
     const [base] = await baseWords(form, LANG);
     return base && formMeans(form, base) === "base" ? base : form;
   },
@@ -37,6 +40,13 @@ export const english: LanguageRules = {
     const own = base !== word && base !== lower ? await firstEntry(lower, LANG) : undefined;
     const form = base === word ? word : lower;
     return { ...(own && { own_entry: own }), form_of: (await baseWords(form, LANG)).filter((b) => b !== base && formMeans(form, b) !== "own").slice(0, 2) };
+  },
+  isPhrase: async (text) => (await listed(asName(text), LANG)) !== null, // new zealand
+  // march and March, turkey and Turkey
+  async alike(typed, word) {
+    const tries = [...new Set([word, typed].flatMap((w) => [asName(w), w.toLowerCase()]))].filter((w) => w !== word && w.toLowerCase() === word.toLowerCase());
+    const found = await findEntries(tries, LANG);
+    return tries.flatMap((w) => found.get(w)?.slice(0, 1) ?? []).map((e) => ({ entry_id: e.id, word: e.word, reading: e.reading, translation: JSON.parse(e.senses)[0] }));
   },
   wiktionary: { keepsName: (e) => e.pos === "name" && LEARNT_NAME.test(e.senses?.[0]?.glosses?.at(-1) ?? "") },
 };

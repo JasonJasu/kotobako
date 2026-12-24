@@ -14,6 +14,8 @@ before(async () => {
 		entry('build', 'verb', ['to make'], ['building']), formOf('building', 'build'), entry('building', 'noun', ['a house or tower']),
 		entry('three', 'other', ['3'], ['free']), formOf('free', 'three'), entry('free', 'adj', ['not in prison']),
 		entry('walk', 'verb', ['to go on foot'], ['walked']), formOf('walked', 'walk'),
+		entry('march', 'noun', ['a way of walking']), entry('March', 'name', ['The third month of the Gregorian calendar.']), entry('Ukraine', 'name', ['A country in Eastern Europe.']), entry('Smith', 'name', ['An English surname.']),
+		entry('United States of America', 'name', ['A country in North America.']),
 		{ word: 'tanha', pos: 'noun', senses: [
 			{ glosses: ['Cravings; desires.'], raw_glosses: ['(uncountable, Buddhism) Cravings; desires.'] },
 			{ glosses: ['A thing.', 'A part (small).'], raw_glosses: ['(slang) A thing.', '(transitive, UK, of a person (or animal)) A part (small).'] },
@@ -50,4 +52,10 @@ test('either can be saved as a card', async () => {
 test('meanings say when a word is used, but not its grammar', async () => {
 	assert.deepEqual((await look('tanha')).meaning.split('\n'), ['1. (Buddhism) Cravings; desires.', '2. (slang, UK, of a person (or animal)) A part (small).', '3. Plain.', '4. To rid.']);
 	assert.equal((await look('tanha')).translation, '(Buddhism) Cravings; desires.');
+});
+
+test('months and countries are found, also in small letters', async () => {
+	for (const [typed, word] of [['Ukraine', 'Ukraine'], ['ukraine', 'Ukraine'], ['united states of america', 'United States of America'], ['march', 'march'], ['March', 'March']]) assert.equal((await look(typed)).word, word);
+	assert.deepEqual([(await look('march')).alike.map((w) => w.word), (await look('March')).alike.map((w) => w.word), (await look('ukraine')).alike], [['March'], ['march'], []]);
+	assert.equal((await look('Smith')).code, 'not_found', 'surnames are left out');
 });
