@@ -109,7 +109,9 @@ export async function lookup(word: string, lang: string, entryId = 0, typed = fa
   const listedSenses: string[] = JSON.parse(top.senses).slice(0, 5);
   const senses = (await explain?.(listedSenses)) ?? listedSenses;
   const own = (JSON.parse(top.examples) as Example[]).filter((x) => !NO_SENTENCE.test(x.text)); // older installs have some
-  const examples = (own.length ? own : await sentences(base, lang)).slice(0, 2);
+  // Whole sentences with a translation come first, and pieces such as "в Росси́и" only when there is nothing else
+  const whole = own.filter((x) => x.en && x.text.trim().split(/\s+/).length > 2);
+  const examples = (whole.length > 1 ? whole : [...new Map([...whole, ...(await sentences(base, lang)), ...own].map((x) => [x.text, x])).values()]).slice(0, 2);
   const level = await levelOf(base, lang, top.jlpt);
   return {
     entry_id: top.id,
