@@ -1,5 +1,6 @@
 // Finds the dictionary words used in a piece of text.
 import { segmentChinese } from "./chinese";
+import { joinVerbs } from "./german";
 import { difficulty, findBaseForm, findEntries, type Entry } from "./lookup";
 import { findNames } from "./names";
 import { analyzeJapanese, isEnding, type JapaneseToken } from "./reading";
@@ -187,13 +188,17 @@ async function japaneseWords(sentences: string[]): Promise<Hit[]> {
 async function otherWords(sentences: string[], lang: string, locale: string): Promise<Hit[]> {
   const segmenter = new Intl.Segmenter(locale, { granularity: "word" });
   const split = lang === "Chinese" ? await segmentChinese(sentences)
-    : sentences.map((s) => [...segmenter.segment(s)].filter((x) => x.isWordLike && /\p{L}/u.test(x.segment)).map((x) => x.segment));
-  const tokens = sentences.flatMap((sentence, i) => split[i].map((token) => ({ sentence, token })));
+    : sentences.map((s) => [...segmenter.segment(s)].filter((x) => x.isWordLike && /\p{L}/u.test(x.segment)).map((x) => ({ text: x.segment, index: x.index })));
+  const tokens: { sentence: string; token: string; verb?: string }[] = [];
+  for (const [i, sentence] of sentences.entries()) {
+    const words = split[i].map((w) => (typeof w === "string" ? { text: w, index: 0 } : w));
+    for (const { text, verb } of lang === "German" ? await joinVerbs(sentence, words) : words.map((w) => ({ text: w.text, verb: undefined }))) tokens.push({ sentence, token: text, verb });
+  }
   const bases = new Map<string, string | null>();
-  for (const { token } of tokens) if (!bases.has(token)) bases.set(token, await findBaseForm(token, lang));
-  const entries = await findEntries([...bases.values()].filter((b) => b !== null), lang);
-  return tokens.flatMap(({ sentence, token }) => {
-    const word = bases.get(token);
+  for (const { token, verb } of tokens) if (!verb && !bases.has(token)) bases.set(token, await findBaseForm(token, lang));
+  const entries = await findEntries([...bases.values(), ...tokens.map((t) => t.verb)].filter((b) => b != null), lang);
+  return tokens.flatMap(({ sentence, token, verb }) => {
+    const word = verb ?? bases.get(token);
     return word ? [{ entry: entries.get(word)![0], word, sentence }] : [];
   });
 }

@@ -71,3 +71,14 @@ test('English search, word lists and typed answers', async () => {
 	for (const typed of ['Haus', 'haus', 'das Haus']) assert.ok(isCorrect(typed, ['Haus'], 'German'), typed);
 	assert.ok(isCorrect('schoen', ['schön'], 'German') && isCorrect('gross', ['groß'], 'German') && !isCorrect('schon', ['schön'], 'German') && !isCorrect('das', ['Haus'], 'German'));
 });
+
+test('puts split verbs together in articles', async () => {
+	const { id } = (await call('decks', 'POST', { body: { name: 'Artikel', language: 'German' } })).body;
+	const words = async (text) => (await call('article', 'POST', { body: { text, deck_id: id } })).body.words.map((w) => w.word);
+	const stands = async (text) => (await words(text)).includes('aufstehen');
+	for (const text of ['Er steht um sieben Uhr auf.', 'Steht er heute auf?', 'Er steht auf, weil es hell ist.', 'Er steht auf und isst.', 'Er steht früher auf als du.', 'Er steht vom Bett auf.', 'Er steht auf zu essen.']) assert.ok(await stands(text), text);
+	for (const text of ['Er steht auf dem Haus.', 'Er steht. Auf!', 'Es steht auf und ab.', 'Er steht von klein auf.']) assert.ok(!(await stands(text)), text);
+	assert.ok(!(await words('Sie geht und steht jetzt auf.')).includes('stehen'));
+	const { keyWords } = await load('/src/lib/server/lookup.ts');
+	assert.deepEqual(await keyWords(['Er steht im Bett auf.'], 'Bett', 'German'), ['aufstehen']);
+});

@@ -123,3 +123,60 @@ export async function compoundParts(word: string): Promise<WordPart[]> {
   }
   return parts.filter((p, i) => parts.findIndex((x) => x.word === p.word) === i);
 }
+
+// Parts that leave the verb for the end of the clause: ich stehe um sieben auf.
+// Adjectives such as gut are left out, since "er macht es gut" is rarely gutmachen.
+const PARTICLES = new Set(`ab an auf aus bei dar durch ein empor entgegen fern fest fort heim her herab heran herauf heraus herbei herein herum herunter hervor hin hinauf hinaus
+  hinein hinunter hinweg hinzu hoch kennen los mit nach nieder raus rein rum runter statt teil um unter vor voran voraus vorbei weg weiter wieder zu zurück zusammen`.split(/\s+/));
+const NEXT_CLAUSE = new Set(["und", "oder", "aber", "sondern", "denn", "doch", "als", "wie", "bis", "zu"]); // er fängt an zu weinen
+const STARTING_POINT = /^(hier|dort|da|jetzt|nun|heute|morgen|anfang|beginn|klein|grund|haus|kind|kindheit|natur|vornherein|weitem|außen|innen|oben|unten|vorn|hinten|\p{L}+tag)$/iu;
+
+// The words of a sentence, with split verbs put together: "stehe … auf" is one word whose `verb` is aufstehen
+export async function joinVerbs(sentence: string, words: { text: string; index: number }[]): Promise<{ text: string; verb?: string }[]> {
+  const gap = (i: number) => sentence.slice(i < 0 ? 0 : words[i].index + words[i].text.length, words[i + 1]?.index ?? sentence.length); // after word i
+  const endsClause = (i: number) => {
+    const next = words[i + 1]?.text;
+    if (!PARTICLES.has(words[i].text)) return false;
+    if (next && !/[^\s"“”„»«'’]/.test(gap(i)) && !NEXT_CLAUSE.has(next)) return false;
+    // auf und ab, ab und zu; von hier aus, von Anfang an
+    const pair = (a?: string, and?: string, b?: string) => /^(und|oder)$/.test(and ?? "") && PARTICLES.has(a ?? "") && PARTICLES.has(b ?? "");
+    if (pair(words[i].text, next, words[i + 2]?.text) || pair(words[i - 2]?.text, words[i - 1]?.text, words[i].text)) return false;
+    return !(["an", "ab", "auf", "aus"].includes(words[i].text) && /^vo[nm]$/i.test(words[i - 2]?.text ?? "") && STARTING_POINT.test(words[i - 1].text));
+  };
+  const ends = words.flatMap((_, i) => (endsClause(i) ? [i] : []));
+  if (!ends.length) return words.map(({ text }) => ({ text }));
+
+  // Only nouns have a capital, except at the start
+  const canBeVerb = (i: number) => /^\p{Ll}/u.test(words[i].text) || i === 0 || /[„“"»«:–-]/.test(gap(i - 1));
+  const form = (verb: number, end: number) => `${words[verb].text.toLowerCase()} ${words[end].text}`;
+  const before = (end: number) => {
+    const found: number[] = [];
+    for (let i = end - 1; i >= 0 && end - i <= 30 && !/[;:.!?]/.test(gap(i)); i--) if (canBeVerb(i)) found.push(i);
+    return found;
+  };
+  const forms = [...new Set(ends.flatMap((end) => before(end).map((i) => form(i, end))))];
+  const lemmas = new Map<string, string>();
+  if (forms.length) {
+    const { rows } = await (await getDictDB()).execute({
+      sql: "SELECT DISTINCT i.form, i.lemma FROM inflections i WHERE i.language='German' AND i.form IN (SELECT value FROM json_each(?))", args: [JSON.stringify(forms)],
+    });
+    const known = await findEntries(rows.map((r) => String(r.lemma)), "German");
+    for (const r of rows) {
+      const lemma = String(r.lemma);
+      // "die Tür ist zu" isn't worth a verb of its own
+      if (known.has(lemma) && lemma.startsWith(String(r.form).split(" ")[1]) && !lemma.endsWith("sein") && !lemmas.has(String(r.form))) lemmas.set(String(r.form), lemma);
+    }
+  }
+  // bitte and gleich are forms of bitten and gleichen too, but hardly ever meant as such
+  const own = await findEntries(new Set([...lemmas.keys()].map((f) => f.split(" ")[0])), "German");
+  const isOther = (i: number) => { const entry = own.get(words[i].text.toLowerCase())?.[0]; return !!entry && entry.word_class !== "verb"; };
+  const verbs = new Map<number, string>(), used = new Set<number>();
+  for (const end of ends) {
+    const fitting = before(end).filter((i) => !verbs.has(i) && lemmas.has(form(i, end))); // nearest first
+    const verb = fitting.find((i) => !isOther(i)) ?? fitting[0];
+    if (verb === undefined) continue;
+    verbs.set(verb, lemmas.get(form(verb, end))!);
+    used.add(end);
+  }
+  return words.flatMap(({ text }, i) => (used.has(i) ? [] : [{ text, verb: verbs.get(i) }]));
+}

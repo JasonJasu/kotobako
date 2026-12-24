@@ -5,7 +5,7 @@ import { getDictDB, installedLanguages, type Example } from "./dictionaries";
 import { analyzeJapanese } from "./reading";
 import { romajiToKana, toHiragana, toKatakana } from "#lib/romaji.ts";
 import { formMeans } from "./english-forms";
-import { capital, fullSpellings, nearSpellings } from "./german";
+import { capital, fullSpellings, joinVerbs, nearSpellings } from "./german";
 import { pointsTo, possibleRoots } from "./indonesian";
 import { segmentChinese } from "./chinese";
 import { startingEase } from "#lib/srs.ts";
@@ -422,6 +422,7 @@ export async function difficulty(word: string, lang: string, common: boolean, jl
 // Other dictionary words used in the example sentences
 export async function keyWords(texts: string[], word: string, lang: string): Promise<string[]> {
   let candidates: string[] = [];
+  const verbs = new Set<string>(); // German ones put together: steht … auf
   if (lang === "Japanese") {
     const tokens = (await Promise.all(texts.map(analyzeJapanese))).flat();
     candidates = tokens
@@ -430,12 +431,20 @@ export async function keyWords(texts: string[], word: string, lang: string): Pro
       .filter((t) => t !== "する");
   } else if (lang === "Chinese") {
     candidates = (await segmentChinese(texts)).flat();
+  } else if (lang === "German") {
+    for (const text of texts) {
+      const words = [...text.matchAll(/\p{L}[\p{L}\p{M}'’-]*/gu)].map((m) => ({ text: m[0], index: m.index }));
+      for (const w of await joinVerbs(text, words)) {
+        if (w.verb) verbs.add(w.verb);
+        if (w.verb || w.text.length > 3) candidates.push(w.verb ?? w.text);
+      }
+    }
   } else {
     candidates = texts.join(" ").match(/\p{L}[\p{L}\p{M}'’-]*/gu)?.filter((t) => lang === "Korean" || t.length > 3) ?? [];
   }
   const found = new Set<string>();
   for (const c of new Set(candidates)) {
-    const base = await findBaseForm(c, lang);
+    const base = verbs.has(c) ? c : await findBaseForm(c, lang);
     if (base && base !== word) found.add(base);
     if (found.size === 8) break;
   }
