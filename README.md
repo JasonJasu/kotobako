@@ -8,6 +8,11 @@ It is made for **Japanese** first, and also works with English, German, Indonesi
 - **Offline:** once a dictionary is installed, looking up words and studying need no internet.
 - **No AI:** meanings come from free dictionaries such as JMdict and Wiktionary, plus a few short ones written by hand for everyday words.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/study-dark.png">
+  <img src="docs/screenshots/study.png" alt="The Study page: a board of Japanese cards, with 食べる turned over to show its meaning and four answer buttons">
+</picture>
+
 ## Contents
 
 [Start](#start) · [Your first deck](#your-first-deck) · [What it does](#what-it-does) · [Languages](#languages) · [Shortcuts](#shortcuts) · [Phone](#use-it-on-your-phone) · [Your data](#your-data) · [Audio](#audio-and-internet-use) · [Docker](#docker) · [Development](#development) · [Sources](#dictionary-sources)
@@ -44,6 +49,8 @@ The deck you choose decides which dictionary is searched.
 - See meanings, readings and usage labels such as "colloquial", with example sentences where the dictionary has them.
 - Go back over your search history by day, with suggestions for words you keep looking up but haven't saved.
 
+![The Dictionary page for 食べる: pitch accent, meanings, examples with furigana, similar words and conjugations](docs/screenshots/dictionary.png)
+
 ### Collect words
 
 - Save words one at a time, paste a list, or paste a whole article and pick the words you want.
@@ -70,6 +77,8 @@ The deck you choose decides which dictionary is searched.
 - Kanji pages with readings and common words, and kana tables for practice.
 - With add-ons from **Dictionary → Dictionaries**: pitch accent, stroke order, finding a kanji by its parts, similar words, and names of people and places.
 
+![The kanji page for 食: meaning, readings, an animation of how to write it, and common words](docs/screenshots/kanji.png)
+
 ## Languages
 
 Each dictionary is a separate add-on under **Dictionary → Dictionaries**. You can install, update or remove any of them without losing cards.
@@ -85,6 +94,10 @@ Each dictionary is a separate add-on under **Dictionary → Dictionaries**. You 
 | French | 59 MB | Basic support, without le and la |
 | Spanish | 103 MB | Basic support, without el and la |
 | Russian | 91 MB | Basic support |
+
+Looking up the German plural Häuser finds Haus, with its article:
+
+![The Dictionary page for Häuser, showing das Haus, die Häuser](docs/screenshots/german.png)
 
 Kotoba reminds you when a dictionary is over three months old, or can update them by itself if you turn that on.
 
@@ -103,6 +116,11 @@ Kotoba reminds you when a dictionary is over three months old, or can update the
 1. Start Kotoba with `Start Kotoba.cmd` or `npm start` (not `npm run dev`).
 2. Open **Settings → Phone** on the computer and choose a password.
 3. On the phone, connected to the same Wi-Fi, open the address shown there.
+
+<p>
+  <img src="docs/screenshots/phone-study.png" width="280" alt="Studying a card on a phone">
+  <img src="docs/screenshots/phone-dictionary.png" width="280" alt="Looking up 散歩 on a phone">
+</p>
 
 If the page doesn't load, allow Node.js on private networks in your firewall. Traffic isn't encrypted, so only do this on a network you trust, and don't open the port to the internet. The computer Kotoba runs on never asks for the password.
 
