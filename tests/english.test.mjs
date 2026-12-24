@@ -13,7 +13,11 @@ before(async () => {
 	const rows = [entry('go', 'verb', ['to move', 'to leave'], ['went', 'going']), formOf('went', 'go'), formOf('went', 'wend'), formOf('went', 'wend'), entry('wend', 'verb', ['to turn']), entry('went', 'noun', ['a path']),
 		entry('build', 'verb', ['to make'], ['building']), formOf('building', 'build'), entry('building', 'noun', ['a house or tower']),
 		entry('three', 'other', ['3'], ['free']), formOf('free', 'three'), entry('free', 'adj', ['not in prison']),
-		entry('walk', 'verb', ['to go on foot'], ['walked']), formOf('walked', 'walk')];
+		entry('walk', 'verb', ['to go on foot'], ['walked']), formOf('walked', 'walk'),
+		{ word: 'tanha', pos: 'noun', senses: [
+			{ glosses: ['Cravings; desires.'], raw_glosses: ['(uncountable, Buddhism) Cravings; desires.'] },
+			{ glosses: ['A thing.', 'A part (small).'], raw_glosses: ['(slang) A thing.', '(transitive, UK, of a person (or animal)) A part (small).'] },
+			{ glosses: ['Plain.'], raw_glosses: ['(countable) Plain.'] }, { glosses: ['To rid.'], raw_glosses: ['(slang) To rid. [with from]'] }] }];
 	const d = await load('/src/lib/server/dictionaries.ts');
 	await d.importPack('wiktionary-english', [{ format: 'wiktionary', path: dictFile('en.gz', rows.map((r) => JSON.stringify(r)).join('\n')) }]);
 });
@@ -41,4 +45,9 @@ test('either can be saved as a card', async () => {
 	const { own_entry } = await look('went');
 	assert.equal((await call('dictionary', 'POST', { body: { word: 'went', deck_id: deck } })).body.word, 'go');
 	assert.equal((await call('dictionary', 'POST', { body: { word: 'went', deck_id: deck, entry: own_entry } })).body.word, 'went');
+});
+
+test('meanings say when a word is used, but not its grammar', async () => {
+	assert.deepEqual((await look('tanha')).meaning.split('\n'), ['1. (Buddhism) Cravings; desires.', '2. (slang, UK, of a person (or animal)) A part (small).', '3. Plain.', '4. To rid.']);
+	assert.equal((await look('tanha')).translation, '(Buddhism) Cravings; desires.');
 });

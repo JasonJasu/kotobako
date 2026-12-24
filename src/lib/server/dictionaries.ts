@@ -366,10 +366,6 @@ export async function importPack(
     await w.flush();
     if (!w.entries) throw new Error("The dictionary file had no usable entries");
     if (w.entries < least) throw new Error("The new version is missing many entries, so the old one was kept");
-    await tx.execute({
-      sql: "INSERT INTO glosses(rowid, senses) SELECT id, senses FROM entries WHERE pack=? AND language<>'English'",
-      args: [id],
-    });
     await tx.execute({ sql: "INSERT INTO packs (id,language,entries) VALUES (?,?,?)", args: [id, pack.language, w.entries] });
     await tx.commit();
     entries = w.entries;
@@ -386,6 +382,7 @@ interface NewEntry {
   wordClass: string;
   common?: boolean;
   senses: string[];
+  labels?: string[]; // when each meaning is used: "slang, UK"
   examples?: Example[];
   forms: { form: string; rank: number; reading: string | null }[];
   jlpt?: number;
@@ -396,7 +393,8 @@ class Writer {
   pending = 0;
   level = 0; // of the JLPT list being read
   levels = new Map<string, number>(); // JMdict id → JLPT level
-  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], readings: [], strokes: [], parts: [], synonyms: [], contrasts: [], links: [], names: [] };
+  tags: Record<string, string> = {}; // JMdict's short codes → what they mean
+  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], readings: [], strokes: [], parts: [], synonyms: [], contrasts: [], links: [], names: [], "glosses(rowid, senses)": [] };
   constructor(
     private tx: Transaction,
     private pack: Pack,
@@ -412,8 +410,12 @@ class Writer {
     const { id: pack, language } = this.pack;
     const id = ++this.lastId;
     this.entries++;
+    const plain = e.senses.slice(0, 8);
+    const senses = plain.map((s, i) => (e.labels?.[i] ? `(${e.labels[i]}) ${s}` : s));
+    // Searching by meaning leaves the labels out: "music" would match every word about music
+    if (language !== "English") this.push("glosses(rowid, senses)", [id, JSON.stringify(plain)]);
     this.push("entries", [id, pack, language, e.word, e.wordClass, e.common ? 1 : 0,
-      JSON.stringify(e.senses.slice(0, 8)), JSON.stringify((e.examples ?? []).slice(0, 4)), e.jlpt ?? null]);
+      JSON.stringify(senses), JSON.stringify((e.examples ?? []).slice(0, 4)), e.jlpt ?? null]);
     for (const f of e.forms) this.push("forms", [language, f.form, f.rank, id, f.reading, pack]);
   }
   inflection(form: string, lemma: string) {
@@ -524,9 +526,12 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
   },
 
   jmdict(line, w) {
+    if (line.startsWith('"tags":')) w.tags = JSON.parse(line.slice(7, line.lastIndexOf("}") + 1));
     if (!line.startsWith('{"id":')) return;
     const e = JSON.parse(trimRecord(line));
-    const senses: string[] = e.sense.map((s: any) => s.gloss.map((g: any) => g.text).join("; ")).filter(Boolean);
+    const meant = e.sense.filter((s: any) => s.gloss.some((g: any) => g.text));
+    const senses: string[] = meant.map((s: any) => s.gloss.map((g: any) => g.text).join("; "));
+    const labels: string[] = meant.map((s: any) => jmdictLabel(s, w.tags));
     if (!senses.length) return;
     const examples: Example[] = e.sense.flatMap((s: any) => s.examples ?? []).map((x: any) => ({
       text: x.sentences.find((s: any) => s.lang === "jpn")?.text ?? "",
@@ -560,7 +565,7 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
       word: main.text,
       wordClass: jmdictClass(e.sense[0].partOfSpeech),
       common: [...e.kanji, ...e.kana].some((k: any) => k.common),
-      senses, examples, forms,
+      senses, labels, examples, forms,
       jlpt: w.levels.get(e.id),
     });
     for (const kind of ["related", "antonym"] as const) {
@@ -620,6 +625,7 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
     if (!e.word || ["name", "character", "symbol", "romanization"].includes(e.pos)) return;
     const word = plainForm(e.word);
     const senses: string[] = [];
+    const labels: string[] = [];
     const examples: Example[] = [];
     let dated = true;
     for (const s of e.senses ?? []) {
@@ -631,6 +637,7 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
       const gloss = s.glosses?.at(-1);
       if (!gloss) continue;
       senses.push(gloss);
+      labels.push(wiktionaryLabel(s));
       if (!s.tags?.some((t: string) => ["archaic", "obsolete", "dated", "rare"].includes(t))) dated = false;
       for (const x of s.examples ?? []) {
         if (x.text && x.text.length < 160) examples.push({ text: x.text, en: x.english ?? x.translation });
@@ -646,12 +653,39 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
     }
     const reading = romanized ?? e.sounds?.find((s: any) => s.ipa)?.ipa ?? null;
     const wordClass = ({ noun: "noun", verb: "verb", adj: "adjective", adv: "adverb", phrase: "expression", proverb: "expression", intj: "expression" } as Record<string, string>)[e.pos] ?? "other";
-    w.entry({ word, wordClass, senses, examples, forms: [{ form: word, reading, rank: dated ? 20 : 0 }] });
+    w.entry({ word, wordClass, senses, labels, examples, forms: [{ form: word, reading, rank: dated ? 20 : 0 }] });
   },
 };
 
 // Records are array items: "{…},", or "{…}]" for the last one
 const trimRecord = (line: string) => line.slice(0, line.lastIndexOf("}") + 1);
+
+// Labels that describe grammar rather than when a word is used
+const GRAMMAR_LABEL = /^((usually |often |chiefly |sometimes |now )?(in|)?transitive|(usually |often |chiefly |sometimes )?(un)?countable|countable and uncountable|ambitransitive|ditransitive|ergative|copulative|auxiliary|(usually )?not comparable|comparable|attributive|reflexive|etc\.?)$/;
+
+// "(uncountable, Buddhism) Cravings" → "Buddhism". Wiktionary gives each meaning with and without its labels.
+function wiktionaryLabel(sense: any): string {
+  const labels = (sense.raw_glosses ?? []).flatMap((raw: string, i: number) => {
+    const gloss = sense.glosses?.[i];
+    const label = gloss && raw.endsWith(gloss) ? raw.slice(0, -gloss.length).trim().match(/^\((.+)\):?$/)?.[1] : null;
+    return label ? label.replace(/\)\s*\(/g, ", ").split(/, (?![^(]*\))/) : [];
+  });
+  const text = [...new Set<string>(labels)].filter((l) => !GRAMMAR_LABEL.test(l)).join(", ");
+  return text.length <= 80 ? text : "";
+}
+
+const JMDICT_LABELS: Record<string, string> = {
+  hon: "respectful", hum: "humble", pol: "polite", form: "formal", col: "colloquial", fam: "familiar", sl: "slang", "net-sl": "Internet slang", "m-sl": "manga slang",
+  vulg: "vulgar", derog: "derogatory", sens: "sensitive", euph: "euphemism", joc: "humorous", chn: "children's language", fem: "female language", male: "male language",
+  arch: "archaic", obs: "obsolete", dated: "dated", hist: "historical", rare: "rare", poet: "poetic", abbr: "abbreviation", id: "idiom", proverb: "proverb",
+  yoji: "four-character idiom", "on-mim": "sound word",
+};
+
+// Politeness and style, then the dialect and the subject: "slang, Kansai dialect", "computing"
+function jmdictLabel(sense: any, tags: Record<string, string>): string {
+  const subject = (code: string) => (tags[code] ?? "").replace(/,.*/, "").replace(/-ben$/, " dialect");
+  return [...(sense.misc ?? []).map((m: string) => JMDICT_LABELS[m]), ...(sense.dialect ?? []).map(subject), ...(sense.field ?? []).map(subject)].filter(Boolean).join(", ");
+}
 
 // Russian headwords mark stress with a combining accent that nobody types
 const plainForm = (s: string) => s.replace(/(?<=[\u0400-\u04FF])\u0301/g, "");

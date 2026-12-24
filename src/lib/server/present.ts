@@ -89,7 +89,7 @@ async function alsoRead(word: string, reading: string): Promise<string[]> {
     sql: `SELECT f.reading, e.id, e.senses, e.word_class FROM forms f JOIN entries e ON e.id=f.entry_id
           WHERE f.language='Japanese' AND f.form=? AND f.rank<10 ORDER BY f.rank, e.id`,
     args: [word],
-  })).rows.map((r) => ({ id: r.id, reading: String(r.reading ?? word), word_class: r.word_class, sense: String(JSON.parse(String(r.senses))[0]).split("; ").sort() }));
+  })).rows.map((r) => ({ id: r.id, reading: String(r.reading ?? word), word_class: r.word_class, sense: String(JSON.parse(String(r.senses))[0]).replace(/^\([^)]*\) /, "").split("; ").sort() }));
   const own = entries.find((e) => toHiragana(e.reading) === kana || variants.some((v) => v.entry_id === e.id && toHiragana(String(v.reading)) === kana));
   if (!own) return [];
   // Separate entries only count when their first meanings are the same, and there are enough words to tell.
