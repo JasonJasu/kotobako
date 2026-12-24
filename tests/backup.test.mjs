@@ -35,10 +35,14 @@ test('saves one copy a day, only when something changed, and can go back to it',
 test('daily copies do not push out the ones made before an upgrade', async () => {
 	await m.backupDatabase('before-update');
 	for (let i = 0; i < 22; i++) await m.backupDatabase('daily');
-	const reasons = m.listBackups().map((b) => b.reason);
-	// Windows can hold on to the copy that was just restored, which then goes the next time
-	assert.ok(reasons.filter((r) => r === 'daily').length <= 21);
-	assert.ok(reasons.includes('before-update'));
+	const daily = () => m.listBackups().filter((b) => b.reason === 'daily').length;
+	// The copy that was restored stays open until this process ends. Windows can hold on to others for a moment, which then go the next time
+	for (let i = 0; i < 10 && daily() > 21; i++) {
+		await new Promise((done) => setTimeout(done, 300));
+		await m.backupDatabase('daily');
+	}
+	assert.ok(daily() <= 21, `${daily()} copies`);
+	assert.ok(m.listBackups().some((b) => b.reason === 'before-update'));
 });
 
 test('keeps up-to-date copies in a second folder', async () => {
