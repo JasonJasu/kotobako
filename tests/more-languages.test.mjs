@@ -16,7 +16,7 @@ const entry = (word, pos, glosses, forms = [], examples = []) => ({ word, pos, s
 const USED = { Ukrainian: 'rank,lemma,pos,count\n82,робота,NOUN,9\n1931,робот,NOUN,1\n33,мати,VERB,20\n400,чоловік,NOUN,5' };
 const formOf = (word, pos, gloss, base, forms = []) => ({ word, pos, senses: [{ glosses: [gloss], form_of: [{ word: base }] }], forms: forms.map((form) => ({ form, tags: ['x'] })) });
 const WORDS = {
-	French: [entry('eau', 'noun', ['water']), entry('être', 'verb', ['to be'], ['suis']), formOf('est', 'verb', 'third-person singular of être', 'être'), entry('est', 'adj', ['east']), entry('école', 'noun', ['school']), entry('été', 'noun', ['summer']),
+	French: [entry('devenir', 'noun', ['future']), entry('eau', 'noun', ['water']), entry('être', 'verb', ['to be'], ['suis']), formOf('est', 'verb', 'third-person singular of être', 'être'), entry('est', 'adj', ['east']), entry('école', 'noun', ['school']), entry('été', 'noun', ['summer']),
 		entry('donner', 'verb', ['to give'], ['donne']), entry('le', 'article', ['the']), formOf('la', 'article', 'feminine of le: the', 'le'), entry('la', 'pron', ['her, it']), entry('cœur', 'noun', ['heart']), entry('coeur', 'noun', ['nonstandard spelling of cœur']),
 		entry('devenir', 'verb', ['to become']), formOf('devenu', 'verb', 'past participle of devenir', 'devenir', ['devenue']), entry('son', 'noun', ['sound']), entry('son', 'det', ['his, her']), entry('côte', 'noun', ['coast']), entry('côté', 'noun', ['side']), entry('cote', 'noun', ['rating']),
 		entry('France', 'name', ['France (a country located primarily in Western Europe)']), entry('Dupont', 'name', ['a surname']), { word: 'formeux', pos: 'adj', senses: [{ glosses: ['beautiful'], raw_glosses: ['(archaic) beautiful'] }] }, entry('beau', 'adj', ['handsome'])],
@@ -29,8 +29,8 @@ const WORDS = {
 		entry('ма́ти', 'noun', ['mother']), entry('ма́ти', 'verb', ['to have'], ['ма́є']), entry('ма́тиме', 'verb', ['third-person singular synthetic future indicative of ма́ти impf (máty)']), entry('міні́стр', 'noun', ['minister']), entry('міні́стер', 'noun', ['1928–1933 spelling of міні́стр (minístr)']), entry('будь-хто́', 'pron', ['anyone'], ['будь-кого́', 'no-table-tags']),
 		entry('ґа́нок', 'noun', ['porch']), entry('ґра́ти', 'noun', ['bars, grating']), entry('гра́ти', 'verb', ['to play a musical instrument']), entry('чолові́к', 'noun', ['man']), entry('волови́к', 'noun', ['ox driver']), entry('кі́шка', 'noun', ['female cat'], [], [{ text: 'Synonym: ки́ця' }, { text: 'ку́рка + -ячий → ку́рячий' }, { text: 'Кі́шка спить.', english: 'The cat is asleep.' }]),
 		{ ...entry('він', 'pron', ['he']), forms: [{ form: 'vin', tags: ['romanization'] }, { form: 'no-table-tags', tags: ['table-tags'] }, ...Array.from({ length: 65 }, (_, i) => ({ form: i ? `x${i}` : 'мене', tags: ['x'] }))] }, entry('я', 'pron', ['I']), formOf('мене́', 'pron', 'genitive/accusative of я (ja)', 'я')],
-	Korean: [entry('집', 'noun', ['house']), entry('학교', 'noun', ['school']), entry('사람', 'noun', ['person']), entry('물', 'noun', ['water']), entry('묻다', 'verb', ['to ask'], ['물을']), entry('먹다', 'verb', ['to eat'], ['먹는', '먹었다']), entry('먹', 'noun', ['ink stick']), entry('나', 'pron', ['I']), entry('나는', 'pron', ['topic-marked form of 나 (na): see -은 (-eun)']),
-		entry('나다', 'verb', ['to be born'], ['나는']), entry('있다', 'adj', ['to be'], ['있었다']), entry('좋다', 'adj', ['to be good'], ['좋아요']), entry('좋아요', 'noun', ['(social media) like']), entry('가다', 'verb', ['to go'], ['간다']), entry('갈다', 'verb', ['to grind', 'to change', 'to plow'], ['간다']), entry('보다', 'verb', ['to see']), entry('이야기', 'noun', ['story']), entry('얘기', 'noun', ['contraction of 이야기 (iyagi): story']), entry('난', 'syllable', ['亂: revolt'])]
+	Korean: [entry('듣다', 'verb', ['to hear'], ['들으면', '들을']), entry('들다', 'verb', ['to lift'], ['들면', '들', '드세요']), entry('드시다', 'verb', ['to eat (respectful)'], ['드세요']), entry('배우다', 'verb', ['to learn'], ['배울']), entry('약', 'noun', ['medicine']), entry('약다', 'adj', ['shrewd'], ['약을']), entry('깨끗하다', 'adj', ['clean'], ['깨끗해']), entry('시작하다', 'verb', ['to begin'], ['시작합니다']), entry('어리다', 'adj', ['young'], ['어렸다']), entry('주다', 'verb', ['to give'], ['줄']), entry('물다', 'verb', ['to bite']), entry('물고기', 'noun', ['fish']), entry('앉다', 'verb', ['to sit'], ['앉아']), entry('집', 'noun', ['house']), entry('학교', 'noun', ['school']), entry('사람', 'noun', ['person']), entry('물', 'noun', ['water']), entry('묻다', 'verb', ['to ask'], ['물을']), entry('먹다', 'verb', ['to eat'], ['먹는', '먹었다']), entry('먹', 'noun', ['ink stick']), entry('나', 'pron', ['I']), entry('나는', 'pron', ['topic-marked form of 나 (na): see -은 (-eun)']),
+		entry('나다', 'verb', ['to be born'], ['나는']), entry('있다', 'adj', ['to be'], ['있었다']), entry('좋다', 'adj', ['to be good'], ['좋아요']), entry('좋아요', 'noun', ['(social media) like']), entry('가다', 'verb', ['to go'], ['간다', '갈']), entry('갈다', 'verb', ['to grind', 'to change', 'to plow'], ['간다']), entry('보다', 'verb', ['to see']), entry('이야기', 'noun', ['story']), entry('얘기', 'noun', ['contraction of 이야기 (iyagi): story']), entry('난', 'syllable', ['亂: revolt'])]
 };
 before(async () => {
 	await openDatabase();
@@ -48,6 +48,7 @@ async function leadsTo(lang, expected) {
 
 test('French: short words in front, forms and missing accents', async () => {
 	await leadsTo('French', { "l'eau": 'eau', 'l’eau': 'eau', "qu'est-ce": 'être', 'donne-moi': 'donner', est: 'être', suis: 'être', ecole: 'école', ete: 'été', coeur: 'cœur', devenue: 'devenir', La: 'la', France: 'France' });
+	assert.equal((await look('French', 'devenue')).translation, 'to become', 'not "future"');
 	assert.equal((await look('French', 'la')).translation, 'feminine of le: the');
 	assert.equal((await look('French', 'son')).translation, 'his, her');
 	assert.ok((await look('French', 'est')).own_entry, 'east stays one click away');
@@ -95,6 +96,8 @@ test('Ukrainian: stress marks, apostrophes, forms and spellings', async () => {
 
 test('Korean: endings of nouns and verbs', async () => {
 	await leadsTo('Korean', { 집에: '집', 학교에서: '학교', 학교가: '학교', 사람들에게는: '사람', 물을: '물', 먹는: '먹다', 나는: '나', 내가: '나', 난: '나', 있었던: '있다', 있지만: '있다', 보았다: '보다', 좋아요: '좋다', 간다: '가다', 얘기를: '이야기' });
+	await leadsTo('Korean', { 들으면서: '듣다', 들을수록: '듣다', 배울수록: '배우다', 갈까요: '가다', 먹으러: '먹다', 먹자마자: '먹다', 앉아도: '앉다', 깨끗해졌어요: '깨끗하다', 시작합시다: '시작하다', 어렸을: '어리다', 줬어요: '주다', 먹기로: '먹다', 있다가: '있다', 드세요: '드시다' });
+	await leadsTo('Korean', { 약을: '약', 물고기가: '물고기', 물고기도: '물고기', 물고기다: '물고기' });
 	assert.ok((await look('Korean', '학교이')).error, '이 follows a consonant');
 	const { makeCloze } = await load('/src/lib/server/cloze.ts');
 	assert.deepEqual(await makeCloze({ word: '집', reading: 'jip', language: 'Korean', examples: ['저는 집에 가요.\nI go home.'] }), { before: '저는 ', after: '에 가요.', en: 'I go home.', answers: ['집', 'jip'] });

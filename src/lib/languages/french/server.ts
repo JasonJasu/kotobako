@@ -18,7 +18,7 @@ const AFTER = /-(?:t-)?(?:je|tu|ils?|elles?|on|nous|vous|moi|toi|lui|leur|l[ae]s
 const AS_FORM = new Set(`est a as ai ayant une fait dit vu pu dû fini parti donné donne passe laisse allez belle bonne première haute blanche sera soit fut`.split(/\s+/));
 // The entry to show, where Wiktionary starts with another
 const USUAL: Record<string, string> = {
-  son: "det", leur: "det", pas: "adv", pendant: "prep", personne: "noun", devoir: "verb",
+  son: "det", leur: "det", pas: "adv", pendant: "prep", personne: "noun", devoir: "verb", devenir: "verb", toucher: "verb",
 };
 // Everyday meanings that Wiktionary puts further down, by word and part of speech
 const PLAIN: Record<string, string> = {

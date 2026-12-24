@@ -10,10 +10,10 @@ const LANG = "Korean";
 
 // What can follow a noun. Some depend on whether it ends in a consonant: 집이, 학교가.
 const AFTER_CONSONANT = "은 이 을 과 으로 이랑 이나 이고 이며 이라 이라고 이라는 이라도 이라면 이야 이에요 이었다 이었어요 이지만 이면 이든 아".split(" ");
-const AFTER_VOWEL = "는 가 를 와 로 랑 나 고 며 라 라고 라는 라도 라면 야 예요 였다 였어요 지만 면 든".split(" ");
-const AFTER_ANY = `들 의 에 에서 에게 에게서 한테 한테서 께 께서 도 만 까지 부터 처럼 보다 마다 조차 마저 밖에 만큼 대로 뿐 하고 이다 이었던 입니다 입니까 인 일 이신 에서부터 로부터 으로부터 로서 으로서 로써 으로써 씩 째 쯤 서`.split(" ");
+const AFTER_VOWEL = "는 가 를 와 로 랑 나 고 며 라 라고 라는 라도 라면 야 예요 였다 였어요 지만 면 든 다".split(" ");
+const AFTER_ANY = `들 의 에 에서 에게 에게서 한테 한테서 께 께서 도 만 까지 부터 처럼 보다 마다 조차 마저 밖에 만큼 대로 뿐 하고 이다 이었던 입니다 입니까 인 일 이신 에서부터 로부터 으로부터 로서 으로서 로써 으로써 씩 째 쯤 서 인데 인지 인가 일까 이네요 이니까 이라서 에다 에다가`.split(" ");
 // Also endings of verbs, so 먹는 is from 먹다 and not the noun 먹
-const ALSO_VERBAL = new Set("은 는 을 나 고 며 면 지만 든 인 일 야 라 라고 라는 라도 라면 도 만 아 가".split(" "));
+const ALSO_VERBAL = new Set("은 는 을 나 고 며 면 지만 든 인 일 야 라 라고 라는 라도 라면 도 만 아 가 다 인데 인지 인가 일까".split(" "));
 // Nouns that are still meant before those: 나는, 물을
 const NOUN_FIRST = new Set("나 저 너 우리 그 이 때 물 개 배 비 차 새 키 해 눈 길 일 말 손 책 밥 집 것 거 수".split(" "));
 
@@ -35,6 +35,9 @@ const CONTRACTED: Record<string, string> = {
   내가: "나", 난: "나", 제가: "저", 네가: "너", 니가: "너", 니: "너", 넌: "너", 널: "너", 누가: "누구", 누굴: "누구", 뭘: "뭐", 거: "것", 건: "것", 걸: "것", 게: "것",
   그건: "그거", 그걸: "그거", 이건: "이거", 이걸: "이거", 저건: "저거", 저걸: "저거",
 };
+
+// Forms that belong to a noun, though a verb has the same: 약을 is medicine, not shrewd
+const NOUN_FORMS = new Set("약은 약을 달은 달을 숨을 불을 밭은 밭을 뒤는 소는 삶은 삶을 입을 감을 속은 속을 담을".split(" "));
 
 // 사람들에게는 → 사람. `sure` when no verb ends like this.
 async function nounOf(word: string): Promise<{ noun: string; sure: boolean } | null> {
@@ -59,13 +62,43 @@ async function nounOf(word: string): Promise<{ noun: string; sure: boolean } | n
 }
 
 // Endings of verbs that the dictionary's tables leave out
-const VERB_ENDINGS = `다 지 지요 죠 고 고요 는지 은지 니 냐 나요 네 네요 는데 은데 던 지만 다고 다는 다면 라고 도록 게 자 려고 러 면서 며 기 소 거든 더라 더니 든지 구나 군요
-  까요 까 어 어요 어서 으면 습니다 습니까 습니다만`.split(/\s+/).sort((a, b) => b.length - a.length);
+const longest = (list: string) => list.trim().split(/\s+/).sort((a, b) => b.length - a.length);
+const VERB_ENDINGS = longest(`다 지 지요 죠 고 고요 는지 은지 니 냐 나요 네 네요 는데 은데 는데요 은데요 던 던데 던데요 지만 다고 다는 다면 다가 라고 도록 게 자 자마자 려고 려면 러 면서 며 소 거든 거든요 더라 더니 든지 구나 군요
+  까요 까 어 어요 어서 으면 으면서 으며 으니 으니까 으나 으러 으려고 으려면 으세요 을까 을까요 을게요 을래 을래요 을수록 을지 읍시다 습니다 습니까 습니다만 는가 은가 잖아 잖아요 을`);
+// Nouns end like this too: 먹기는, but 연기는
+const LOOSE = longest("나 기 기도 기를 기는 기만 기에 기에는 기로 기가 기까지 기보다");
+// These follow a form with ㄹ: 갈까요, 배울수록
+const AFTER_L = longest("수록 까요 까 게요 게 래요 래 지도");
+// And these a form with 아 or 어: 앉아도, 말해줘, 깨끗해졌어요
+const AFTER_A = longest(`도 야 서 주세요 줘 줘요 줬어 줬어요 주시겠어요 줄게요 줄래요 주다 준다 주는 준 줄 주었다 봐 봐요 봤어요 보세요 본 버렸다 버렸어요 버린
+  지다 져요 졌어요 졌다 지고 지면 지는 져서 졌습니다 집니다 질 진`);
+const isA = (word: string) => final(word) === 0 && [0, 1, 4, 6, 9, 10, 14].includes(Math.floor((word.charCodeAt(word.length - 1) - 0xAC00) / 28) % 21); // ends in ㅏ ㅐ ㅓ ㅕ ㅘ ㅙ ㅝ
+
+// The last syllable with another final consonant, and another vowel
+function change(word: string, end: number, vowels: Record<number, number> = {}): string {
+  const code = word.charCodeAt(word.length - 1) - 0xAC00, vowel = Math.floor(code / 28) % 21;
+  return word.slice(0, -1) + String.fromCharCode(0xAC00 + Math.floor(code / 588) * 588 + (vowels[vowel] ?? vowel) * 28 + end);
+}
+const PAST = { 9: 8, 14: 13, 6: 20, 10: 11, 1: 0 }; // 봤 → 보, 줬 → 주, 렸 → 리, 됐 → 되, 했 → 하
+
 
 // 있었던 → 있다, 보았다 → 보다, 드릴까요 → 드리다
-async function verbOf(word: string): Promise<string | null> {
-  const rests = VERB_ENDINGS.filter((e) => word.length > e.length && word.endsWith(e)).map((e) => word.slice(0, -e.length));
-  const whole = [...new Set(rests.flatMap((r) => [`${r}다`, `${r.replace(/[았었였]$/, "")}다`]))].filter((w) => w !== "다");
+// `noun` is what the word would be otherwise
+async function verbOf(typed: string, noun?: string): Promise<string | null> {
+  const word = typed.replace("하였", "했");
+  const without = (list: string[], ok: (rest: string, ending: string) => boolean) =>
+    list.filter((e) => word.length > e.length && word.endsWith(e) && ok(word.slice(0, -e.length), e)).map((e) => word.slice(0, -e.length));
+  const formOf = async (rest: string) => (await baseWords(rest, LANG, usualVerb)).find((w) => w.endsWith("다"));
+  for (const r of without(AFTER_L, (rest) => final(rest) === 8)) {
+    const verb = await formOf(r);
+    if (verb) return verb;
+  }
+  // 갑시다 → 갑니다
+  const polite = /.시다$/.test(word) && final(word.slice(0, -2)) === 17 ? await formOf(`${word.slice(0, -2)}니다`) : null;
+  if (polite) return polite;
+  // 을 only after a past: 어렸을. ㄷ becomes ㄹ before a vowel: 들으면서 → 듣다
+  const rests = without(VERB_ENDINGS, (rest, e) => e !== "을" || final(rest) === 20).map((r) => (/^[으을읍]/.test(word.slice(r.length)) && final(r) === 8 ? change(r, 7) : r));
+  const whole = [...new Set(rests.flatMap((r) => [`${r}다`, `${r.replace(/[았었였]$/, "")}다`, ...(final(r) === 20 ? [`${change(r, 0, PAST)}다`] : [])]))].filter((w) => w !== "다");
   const known = await findEntries(whole, LANG);
   for (const w of whole) {
     if (known.get(w)?.some((e) => ["verb", "adjective"].includes(e.word_class))) return w;
@@ -76,11 +109,22 @@ async function verbOf(word: string): Promise<string | null> {
     const [verb] = await baseWords(r, LANG, usualVerb);
     if (verb?.endsWith("다")) return verb;
   }
+  // From here on it may well be a noun: 노래도, 연기가
+  const fits = (rest: string, verb: string, helps = false) =>
+    !noun || (rest.length > 1 && /[아어여워와]$/.test(rest)) || ((noun.length === 1 || helps) && USUAL_VERBS.includes(verb));
+  for (const r of without(LOOSE, () => true)) {
+    const verb = `${r}다`;
+    if ((await findEntries([verb], LANG)).get(verb)?.some((e) => e.word_class === "verb") && fits(r, verb)) return verb;
+  }
+  for (const e of AFTER_A.filter((a) => word.length > a.length && word.endsWith(a))) {
+    const rest = word.slice(0, -e.length), verb = isA(rest) ? await formOf(rest) : null;
+    if (verb && fits(rest, verb, /^[주준줄줘줬]/.test(e))) return verb;
+  }
   return null;
 }
 
 // Verbs that share forms with others, the likeliest to be meant first: 간다 is from 가다, not 갈다
-const USUAL_VERBS = "하다 가다 있다 없다 오다 보다 되다 주다 알다 살다 먹다 듣다 마시다 자다 사다 쓰다 읽다 걷다 묻다 타다 나다 크다 좋다 많다 같다 말다".split(" ");
+const USUAL_VERBS = "하다 가다 있다 없다 오다 보다 되다 주다 알다 살다 먹다 듣다 마시다 자다 사다 쓰다 드시다 읽다 걷다 묻다 타다 나다 크다 좋다 많다 같다 말다".split(" ");
 function usualVerb(rows: BaseRow[]): BaseRow | undefined {
   const lemma = USUAL_VERBS.find((v) => rows.some((r) => r.lemma === v));
   return rows.find((r) => r.lemma === lemma);
@@ -103,11 +147,12 @@ const onlyAnother = (gloss: string): string | null =>
 async function baseForm(word: string): Promise<string | null> {
   const own = await isForm(word, LANG);
   if (CONTRACTED[word]) return CONTRACTED[word];
+  if (NOUN_FORMS.has(word)) return word.slice(0, -1);
   if (own && !AS_FORM.has(word)) return word;
   const found = await nounOf(word);
   if (found?.sure) return found.noun;
   const [verb] = await baseWords(word, LANG, usualVerb);
-  return verb ?? (await verbOf(word)) ?? found?.noun ?? (own ? word : null);
+  return verb ?? (await verbOf(word, found?.noun)) ?? found?.noun ?? (own ? word : null);
 }
 
 // place among the most used, word with a number to tell it from others, part of speech, hanja, level: 2986	가구03	명	家口	C
