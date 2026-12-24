@@ -1,6 +1,6 @@
 // From a form back to its word: 買えなかった → 買う. The conjugation tables are turned around, and the dictionary says how each word changes.
 import { getDictDB } from "#lib/server/dict-db.ts";
-import { firstEntry, isForm } from "#lib/server/entries.ts";
+import { findEntries, firstEntry, isForm } from "#lib/server/entries.ts";
 import { conjugate, type Kind } from "../conjugate";
 
 interface Rule { base: string; kind: Kind; name: string; clear: boolean; again: boolean }
@@ -38,14 +38,15 @@ export async function wordsOf(form: string): Promise<Found[]> {
   if (!all.length) return [];
   const db = await getDictDB();
   const { rows } = await db.execute({
-    sql: `SELECT DISTINCT c.word, c.kind, c.reading, f.rank, e.id, e.jlpt, e.word written, (SELECT entry_id FROM forms WHERE language='Japanese' AND form=c.word ORDER BY rank, entry_id LIMIT 1) first
+    sql: `SELECT DISTINCT c.word, c.kind, c.reading, f.rank, e.id, e.jlpt, e.word written
           FROM conjugations c JOIN forms f ON f.language='Japanese' AND f.form=c.word AND f.rank=c.rank JOIN entries e ON e.id=f.entry_id AND e.word_class=c.word_class
           WHERE c.word IN (SELECT value FROM json_each(?)) AND c.word_class IN ('verb', 'adjective')
           AND EXISTS (SELECT 1 FROM conjugations k WHERE k.word=e.word AND k.word_class=c.word_class AND k.kind=c.kind)`, // 帰る and 変える are both かえる
     args: [JSON.stringify([...new Set(all.map((s) => s.word))])],
   });
+  const listed = await findEntries(new Set(rows.map((r) => String(r.word))), "Japanese");
   const found = all.flatMap((s) => rows.filter((r) => r.word === s.word && r.kind === s.kind).map((r) => {
-    const written = String(r.written), usual = r.first === r.id, core = written === s.word && !usual ? -1 : Math.max(CORE.indexOf(written), usual ? CORE.indexOf(s.word) : -1);
+    const written = String(r.written), usual = Number(listed.get(s.word)?.[0].id) === Number(r.id), core = written === s.word && !usual ? -1 : Math.max(CORE.indexOf(written), usual ? CORE.indexOf(s.word) : -1);
     // いらない is of 要る, but いる on its own is 居る
     return { word: usual ? s.word : written, sound: String(r.reading), kind: s.kind, lost: !usual && written === s.word, written, id: Number(r.id), name: s.name, far: s.far, clear: s.clear, level: Number(r.jlpt ?? 0), rank: Number(r.rank), core: core < 0 ? 0 : CORE.length - core };
   }));

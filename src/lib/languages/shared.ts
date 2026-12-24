@@ -1,5 +1,5 @@
 // Rules that several languages share. Each language picks the ones it needs in its server.ts.
-import { baseWords, findEntries, firstEntry, isForm, pointsTo, usage, type BaseRow, type FoundWord, type Prefer } from "#lib/server/entries.ts";
+import { baseWords, contentSize, findEntries, firstEntry, inLists, isForm, pointsTo, usage, type BaseRow, type FoundWord, type Prefer } from "#lib/server/entries.ts";
 
 // ── Looking up ──────────────────────────────────────────────────────────
 
@@ -15,6 +15,28 @@ export async function formOrWord(word: string, lang: string, asForm: Set<string>
     if (own) return form;
   }
   return null;
+}
+
+// Phones write the first letter as a capital, and so does every sentence: Apple is an apple, and not the company.
+// Turkey, March and other names that people learn keep theirs.
+const LEARNT_NAME = /\b(?:country|nation|continent|capital|city|month|day of the week|language)\b|^(?:Of|From|Relating|Pertaining)\b.{0,40}\b(?:from|of|to|in) (?:the )?\p{Lu}/u;
+export async function smallLetters(word: string, lang: string): Promise<string> {
+  const small = word.toLowerCase();
+  if (small === word || !/^\p{Lu}[\p{Ll}\p{M}'’-]*$/u.test(word)) return word;
+  const entries = await findEntries([word, small], lang), own = entries.get(word)?.[0];
+  if (own && LEARNT_NAME.test(JSON.parse(own.senses)[0])) return word;
+  const [base] = entries.has(small) ? [small] : await baseWords(small, lang); // Friends: friend
+  if (!base) return word;
+  if (!own) return entries.has(small) || !(await baseWords(word, lang)).length ? small : inFavour();
+  if (/\bletter-case form\b/.test(JSON.parse(own.senses)[0])) return small;
+  return inFavour();
+
+  async function inFavour() {
+    const { listed, has } = await inLists([word, base], lang);
+    if (listed.has(word)) return word;
+    if (has) return listed.has(base) ? small : word;
+    return (await contentSize(base, lang)) > 2 * (await contentSize(word, lang)) ? small : word;
+  }
 }
 
 // Of the words with this form, the one people use: casas are houses, though it's also a form of casar.

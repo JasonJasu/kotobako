@@ -4,7 +4,7 @@ import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel } from "../levels";
 import type { LanguageRules } from "../server";
-import { accentTwins, capital, everydayRank, firstKnown, formOrWord, gender, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
+import { accentTwins, capital, everydayRank, firstKnown, formOrWord, gender, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, smallLetters, withAccents } from "../shared";
 import { GRAMMAR } from "./grammar";
 
 const LANG = "French";
@@ -55,7 +55,7 @@ function withArticle(e: any): string | null {
 const prefer = mostUsed(LANG, (form) => (/ions$/.test(form) ? Infinity : /(?:es|ons)$/.test(form) ? 20 : /s$/.test(form) ? 5 : 2), { voies: "voie", vins: "vin", coupons: "coupon" });
 
 async function baseForm(word: string, guess: boolean): Promise<string | null> {
-  const typed = word.replaceAll("’", "'");
+  const typed = await smallLetters(word.replaceAll("’", "'"), LANG);
   const found = await formOrWord(typed, LANG, AS_FORM, prefer);
   if (found) return found;
   const inner = typed.replace(BEFORE, "").replace(AFTER, "");

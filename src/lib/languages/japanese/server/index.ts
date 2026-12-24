@@ -5,6 +5,7 @@ import { GRAMMAR } from "./grammar";
 import { explanations, jawiktionary } from "./explanations";
 import { difficulty, kanjiHint, kanjiInfo, kanjiWords, neighbours } from "./kanji";
 import { findNames, nameCard } from "./names";
+import { arrange } from "./order";
 import { packs } from "./packs";
 import { parsers, textFiles } from "./parsers";
 import { annotate, conjugation, present } from "./present";
@@ -18,6 +19,7 @@ export const japanese: LanguageRules = {
   packs, textFiles,
   parsers: { ...parsers, jawiktionary },
   baseForm,
+  arrange,
   related,
   // つち is 土, but もらう stays もらう, whose entry starts with the kana
   heading: (base, word) => (/^[\u3041-\u309Fー]+$/.test(base) && /\p{Script=Han}/u.test(word) ? word : base),

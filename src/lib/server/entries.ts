@@ -1,4 +1,5 @@
 // Finding entries and forms in the installed dictionaries. The rules of single languages build on this.
+import { rules } from "#lib/languages/server.ts";
 import { getDictDB, type Example } from "./dict-db";
 
 export async function isForm(form: string, lang: string) {
@@ -6,7 +7,7 @@ export async function isForm(form: string, lang: string) {
   return r.rows.length > 0;
 }
 
-export interface Entry { id: number; form: string; word: string; reading: string | null; common: number; jlpt: number | null; word_class: string; senses: string }
+export interface Entry { id: number; form: string; word: string; reading: string | null; common: number; jlpt: number | null; word_class: string; senses: string; rank: number }
 
 // All entries for each spelling, best match first
 export async function findEntries(forms: Iterable<string>, lang: string): Promise<Map<string, Entry[]>> {
@@ -16,12 +17,14 @@ export async function findEntries(forms: Iterable<string>, lang: string): Promis
   for (let i = 0; i < all.length; i += 500) {
     const chunk = all.slice(i, i + 500);
     const rows = (await db.execute({
-      sql: `SELECT e.id, e.word, e.common, e.jlpt, e.word_class, e.senses, f.form, f.reading FROM forms f JOIN entries e ON e.id=f.entry_id
+      sql: `SELECT e.id, e.word, e.common, e.jlpt, e.word_class, e.senses, f.form, f.reading, f.rank FROM forms f JOIN entries e ON e.id=f.entry_id
             WHERE f.language=? AND f.form IN (${chunk.map(() => "?").join(",")}) ORDER BY f.rank, e.id`,
       args: [lang, ...chunk],
     })).rows as unknown as Entry[];
     for (const row of rows) byForm.set(row.form, [...(byForm.get(row.form) ?? []), row]);
   }
+  const { arrange } = rules(lang);
+  if (arrange) for (const [form, entries] of byForm) byForm.set(form, arrange(form, entries));
   return byForm;
 }
 
@@ -43,6 +46,12 @@ export interface WordPart { word: string; entry_id?: number; reading?: string | 
 // A dictionary word found in a text
 export interface Hit { entry: Entry; word: string; sentence: string }
 
+// Which of these words are in a word list of the language, and whether it has one
+export async function inLists(words: string[], lang: string): Promise<{ listed: Set<string>; has: boolean }> {
+  const db = await getDictDB(), { rows } = await db.execute({ sql: "SELECT DISTINCT word FROM levels WHERE language=? AND word IN (SELECT value FROM json_each(?))", args: [lang, JSON.stringify(words)] });
+  return { listed: new Set(rows.map((r) => String(r.word))), has: rows.length > 0 || (await db.execute({ sql: "SELECT 1 FROM levels WHERE language=? LIMIT 1", args: [lang] })).rows.length > 0 };
+}
+
 // How much the dictionary says about a word, which is more for common ones
 export async function contentSize(form: string, lang: string): Promise<number> {
   const { rows } = await (await getDictDB()).execute({
@@ -53,8 +62,8 @@ export async function contentSize(form: string, lang: string): Promise<number> {
 
 // The first entry with this spelling
 export async function firstEntry(form: string, lang: string): Promise<number | undefined> {
-  const [row] = (await (await getDictDB()).execute({ sql: "SELECT entry_id FROM forms WHERE language=? AND form=? ORDER BY rank, entry_id LIMIT 1", args: [lang, form] })).rows;
-  return row && Number(row.entry_id);
+  const entry = (await findEntries([form], lang)).get(form)?.[0];
+  return entry && Number(entry.id);
 }
 
 // The spelling the dictionary lists, as typed or in small letters

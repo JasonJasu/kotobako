@@ -17,7 +17,7 @@ stronger strongest greater greatest closer closest nearer nearest warmer weaker 
 // Irregular forms better known for a meaning of their own; the base word is only mentioned
 const BOTH = list("left broken born drunk shot hung better best worse worst less least lay rose ground wound bit bore dove bound lower latest later further");
 // Words that only look like a form, or are one of a word nobody uses
-const PLAIN = list("his its during ms jones holmes feed weed reed greed seed speed breed need deed naked wicked sacred series species physics jeans trousers scissors ceiling inning");
+const PLAIN = list("as his its during ms jones holmes feed weed reed greed seed speed breed need deed naked wicked sacred series species physics jeans trousers scissors ceiling inning");
 // Regular forms with an everyday meaning of their own
 const OWN = list(`
 according including regarding concerning considering provided thanks means being others

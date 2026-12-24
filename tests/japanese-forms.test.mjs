@@ -15,9 +15,10 @@ const words = [
 	entry(15, ['槌'], ['つち'], 'n', 'hammer', { common: false }), entry(16, ['貰う'], ['もらう'], 'v5u', 'to receive', uk), entry(17, ['初めて'], ['はじめて'], 'adv', 'for the first time'), entry(18, ['始める'], ['はじめる'], 'v1', 'to begin'), entry(19, ['冷たい'], ['つめたい'], 'adj-i', 'cold'),
 	entry(20, ['詰める'], ['つめる'], 'v1', 'to stuff'), entry(21, ['高い'], ['たかい'], 'adj-i', 'high'), entry(22, ['多角'], ['たかく'], 'n', 'many-sided', { common: false }), entry(23, ['良い', 'いい'], ['いい', 'よい'], 'adj-ix', 'good'), entry(24, ['要る'], ['いる'], 'v5r', 'to need', { ...uk, common: false }),
 	entry(25, ['続ける'], ['つづける'], 'v1', 'to continue'), entry(26, ['続く'], ['つづく'], 'v5k', 'to go on'), entry(27, ['帰る'], ['かえる'], 'v5r', 'to go home'), entry(28, ['変える'], ['かえる'], 'v1', 'to change'), entry(29, ['食べる'], ['たべる'], 'v1', 'to eat'),
-	entry(30, ['寄港'], ['きこう'], 'n', 'calling at a port'), entry(31, ['気候'], ['きこう'], 'n', 'climate'), entry(32, ['聞く'], ['きく'], 'v5k', 'to hear')
+	entry(30, ['寄港'], ['きこう'], 'n', 'calling at a port'), entry(31, ['気候'], ['きこう'], 'n', 'climate'), entry(32, ['聞く'], ['きく'], 'v5k', 'to hear'),
+	entry(33, ['機能'], ['きのう'], 'n', 'function'), entry(34, ['昨日'], ['きのう'], 'n', 'yesterday'), entry(35, ['蛙'], ['かえる'], 'n', 'frog', uk), entry(36, [], ['か'], 'prt', 'question'), entry(37, ['課'], ['か'], 'n', 'lesson'), entry(38, ['何時か'], ['いつか'], 'adv', 'someday', uk), entry(39, ['五日'], ['いつか'], 'n', 'fifth day')
 ];
-const LEVELS = { 1: 5, 3: 5, 4: 5, 5: 5, 6: 4, 7: 5, 8: 5, 9: 1, 10: 5, 12: 5, 13: 5, 14: 3, 16: 4, 17: 5, 18: 4, 19: 5, 21: 5, 23: 5, 24: 5, 25: 3, 26: 4, 27: 5, 28: 3, 29: 5, 31: 3, 32: 5 };
+const LEVELS = { 1: 5, 3: 5, 4: 5, 5: 5, 6: 4, 7: 5, 8: 5, 9: 1, 10: 5, 12: 5, 13: 5, 14: 3, 16: 4, 17: 5, 18: 4, 19: 5, 21: 5, 23: 5, 24: 5, 25: 3, 26: 4, 27: 5, 28: 3, 29: 5, 31: 3, 32: 5, 33: 3, 34: 5, 37: 3, 38: 3, 39: 5 };
 before(async () => {
 	await openDatabase();
 	await (await load('/src/lib/server/dictionaries.ts')).importPack('jmdict', [{ format: 'jmdict', path: dictFile('jm.gz', `{\n"words": [\n${words.join(',\n')}]\n}`) }]);
@@ -57,6 +58,16 @@ test('a word typed in kana is shown in kanji, unless it is usually written in ka
 	await call('dictionary', 'POST', { body: { word: tsuchi.word, deck_id: deck.id, entry: tsuchi.entry_id } });
 	assert.deepEqual((await call('cards', 'GET', { query: { deck_id: deck.id } })).body.map((c) => [c.word, c.reading]), [['土', 'つち']]);
 	assert.equal((await look('つち')).in_deck, true);
+});
+
+test('of words that sound the same, the one learnt first comes first', async () => {
+	await means({ きのう: 'yesterday', かえる: 'to go home', いつか: 'someday', 機能: 'function' });
+	assert.deepEqual((await look('きのう')).others.map((o) => o.word), ['機能']);
+	const { arrange } = await load('/src/lib/languages/japanese/server/order.ts');
+	const e = (word, rank, jlpt, word_class = 'noun') => ({ word, reading: 'か', rank, jlpt, word_class, senses: '[]' });
+	assert.deepEqual(arrange('か', [e('か', -0.9, null, 'other'), e('課', 5.7, 3), e('可', 5.8, 3), e('加', 6, null), e('彼', 26, 5)]).map((x) => x.word), ['か', '課', '可', '加', '彼'], 'the particle stays first, and rare spellings last');
+	const { extractWords } = await load('/src/lib/server/article.ts');
+	assert.ok((await extractWords('きのう帰った。', 'Japanese')).some((w) => w.translation === 'yesterday'), 'in articles too');
 });
 
 test('a list of words is taken as it is written', async () => {

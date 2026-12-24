@@ -4,7 +4,7 @@ import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cells } from "../levels";
 import type { LanguageRules } from "../server";
-import { accentTwins, capital, everydayRank, firstKnown, formOrWord, gender, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
+import { accentTwins, capital, everydayRank, firstKnown, formOrWord, gender, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, smallLetters, withAccents } from "../shared";
 import { GRAMMAR } from "./grammar";
 
 const LANG = "Spanish";
@@ -42,7 +42,7 @@ function withArticle(e: any): string | null {
 const prefer = mostUsed(LANG, (form, verb) => (form === verb.slice(0, -1) + "les" ? 60 : /[aeé]s$/.test(form) ? 15 : 2), { sales: "salir" }); // animales as anima + les is rare
 
 async function baseForm(word: string, guess: boolean): Promise<string | null> {
-  const found = await formOrWord(word, LANG, AS_FORM, prefer);
+  const found = await formOrWord(await smallLetters(word, LANG), LANG, AS_FORM, prefer);
   if (found || !guess) return found;
   const lower = word.toLowerCase(), spellings = [lower, ...withAccents(lower, ACCENTS)];
   return firstKnown([capital(lower), ...spellings, ...spellings.map(capital)], LANG, prefer);

@@ -5,7 +5,7 @@ import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel, cells } from "../levels";
 import type { LanguageRules } from "../server";
 import { cyrillic, rule, type Rules } from "../cyrillic";
-import { accentTwins, capital, everydayRank, firstKnown, formOrWord, isPlace, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
+import { accentTwins, capital, everydayRank, firstKnown, formOrWord, isPlace, otherSpelling, relatedForms, saysMeaning, smallLetters, withAccents } from "../shared";
 import { wordsSpelled } from "../typed";
 import { GRAMMAR } from "./grammar";
 import { plain } from "./index";
@@ -31,7 +31,7 @@ const LATIN: Rules = [
 ];
 
 async function baseForm(word: string, guess: boolean): Promise<string | null> {
-  const typed = plain(word), found = await known(typed);
+  const typed = await smallLetters(plain(word), LANG), found = await known(typed);
   if (found) return found;
   const lower = typed.toLowerCase();
   // створюється → створює, of створювати

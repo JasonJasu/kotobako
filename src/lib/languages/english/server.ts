@@ -4,8 +4,10 @@ import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel, cells } from "../levels";
 import type { LanguageRules } from "../server";
+import { smallLetters } from "../shared";
 import { GRAMMAR } from "./grammar";
 import { formMeans } from "./forms";
+import { arrange } from "./usual";
 
 const LANG = "English";
 
@@ -29,8 +31,8 @@ export const english: LanguageRules = {
   parsers: { levels: levelList },
   textFiles: ["levels"],
   grammar: GRAMMAR,
-  async baseForm(word) {
-    const form = await listed(word, LANG);
+  async baseForm(typed) {
+    const word = await smallLetters(typed, LANG), form = await listed(word, LANG);
     if (!form) return (await formOf(word, LANG)) ?? listed(asName(word), LANG);
     const [base] = await baseWords(form, LANG);
     return base && formMeans(form, base) === "base" ? base : form;
@@ -41,6 +43,7 @@ export const english: LanguageRules = {
     const form = base === word ? word : lower;
     return { ...(own && { own_entry: own }), form_of: (await baseWords(form, LANG)).filter((b) => b !== base && formMeans(form, b) !== "own").slice(0, 2) };
   },
+  arrange,
   isPhrase: async (text) => (await listed(asName(text), LANG)) !== null, // new zealand
   // march and March, turkey and Turkey
   async alike(typed, word) {

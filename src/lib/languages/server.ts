@@ -2,7 +2,7 @@
 // as words with spaces between them, which are looked up as they are and in the forms its dictionary lists.
 import type { Parser } from "#lib/server/pack-writer.ts";
 import type { Pack } from "#lib/server/packs.ts";
-import type { EnglishMatch, FoundWord, Hit, WordPart } from "#lib/server/entries.ts";
+import type { EnglishMatch, Entry, FoundWord, Hit, WordPart } from "#lib/server/entries.ts";
 import type { WordData } from "#lib/server/lookup.ts";
 import type { GrammarPoint } from "./grammar";
 import type { Name } from "./japanese/server/names";
@@ -23,6 +23,8 @@ type Card = { word: string; reading: string | null; language: string; translatio
 export interface Character { literal: string; meanings: string; readings: string; grade?: number | null; strokes?: number | null; written?: { label: string; characters: string[] }[] } // `written`: the same character in another way of writing
 export interface CharacterWord { id: number; word: string; reading: string | null; level?: number | null; translation: string }
 
+export type Arranged = Pick<Entry, "word" | "reading" | "jlpt" | "word_class" | "senses" | "rank">;
+
 export interface LanguageRules {
   packs: Pack[]; // its dictionaries
   parsers?: Record<string, Parser>; // for files in a format of their own, by the name of the format
@@ -30,6 +32,7 @@ export interface LanguageRules {
 
   // Looking up
   baseForm?(word: string, guess: boolean, typed?: boolean): Promise<string | null>; // the word to look up: 潤んだ → 潤む. Only with `guess` may it be uncertain. `typed` when someone looks it up, and not when it comes from a list
+  arrange?<T extends Arranged>(form: string, entries: T[]): T[]; // the entries of a form, the likeliest and its everyday meaning first
   heading?(base: string, word: string): string; // how to show the word someone typed: つち as 土
   isPhrase?(text: string): Promise<boolean>; // several words in a list that belong together, though the dictionary lists them otherwise
   related?(word: string, base: string): Promise<Pick<WordData, "own_entry" | "form_of">>; // what else the typed form is

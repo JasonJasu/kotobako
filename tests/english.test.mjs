@@ -50,7 +50,7 @@ test('either can be saved as a card', async () => {
 });
 
 test('meanings say when a word is used, but not its grammar', async () => {
-	assert.deepEqual((await look('tanha')).meaning.split('\n'), ['1. (Buddhism) Cravings; desires.', '2. (slang, UK, of a person (or animal)) A part (small).', '3. Plain.', '4. To rid.']);
+	assert.deepEqual((await look('tanha')).meaning.split('\n'), ['1. (Buddhism) Cravings; desires.', '2. Plain.', '3. To rid.', '4. (slang, UK, of a person (or animal)) A part (small).'], 'slang comes last');
 	assert.equal((await look('tanha')).translation, '(Buddhism) Cravings; desires.');
 });
 
@@ -58,4 +58,23 @@ test('months and countries are found, also in small letters', async () => {
 	for (const [typed, word] of [['Ukraine', 'Ukraine'], ['ukraine', 'Ukraine'], ['united states of america', 'United States of America'], ['march', 'march'], ['March', 'March']]) assert.equal((await look(typed)).word, word);
 	assert.deepEqual([(await look('march')).alike.map((w) => w.word), (await look('March')).alike.map((w) => w.word), (await look('ukraine')).alike, (await look('walk')).alike], [['March'], ['march'], [], []]);
 	assert.equal((await look('Smith')).code, 'not_found', 'surnames are left out');
+});
+
+test('everyday words and meanings come before rare ones', async () => {
+	const entry = (word, pos, ...glosses) => JSON.stringify({ word, pos, senses: glosses.map((g) => ({ glosses: [g.replace(/^\([^)]*\) /, '')], raw_glosses: [g] })) });
+	const { importPack } = await load('/src/lib/server/dictionaries.ts');
+	await importPack('wiktionary-english', [{ format: 'wiktionary', path: dictFile('en2.gz', [
+		entry('apple', 'noun', 'The fruit of the tree Malus.', 'The wood of the apple tree.', 'A ball.'), entry('Apple', 'noun', 'A computer produced by the company Apple Inc.'), entry('friend', 'noun', 'A person whose company one enjoys.', 'A helper.', 'A supporter.'),
+		entry('Friend', 'noun', 'A Quaker.'), entry('we', 'pron', 'Excluding the person(s) being addressed.'), entry('We', 'pron', 'Honorific alternative letter-case form of we.'), entry('turkey', 'noun', 'A bird.', 'The meat of it.', 'A failure.'),
+		JSON.stringify({ word: 'Turkey', pos: 'name', senses: [{ glosses: ['A country located in Eastern Thrace.'] }] }), entry('address', 'noun', '(obsolete) Guidance; help.', 'Where someone lives.'), entry('listen', 'verb', '(intransitive except in archaic usage) To use one\'s hearing.', 'To obey.'),
+		entry('robot', 'noun', '(now historical) A system of serfdom.'), entry('robot', 'noun', 'A machine built to do a task.'), entry('for', 'conj', '(formal, literary) Because.'), entry('for', 'prep', 'Towards; in the direction of.')
+	].join('\n')) }]);
+	const found = {}; for (const w of ['Apple', 'Friend', 'We', 'Turkey', 'apple']) found[w] = (await look(w)).word;
+	assert.deepEqual(found, { Apple: 'apple', Friend: 'friend', We: 'we', Turkey: 'Turkey', apple: 'apple' });
+	const first = {}; for (const w of ['address', 'listen', 'robot', 'for', 'we']) first[w] = (await look(w)).translation;
+	assert.deepEqual(first, { address: 'Where someone lives.', listen: "(intransitive except in archaic usage) To use one's hearing.", robot: 'A machine built to do a task.', for: 'meant for someone or something; because of; during: a gift for you, for two hours', we: 'I and one or more other people' });
+	const { extractWords } = await load('/src/lib/server/article.ts');
+	assert.deepEqual((await extractWords('We like it. Friend, listen.', 'English')).map((w) => w.word), ['we', 'friend', 'listen']);
+	await db.execute({ sql: 'INSERT INTO decks (id,name,language) VALUES (?,?,?)', args: ['caps', 'Caps', 'English'] });
+	assert.equal((await call('dictionary', 'POST', { body: { word: 'Apple', deck_id: 'caps' } })).body.word, 'apple');
 });

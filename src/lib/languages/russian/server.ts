@@ -4,7 +4,7 @@ import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import type { LanguageRules } from "../server";
 import { cyrillic, rule, type Rules } from "../cyrillic";
-import { capital, everydayRank, firstKnown, formOrWord, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
+import { capital, everydayRank, firstKnown, formOrWord, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, smallLetters, withAccents } from "../shared";
 import { wordsSpelled } from "../typed";
 import { unstressed } from "../writing";
 import { GRAMMAR } from "./grammar";
@@ -28,7 +28,7 @@ const PLAIN: Record<string, string> = {
 const prefer = mostUsed(LANG, () => 2, { черт: "чёрт" });
 
 async function baseForm(word: string, guess: boolean): Promise<string | null> {
-  const typed = unstressed(word), found = await formOrWord(typed, LANG, AS_FORM, prefer);
+  const typed = await smallLetters(unstressed(word), LANG), found = await formOrWord(typed, LANG, AS_FORM, prefer);
   if (found || !guess) return found;
   const lower = typed.toLowerCase();
   return firstKnown([capital(lower), ...withAccents(lower, { е: "ё" })], LANG, prefer);
