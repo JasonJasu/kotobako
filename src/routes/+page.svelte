@@ -286,7 +286,10 @@
     {:else if empty}
       <div class="done">
         <div class="done-mark jp">{stats.total ? '完' : '始'}</div>
-        {#if !stats.total}
+        {#if !stats.total && app.isNew}
+          <p>Welcome to Kotoba! First, get a dictionary for the language you want to learn.</p>
+          <div class="done-btns"><a class="disc-btn" href="/dictionary#dictionaries">Choose a dictionary</a></div>
+        {:else if !stats.total}
           <p>This deck is empty. Look up a word in the <a href="/dictionary">dictionary</a> and save it, or import words and make a ready-made deck under <a href="/decks">Decks</a>.</p>
         {:else}
           <p>{practice ? 'You practised every card.' : 'All done for now.'}{#if stats.reviewedToday}{' '}You reviewed {stats.reviewedToday} card{stats.reviewedToday === 1 ? '' : 's'} today.{/if}
@@ -351,7 +354,8 @@
 .legend { display:flex; justify-content:space-between; padding:5px 14px; border-top:1px solid var(--ctp-surface0); color:var(--ctp-subtext0); flex-shrink:0; }
 .disc-err { background:none; border:none; font-family:var(--font-ui); font-size:14px; color:var(--ctp-peach); cursor:pointer; }
 .done { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:20px; text-align:center; color:var(--ctp-subtext1); font-size:16px; line-height:1.6; }
-.done a { color:var(--ctp-blue); }
+.done p a { color:var(--ctp-blue); }
+a.disc-btn { text-decoration:none; }
 .done-mark { font-size:64px; color:var(--ctp-mauve); line-height:1; }
 .done-btns { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
 .legend { justify-content:center; font-size:13px; }

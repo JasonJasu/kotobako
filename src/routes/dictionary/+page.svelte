@@ -69,7 +69,7 @@
     q; entry; lang;
     if (ready) untrack(() => { query = q; look(); });
   });
-  $effect(() => { if (page.url.hash === '#dictionaries') packsOpen = true; });
+  $effect(() => { if (app.isNew || page.url.hash === '#dictionaries') packsOpen = true; });
   $effect(() => { if (!untrack(() => q) && matchMedia('(hover: hover)').matches) input.focus(); });
 
   function submit(e: SubmitEvent) {
@@ -259,7 +259,7 @@
       </section>
     {/each}
   {/if}
-  {#if !q}<p class="hint">Look up one word, or several separated by spaces.</p>
+  {#if !q}<p class="hint">{app.isNew ? 'Install the dictionary of the language you want to learn. Then you can look up words here.' : 'Look up one word, or several separated by spaces.'}</p>
     {#if ready}
       <WorthSaving language={lang} {address} version={changes} onchange={() => changes++} />
       <SearchHistory language={lang} {address} version={changes} onchange={() => changes++} />

@@ -5,3 +5,12 @@ node_modules
 backup*
 *.db
 *.db-*
+*.zip
+.env*
+.claude
+.vscode
+HANDOFF.md
+voice-engine.txt
+docs
+tests
+nix

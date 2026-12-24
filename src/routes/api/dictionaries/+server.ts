@@ -2,6 +2,7 @@ import { readBody } from "#lib/server/body.ts";
 import { updateErrors } from "#lib/server/dictionary-updates.ts";
 import { json } from "@sveltejs/kit";
 import { installPack, listPacks, removePack } from "#lib/server/dictionaries.ts";
+import { matchFirstDeck } from "#lib/server/first-deck.ts";
 
 export async function GET() {
   return json((await listPacks()).map((p) => ({ ...p, error: updateErrors.get(p.id) })));
@@ -20,6 +21,7 @@ export async function POST({ request }) {
       try {
         const entries = await installPack(id, (p) => send({ status: "progress", ...p }), { ifNewer: ifNewer === true });
         updateErrors.delete(id);
+        await matchFirstDeck();
         send({ status: "complete", entries });
       } catch (e: any) {
         console.error("[dictionaries] install failed:", e);

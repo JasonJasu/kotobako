@@ -20,6 +20,8 @@
     const all = app.packs.filter((p: any) => p.old && !p.installing), small = all.filter((p: any) => !p.large);
     return small.length ? small : all;
   });
+  // Add-ons are only useful together with their dictionary
+  const shown = $derived(app.packs.filter((p: any) => p.installed || !p.extra || app.hasPack(p.language)));
   const day = (t: number) => new Date(t * 1000).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' });
   function notNow() {
     later = Date.now() + 30 * 86400_000;
@@ -58,7 +60,7 @@
   }
   async function finish() {
     work.id = '';
-    await app.loadPacks().catch(() => {});
+    await Promise.all([app.loadPacks(), app.loadDecks()]).catch(() => {}); // the first dictionary decides the first deck's language
     onchange?.();
   }
 </script>
@@ -81,7 +83,8 @@
             <span>Include {p.language}<small>A {p.downloadMB} MB download, so it's checked every three months.</small></span></label>
         {/each}
       {/if}
-      {#each app.packs as p (p.id)}
+      {#if shown.length < app.packs.length}<p class="more">Some dictionaries have add-ons, such as levels and stroke order. They appear here once the dictionary is installed.</p>{/if}
+      {#each shown as p (p.id)}
         <div class="row">
           <div class="pack">
             <div><strong>{p.language}</strong> {p.name}</div>
@@ -115,4 +118,5 @@
   .auto { display:flex; gap:10px; align-items:flex-start; margin-bottom:12px; }
   .inner { margin-left:28px; }
   .auto small { display:block; }
+  .more { margin-bottom:12px; }
 </style>

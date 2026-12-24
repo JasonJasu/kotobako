@@ -37,3 +37,6 @@ backup-ollama-version/
 
 # Notes for continuing work in another session
 HANDOFF.md
+
+# Made by npm run zip
+/kotoba.zip

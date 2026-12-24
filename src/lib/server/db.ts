@@ -138,6 +138,8 @@ export async function dailyBackup(now = new Date()): Promise<string | null> {
   return path;
 }
 
+export const FIRST_DECK = { name: "My Words", language: "Japanese" };
+
 export async function initializeDB(db: Client): Promise<Client> {
   const version = Number((await db.execute("PRAGMA user_version")).rows[0].user_version);
   if (version > MIGRATIONS.length) throw new Error("kotoba.db was made by a newer version of Kotoba");
@@ -152,7 +154,7 @@ export async function initializeDB(db: Client): Promise<Client> {
   if (!(await db.execute("SELECT id FROM decks WHERE deleted_at IS NULL LIMIT 1")).rows.length) {
     await db.execute({
       sql: "INSERT INTO decks (id, name, language) VALUES (?,?,?)",
-      args: [randomUUID(), "My Words", "Japanese"],
+      args: [randomUUID(), FIRST_DECK.name, FIRST_DECK.language],
     });
   }
   return db;

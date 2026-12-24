@@ -19,7 +19,7 @@ It is made for **Japanese** first, and also works with English, German, Indonesi
 
 ## Start
 
-You need [Node.js](https://nodejs.org) 22.17 or newer.
+You need [Node.js](https://nodejs.org), a free program: the version marked LTS, or any from 22.17 except 23. If you got Kotoba as a zip file, unzip all of it first.
 
 **On Windows**, double-click **Start Kotoba.cmd**.
 
@@ -30,14 +30,15 @@ npm install
 npm start
 ```
 
-Then open http://localhost:3456. The first start takes a little longer because the app is being built. Close the window it runs in to stop it.
+Then open http://localhost:3456. The first start needs internet and takes a few minutes, because it fetches the parts Kotoba is built from. There is nothing else to set up: Kotoba makes its own database. Close the window it runs in to stop it.
 
 ## Your first deck
 
 1. Open **Dictionary → Dictionaries** and install the dictionary for your language.
-2. Open **Decks → New deck**, name it and choose the language. You can also start with a ready-made deck, such as JLPT N5, HSK 1 or A1.
-3. Open **Dictionary**, choose the deck under **Save words to**, look up a word and press **Save**.
-4. Open **Study** to review your cards.
+2. Look up a word there and press **Save**. It goes to **My Words**, a deck in the language of your first dictionary.
+3. Open **Study** to review your cards.
+
+For another language, or a ready-made deck such as JLPT N5, HSK 1 or A1, open **Decks → New deck**. Under **Save words to** on the Dictionary page, you choose the deck.
 
 The deck you choose decides which dictionary is searched.
 
@@ -166,6 +167,8 @@ docker run -p 3000:3000 -v kotoba-data:/data -e KOTOBA_PASSWORD=choose-one kotob
 
 The password is required here, because Kotoba can't tell your computer from others inside a container.
 
+The image has no decks, cards or dictionaries in it: those are in the volume `kotoba-data`, which stays on your computer. Everyone who runs the image starts empty and chooses their own password.
+
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `PORT`, `HOST` | Where to listen | `3456` (`3000` in Docker), `0.0.0.0` |
@@ -179,6 +182,7 @@ The password is required here, because Kotoba can't tell your computer from othe
 npm run dev     # development server on http://localhost:5173
 npm test        # tests, on temporary databases
 npm run check   # types
+npm run zip     # kotoba.zip, to give to someone: the last commit, without your cards or dictionaries
 ```
 
 Built with [SvelteKit](https://svelte.dev), TypeScript and SQLite.
