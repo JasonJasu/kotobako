@@ -90,10 +90,10 @@ Each dictionary is a separate add-on under **Dictionary → Dictionaries**. You 
 | German | 99 MB | Articles and plurals (das Haus, die Häuser), split verbs (steht … auf → aufstehen), long words taken apart, and typing without ä, ö, ü or ß |
 | Indonesian | 11 MB | Prefixes, endings and doubled words: bukunya → buku |
 | Chinese | 4 MB | |
-| Korean | 22 MB | Basic support |
-| French | 59 MB | Basic support, without le and la |
-| Spanish | 103 MB | Basic support, without el and la |
-| Russian | 91 MB | Basic support |
+| Korean | 22 MB | Finds words with their endings: 학교에서 → 학교 |
+| French | 59 MB | Finds words without their accents, and after l' and qu'. Does not show le or la |
+| Spanish | 103 MB | Finds words without their accents. Does not show el or la |
+| Russian | 91 MB | Finds forms of words, with or without stress marks |
 
 Looking up the German plural Häuser finds Haus, with its article:
 
@@ -180,7 +180,7 @@ Built with [SvelteKit](https://svelte.dev), TypeScript and SQLite.
 
 To add a language that has a Wiktionary dictionary on [kaikki.org](https://kaikki.org):
 
-1. Make a folder for it in `src/lib/languages`. `index.ts` says how it is written, and `server.ts` lists its dictionaries. `french` is the smallest example.
+1. Make a folder for it in `src/lib/languages`. `index.ts` says how it is written, and `server.ts` lists its dictionaries. `indonesian` is a small example. Rules that several languages share are in `shared.ts`.
 2. Add it to `src/lib/languages/index.ts` and `src/lib/languages/server.ts`.
 
 A language works with just that. When it needs rules of its own, such as finding the base form of a word, add them to its `server.ts`; `src/lib/languages/server.ts` lists what is possible. A dictionary in another format also needs a parser there.

@@ -160,12 +160,13 @@ export async function searchEnglish(query: string, lang: string): Promise<Englis
   }));
 }
 
-// A meaning that is exactly the query beats one that mentions it, and earlier meanings beat later ones
+// A meaning that is exactly the query beats one that mentions it, earlier meanings beat later ones, and words still in use beat old ones
+const OLD = /^\([^)]*\b(archaic|obsolete|dated|rare|historical)\b/;
 function scoreSenses(senses: string[], q: string, between: string | RegExp) {
   let best = { score: 0, sense: senses[0], exact: false };
   senses.forEach((sense, i) => sense.split(between).forEach((gloss, j) => {
     const g = normalizeGloss(gloss);
-    const score = g === q ? 100 - i * 10 - j * 3
+    const score = g === q ? 100 - i * 10 - j * 3 - (OLD.test(sense) ? 40 : 0)
       : ` ${g} `.includes(` ${q} `) ? 45 - i * 5 - j - Math.min(g.length - q.length, 20)
       : 0;
     if (score > best.score) best = { score, sense, exact: g === q };
@@ -251,14 +252,14 @@ export async function containing(text: string, lang: string, except?: number): P
 }
 
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => String.fromCodePoint(from + i));
-const HIRAGANA = range(0x3041, 0x3096), KATAKANA = [...range(0x30A1, 0x30FA), "ー"], LATIN = range(97, 122);
+const HIRAGANA = range(0x3041, 0x3096), KATAKANA = [...range(0x30A1, 0x30FA), "ー"], LATIN = range(97, 122), CYRILLIC = [...range(0x430, 0x44F), "ё"];
 
 // Words one wrong, missing, extra or swapped character away, wherever it is: コンピョーター → コンピューター, クリスト教 → キリスト教
 async function oneAway(chars: string[], lang: string) {
   const db = await getDictDB();
   const word = chars.join(""), rest = chars.slice(1).join("");
   if (chars.length > 20) return [];
-  const letters = [...(/[\u3041-\u3096]/.test(word) ? HIRAGANA : []), ...(/[\u30A1-\u30FA]/.test(word) ? KATAKANA : []), ...(/[a-z]/.test(word) ? LATIN : [])];
+  const letters = [...(/[\u3041-\u3096]/.test(word) ? HIRAGANA : []), ...(/[\u30A1-\u30FA]/.test(word) ? KATAKANA : []), ...(/[a-z]/.test(word) ? LATIN : []), ...(/[а-я]/.test(word) ? CYRILLIC : [])];
   const tries = new Set<string>();
   for (let i = 0; i <= chars.length; i++) {
     const before = chars.slice(0, i).join(""), after = chars.slice(i + 1).join("");

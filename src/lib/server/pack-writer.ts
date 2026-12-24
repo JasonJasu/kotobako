@@ -24,6 +24,7 @@ export class PackWriter {
   get language() {
     return this.pack.language;
   }
+  plain = new Set<string>(); // words that were given their everyday meaning
   tags: Record<string, string> = {}; // JMdict's short codes → what they mean
   private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], readings: [], strokes: [], parts: [], synonyms: [], contrasts: [], links: [], names: [], explanations: [], "glosses(rowid, senses)": [] };
   constructor(

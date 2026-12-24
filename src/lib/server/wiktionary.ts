@@ -4,6 +4,7 @@ import { rules } from "#lib/languages/server.ts";
 import type { Example } from "./dict-db";
 import type { Parser } from "./pack-writer";
 
+const NOT_FORMS = new Set(["table-tags", "inflection-template", "class", "romanization"]);
 const CLASSES: Record<string, string> = { noun: "noun", name: "noun", verb: "verb", adj: "adjective", adv: "adverb", phrase: "expression", proverb: "expression", intj: "expression" };
 
 export const wiktionary: Parser = (line, w) => {
@@ -12,9 +13,12 @@ export const wiktionary: Parser = (line, w) => {
   const own = rules(w.language).wiktionary ?? {};
   const spelling = own.spelling ?? ((s: string) => s);
   const name = !!own.keepsName?.(e);
-  if (!e.word || (["name", "character", "symbol", "romanization"].includes(e.pos) && !name)) return;
+  if (!e.word || (["name", "character", "symbol", "syllable", "romanization"].includes(e.pos) && !name)) return;
   const word = spelling(e.word);
   const inflection = (form: string, lemma: string) => { if (!own.notForms?.has(form)) w.inflection(form, lemma); };
+  const key = `${word} ${e.pos}`;
+  const plain = w.plain.has(key) ? undefined : own.plainMeaning?.(word, e.pos); // for its first entry
+  if (plain) w.plain.add(key);
   const senses: string[] = [];
   const labels: string[] = [];
   const examples: Example[] = [];
@@ -35,7 +39,7 @@ export const wiktionary: Parser = (line, w) => {
       if (!own.ownMeaning?.test(gloss ?? "")) continue;
     }
     if (!gloss) continue;
-    const other = own.onlyAnother?.(gloss);
+    const other = plain ? null : own.onlyAnother?.(gloss);
     if (other) {
       if (other.toLowerCase() !== word.toLowerCase()) inflection(word, spelling(other));
       continue;
@@ -48,8 +52,11 @@ export const wiktionary: Parser = (line, w) => {
       if (x.text && x.text.length < 160) examples.push({ text: x.text, en: x.english ?? x.translation });
     }
   }
-  if (!senses.length) return;
-  const plain = own.plainMeaning?.(word, e.pos);
+  if (!senses.length && !plain) {
+    const base = own.formsOfForms && e.senses?.find((s: any) => s.form_of)?.form_of[0].word;
+    if (base) for (const f of own.forms?.(e, word) ?? e.forms ?? []) if (f.form && f.tags?.length && !/[\s-]/.test(f.form) && !f.tags.some((t: string) => NOT_FORMS.has(t))) inflection(spelling(f.form), spelling(base));
+    return;
+  }
   if (plain) {
     senses.unshift(plain);
     labels.unshift("");
@@ -59,7 +66,7 @@ export const wiktionary: Parser = (line, w) => {
     const tags: string[] = f.tags ?? [];
     if (f.form && own.isSplitForm?.(e.pos, f.form, word)) inflection(f.form, word);
     if (tags.includes("romanization")) romanized ??= f.form;
-    else if (f.form && !/[\s-]/.test(f.form) && !tags.some((t) => ["table-tags", "inflection-template", "class"].includes(t)))
+    else if (f.form && !/[\s-]/.test(f.form) && !tags.some((t) => NOT_FORMS.has(t)))
       inflection(spelling(f.form), word);
   }
   const ipa = e.sounds?.find((s: any) => s.ipa)?.ipa ?? null;

@@ -123,7 +123,7 @@ async function exampleWords(lang: string, root: (word: string) => string): Promi
   if (counted?.key === key) return counted.words;
   const words = new Map<string, number>();
   for (const r of (await db.execute({ sql: "SELECT examples FROM entries WHERE language=? AND examples<>'[]'", args: [lang] })).rows) {
-    for (const { text } of JSON.parse(String(r.examples)) as Example[]) for (const w of text.toLowerCase().match(/\p{L}+/gu) ?? []) {
+    for (const { text } of JSON.parse(String(r.examples)) as Example[]) for (const w of text.toLowerCase().match(/\p{L}[\p{L}\p{M}]*/gu) ?? []) {
       const plain = root(w);
       words.set(plain, (words.get(plain) ?? 0) + 1);
     }

@@ -29,7 +29,9 @@ async function findWord(text: string, { word, reading, language }: { word: strin
   if (findInSentence) return findInSentence(text, word, reading);
   if (segment) return (await segment([text]))[0].includes(word) ? [text.indexOf(word), word] : null;
   for (const m of text.matchAll(/\p{L}[\p{L}\p{M}'’-]*/gu)) {
-    if (m[0].toLowerCase() === word.toLowerCase() || (await findBaseForm(m[0], language)) === word) return [m.index, m[0]];
+    if (m[0].toLowerCase() === word.toLowerCase() || (await findBaseForm(m[0], language)) === word) {
+      return [m.index, attachedEndings && m[0].startsWith(word) ? word : m[0]]; // the ending stays in sight
+    }
   }
   const at = text.toLowerCase().indexOf(word.toLowerCase()); // several words, or a language with endings attached
   return at >= 0 && (/\s/.test(word) || attachedEndings) ? [at, text.slice(at, at + word.length)] : null;

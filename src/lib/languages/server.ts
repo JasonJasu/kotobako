@@ -74,6 +74,7 @@ export interface WiktionaryRules {
   hiddenLabel?: RegExp;
   plainMeaning?(word: string, pos: string): string | undefined; // the everyday meaning, where the dictionary's first is odd
   forms?(e: any, word: string): any[]; // the listed forms to use
+  formsOfForms?: boolean; // forms have forms of their own: devenu, of devenir, has devenue
   isSplitForm?(pos: string, form: string, word: string): boolean; // forms with a space worth keeping: steht auf
   notForms?: Set<string>; // listed as a form of another word by mistake
   reading?(e: any, ipa: string | null): string | null;
