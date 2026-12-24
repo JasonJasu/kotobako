@@ -98,7 +98,7 @@
   const kanji = $derived<string[]>(single && language(single.language).characters ? [...new Set<string>(single.word.match(/\p{Script=Han}/gu))].filter((k) => k !== '々') : []);
   const meanings = (text: string) => text.split('\n').filter(Boolean);
   // Readings first, for a kanji word; otherwise other words with the same spelling
-  const byReading = $derived(!!single && /\p{Script=Han}/u.test(single.word) && !!single.others?.some((o: any) => o.reading));
+  const byReading = $derived(!!single && !single.sound && /\p{Script=Han}/u.test(single.word) && !!single.others?.some((o: any) => o.reading));
   // The word shown and its alternatives stay in one order, so the buttons don't move when pressed
   const choices = $derived(!single?.others?.length ? [] : [{ entry_id: single.entry_id, word: single.word, reading: single.reading, translation: single.translation, now: true }, ...single.others]
     .toSorted((a: any, b: any) => a.entry_id - b.entry_id));
@@ -177,10 +177,10 @@
     {#if saveError}<p class="notice bad" role="alert">{saveError}</p>{/if}
 
     {#if choices.length}
-      <h2>{byReading ? 'Readings' : 'Words with this spelling'}</h2>
+      <h2>{byReading ? 'Readings' : single.sound ? `Words read ${single.sound}` : 'Words with this spelling'}</h2>
       <div class="choices">
         {#each choices as o (o.entry_id)}
-          <button aria-pressed={!!o.now} onclick={() => { if (!o.now) open(single.word, o.entry_id); }}>
+          <button aria-pressed={!!o.now} onclick={() => { if (!o.now) open(single.sound ?? single.word, o.entry_id); }}>
             <b class="jp">{byReading ? (o.reading ?? o.word) : o.word}{!byReading && o.reading && o.reading !== o.word ? `（${o.reading}）` : ''}</b><span>{o.translation}</span>
           </button>
         {/each}

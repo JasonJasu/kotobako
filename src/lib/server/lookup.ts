@@ -13,6 +13,7 @@ import { startingEase } from "#lib/srs.ts";
 export interface WordData {
   word: string;
   originalWord?: string;
+  sound?: string; // the kana that was looked up, when the word is shown in kanji
   own_entry?: number; // the form that was looked up is also a word of its own
   form_of?: string[]; // the word shown is also a form of these
   language: string;
@@ -79,9 +80,9 @@ export async function splitWords(text: string, lang: string): Promise<string[]> 
 
 // Dictionary form of a word (潤んだ → 潤む), or null if no installed dictionary has it.
 // With `guess`, a language may also work out forms its dictionary doesn't list.
-export async function findBaseForm(word: string, lang: string, guess = true): Promise<string | null> {
+export async function findBaseForm(word: string, lang: string, guess = true, typed = false): Promise<string | null> {
   const { baseForm } = rules(lang);
-  return baseForm ? baseForm(word, guess) : (await listed(word, lang)) ?? formOf(word, lang);
+  return baseForm ? baseForm(word, guess, typed) : (await listed(word, lang)) ?? formOf(word, lang);
 }
 
 // How hard a word is: by its level, or else as its language guesses
@@ -89,12 +90,12 @@ export async function difficulty(word: string, lang: string, common: boolean, le
   return levelDifficulty(lang, level) ?? (await rules(lang).difficulty?.(word, common)) ?? "intermediate";
 }
 
-// entryId picks one entry when several share the same spelling
-export async function lookup(word: string, lang: string, entryId = 0): Promise<WordData | null> {
+// entryId picks one entry when several share the same spelling. `typed` when someone looks the word up, and not when it comes from a list.
+export async function lookup(word: string, lang: string, entryId = 0, typed = false): Promise<WordData | null> {
   const db = await getDictDB();
   // An entry of the word itself was asked for: "went" as a noun
   const asked = entryId && (await db.execute({ sql: "SELECT 1 FROM forms WHERE language=? AND form=? AND entry_id=?", args: [lang, word, entryId] })).rows.length;
-  const base = asked ? word : await findBaseForm(word, lang);
+  const base = asked ? word : await findBaseForm(word, lang, true, typed);
   if (!base) return null;
   const rows = (await db.execute({
     sql: `SELECT e.*, f.reading FROM forms f JOIN entries e ON e.id=f.entry_id
@@ -102,7 +103,8 @@ export async function lookup(word: string, lang: string, entryId = 0): Promise<W
     args: [lang, base, entryId],
   })).rows as any[];
   const [top, ...rest] = rows;
-  const { explain, marksCommon, related } = rules(lang);
+  const { explain, heading, marksCommon, related } = rules(lang);
+  const shown = (typed && heading?.(base, top.word)) || base;
   const listedSenses: string[] = JSON.parse(top.senses).slice(0, 5);
   const senses = (await explain?.(listedSenses)) ?? listedSenses;
   const examples = (JSON.parse(top.examples) as Example[]).slice(0, 2);
@@ -110,7 +112,8 @@ export async function lookup(word: string, lang: string, entryId = 0): Promise<W
   return {
     entry_id: top.id,
     level: levelName(lang, level),
-    word: base,
+    word: shown,
+    ...(shown !== base && { sound: base }),
     originalWord: base !== word ? word : undefined,
     ...(await related?.(word, base)),
     language: lang,
@@ -118,7 +121,7 @@ export async function lookup(word: string, lang: string, entryId = 0): Promise<W
     meaning: senses.length > 1 ? senses.map((s, i) => `${i + 1}. ${s}`).join("\n") : senses[0],
     translation: senses[0],
     examples: examples.map((x) => (x.en ? `${x.text}\n${x.en}` : x.text)),
-    words: await keyWords(examples.map((x) => x.text), base, lang),
+    words: await keyWords(examples.map((x) => x.text), shown, lang),
     difficulty_hint: await difficulty(base, lang, !!top.common, level),
     frequency_hint: !marksCommon ? "sometimes" : top.common ? "common" : examples.length ? "sometimes" : "rare",
     word_class: top.word_class,

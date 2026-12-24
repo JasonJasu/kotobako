@@ -21,14 +21,14 @@ async function ownInLatin(word: string, lang: string) {
   return (await findEntries([own], lang)).get(own)!.some((e) => /[A-Z]/.test(e.word) && e.word.toLowerCase() === word.toLowerCase()) ? own : null;
 }
 
-async function lookupWord(word: string, lang: string | null, entry?: number) {
+async function lookupWord(word: string, lang: string | null, entry?: number, typed = false) {
   const found = await detectLanguage(word, lang);
   const { conjugation, parts } = rules(found);
-  const data = await lookup(word, found, entry);
+  const data = await lookup(word, found, entry, typed);
   if (data) {
     const inDeck = await getDB().execute({
-      sql: "SELECT c.reading FROM cards c JOIN decks d ON d.id=c.deck_id WHERE c.word=? AND c.language=? AND d.deleted_at IS NULL",
-      args: [data.word, found],
+      sql: "SELECT c.reading FROM cards c JOIN decks d ON d.id=c.deck_id WHERE c.word IN (?,?) AND c.language=? AND d.deleted_at IS NULL",
+      args: [data.word, data.sound ?? data.word, found],
     });
     return { ...(await present(data)), conjugation: (await conjugation?.(data)) ?? null, in_deck: inDeck.rows.some((r) => !r.reading || !data.reading || toHiragana(String(r.reading)) === toHiragana(data.reading)) };
   }
@@ -72,7 +72,7 @@ export async function GET({ url }) {
     }
   }
   if (words.length === 1) {
-    const data = await lookupWord(words[0], lang, Number(url.searchParams.get("entry")) || undefined);
+    const data = await lookupWord(words[0], lang, Number(url.searchParams.get("entry")) || undefined, true);
     const { alike, names: known, similar } = rules(data.language);
     const names = (await known?.find(words[0])) ?? [];
     if ("error" in data) {
@@ -87,7 +87,7 @@ export async function GET({ url }) {
     });
   }
   const results = [];
-  for (const w of words) results.push(await lookupWord(w, await typedLanguage(w, deckLang)));
+  for (const w of words) results.push(await lookupWord(w, await typedLanguage(w, deckLang), undefined, true));
   return json(results);
 }
 

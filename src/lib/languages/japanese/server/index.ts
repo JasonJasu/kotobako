@@ -1,5 +1,6 @@
 // Japanese: kana and kanji, words without spaces, inflection, names, pitch and grammar.
 import type { LanguageRules } from "../../server";
+import { related } from "./forms";
 import { GRAMMAR } from "./grammar";
 import { explanations, jawiktionary } from "./explanations";
 import { difficulty, kanjiHint, kanjiInfo, kanjiWords, neighbours } from "./kanji";
@@ -17,6 +18,9 @@ export const japanese: LanguageRules = {
   packs, textFiles,
   parsers: { ...parsers, jawiktionary },
   baseForm,
+  related,
+  // つち is 土, but もらう stays もらう, whose entry starts with the kana
+  heading: (base, word) => (/^[\u3041-\u309Fー]+$/.test(base) && /\p{Script=Han}/u.test(word) ? word : base),
   // A short kana word that resembles another is a typo, and splitting it gives nonsense
   parts: async (word, suggestions) => (suggestions.length && /^[\u3040-\u30FF]{1,7}$/.test(word) ? [] : wordParts(word)),
   similar: similarWords,

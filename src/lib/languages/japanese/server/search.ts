@@ -2,14 +2,20 @@
 import { getDictDB } from "#lib/server/dict-db.ts";
 import { findEntries, isForm, listed, type EnglishMatch } from "#lib/server/entries.ts";
 import { romajiToKana, toHiragana, toKatakana } from "../romaji";
+import { beforeTe, isMeant, wordsOf } from "./forms";
 import { analyzeJapanese } from "./reading";
 
 const LANG = "Japanese";
 
 // 潤んだ → 潤む
-export async function baseForm(word: string): Promise<string | null> {
+// `typed` when someone looks it up, and not when it comes from a list of words
+export async function baseForm(word: string, _guess = true, typed = false): Promise<string | null> {
   const known = await listed(word, LANG);
-  if (known) return known;
+  if (known && !typed) return known;
+  const [verb] = await wordsOf(word);
+  if (known) return verb && (await isMeant(word, verb)) ? verb.word : known;
+  const found = verb ?? (await beforeTe(word));
+  if (found) return found.word;
   // Un-inflect the last word, dropping trailing endings and particles until something matches
   const tokens = await analyzeJapanese(word);
   for (let i = tokens.length - 1; i >= 0; i--) {
@@ -33,9 +39,8 @@ export async function searchRomaji(query: string): Promise<EnglishMatch[]> {
   for (const kana of new Set([romajiToKana(query), romajiToKana(query, "お")])) {
     if (!kana) continue;
     for (const spelling of [kana, toKatakana(kana), toKatakana(kana).replace(/([オコソトノホモヨロゴゾドボポョ])ウ/g, "$1ー")]) {
-      const base = await baseForm(spelling);
-      if (!base) continue;
-      for (const e of ((await findEntries([base], LANG)).get(base) ?? []).slice(0, 5)) {
+      // kita is 来た, and 北
+      for (const base of new Set([await baseForm(spelling, true, true), await listed(spelling, LANG)])) for (const e of (base && (await findEntries([base], LANG)).get(base)?.slice(0, 5)) || []) {
         if (!found.has(e.id)) found.set(e.id, { entry_id: e.id, word: e.word, reading: e.reading, translation: JSON.parse(e.senses)[0], word_class: e.word_class, common: !!e.common });
       }
     }

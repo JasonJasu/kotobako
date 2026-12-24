@@ -29,7 +29,8 @@ export interface LanguageRules {
   textFiles?: string[]; // the formats that don't come as .gz
 
   // Looking up
-  baseForm?(word: string, guess: boolean): Promise<string | null>; // the word to look up: 潤んだ → 潤む. Only with `guess` may it be uncertain
+  baseForm?(word: string, guess: boolean, typed?: boolean): Promise<string | null>; // the word to look up: 潤んだ → 潤む. Only with `guess` may it be uncertain. `typed` when someone looks it up, and not when it comes from a list
+  heading?(base: string, word: string): string; // how to show the word someone typed: つち as 土
   isPhrase?(text: string): Promise<boolean>; // several words in a list that belong together, though the dictionary lists them otherwise
   related?(word: string, base: string): Promise<Pick<WordData, "own_entry" | "form_of">>; // what else the typed form is
   explain?(senses: string[]): Promise<string[]>; // completes meanings that only point to another word
