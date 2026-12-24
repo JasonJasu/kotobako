@@ -31,7 +31,7 @@ Next, open **Dictionary → Dictionaries** and install the dictionary for your l
 - **Read** example sentences with furigana, and see where the pitch falls (install **Pitch accent** under Dictionary → Dictionaries). Furigana is automatic, so it is occasionally wrong.
 - **Learn grammar**: 90 points from N5 to N3 with examples, which can be studied as cards.
 - **Look up** verbs and adjectives with all their conjugations.
-- **Look up names** of people and places: 山田 is やまだ, a surname. This needs the **Names of people and places** add-on under Dictionary → Dictionaries.
+- **Look up names** of people and places: 山田 is やまだ, a surname. Word lists can contain names too. This needs the **Names of people and places** add-on under Dictionary → Dictionaries.
 - **Compare** words with similar ones and opposites. Similar words need the **Similar words** add-on under Dictionary → Dictionaries.
 - **Explore** each kanji's readings, common words and stroke order, find a kanji by its parts, and practise with kana tables. Stroke order and parts need the **Stroke order + kanji parts** add-on under Dictionary → Dictionaries.
 - **Choose** light or dark, or match your device, under Settings.

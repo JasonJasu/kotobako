@@ -14,10 +14,14 @@ after(cleanup);
 test('works without the name dictionary', async () => {
 	const miss = await look('山田');
 	assert.deepEqual([miss.code, miss.names], ['not_found', []]);
+	const { body } = await call('import', 'POST', { body: { words: '山田 山田（やまだ） 猫', deck_id: deck } });
+	const events = body.trim().split('\n\n').map((e) => JSON.parse(e.slice(6)));
+	assert.deepEqual(events.map((e) => e.status), ['not_found', 'not_found', 'done', 'complete']);
+	assert.deepEqual(events[0].names, []);
 });
 
 test('finds names, the usual reading first', async () => {
-	assert.equal(await installNames(), 5);
+	assert.equal(await installNames(), 6);
 	const found = await look('山田');
 	assert.equal(found.code, 'name');
 	assert.deepEqual(found.names.map((n) => n.reading), ['やまだ', 'くまだ']);
@@ -46,6 +50,19 @@ test('saves a name with the chosen reading', async () => {
 	assert.equal((await save({ word: '山田', name: 'かわだ' })).status, 404);
 	const cards = (await db.execute("SELECT reading, translation FROM cards WHERE word='山田' ORDER BY rowid")).rows;
 	assert.deepEqual(cards.map((c) => c.translation), ['Kumada (surname)', 'Yamada (place, surname)']);
+});
+
+test('a word list finds names too, but only offers the unsure ones', async () => {
+	const id = (await call('decks', 'POST', { body: { name: 'Names', language: 'Japanese' } })).body.id;
+	const add = async (words) => (await call('import', 'POST', { body: { words, deck_id: id } })).body.trim().split('\n\n').map((e) => JSON.parse(e.slice(6))).slice(0, -1);
+	const done = await add('猫 山田 山田 山田（くまだ） トヨタ 宮崎駿');
+	assert.deepEqual(done.map((e) => e.status), ['done', 'done', 'skipped', 'done', 'done', 'done']);
+	assert.deepEqual([done[0].name, done[1].name], [undefined, 'やまだ, Yamada (place, surname)'], 'ordinary words come first');
+	const [rare, kana, wrong] = await add('山多 やまだ 山田（かわだ）');
+	assert.deepEqual([rare.status, rare.names.map((n) => n.word)], ['not_found', ['山多（やまだ）']], 'an unusual reading is only offered');
+	assert.deepEqual([kana.status, kana.names[0].word], ['not_found', '山田（やまだ）']);
+	assert.deepEqual([wrong.status, wrong.names], ['not_found', []]);
+	assert.equal((await add(rare.names[0].word))[0].status, 'done');
 });
 
 test('the name dictionary can be removed again', async () => {

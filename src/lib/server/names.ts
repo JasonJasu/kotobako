@@ -4,7 +4,7 @@ import { analyzeJapanese } from "./reading";
 import type { WordData } from "./lookup";
 import { romajiToKana, toHiragana } from "#lib/romaji.ts";
 
-export interface Name { word: string; reading: string; meaning: string; kinds: string[] }
+export interface Name { word: string; reading: string; meaning: string; kinds: string[]; usual: boolean }
 
 const KINDS: Record<string, string> = {
   surname: "surname", given: "given name", fem: "female name", masc: "male name", person: "person", place: "place", station: "station",
@@ -44,7 +44,7 @@ export async function findNames(text: string, most = 30): Promise<Name[]> {
     const tokens = await analyzeJapanese(word);
     const usual = toHiragana(tokens.map((t) => t.reading ?? t.surface_form).join("")) === toHiragana(reading);
     const known = tokens.length === 1 && tokens[0].pos_detail_1 === "固有名詞" && !!tokens[0].reading;
-    found.set(key, { word, reading, meaning: String(r.meaning), kinds, score: (usual ? (known ? 4 : 2) + (await fame(word)) : 0) + (kinds.includes("surname") ? 1 : 0) });
+    found.set(key, { word, reading, meaning: String(r.meaning), kinds, usual, score: (usual ? (known ? 4 : 2) + (await fame(word)) : 0) + (kinds.includes("surname") ? 1 : 0) });
   }
   return [...found.values()].sort((a, b) => b.score - a.score).slice(0, most).map(({ score, ...name }) => name);
 }

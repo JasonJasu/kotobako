@@ -4,8 +4,8 @@
   let importText = $state('');
   let importProg: any = $state(null);
   let importing = $state(false);
-  let importLog: { word: string; status: string }[] = $state([]);
-  let notFound: { word: string; suggestions: string[] }[] = $state([]);
+  let importLog: { word: string; status: string; name?: string }[] = $state([]);
+  let notFound: { word: string; suggestions: string[]; names: { word: string; meaning: string }[] }[] = $state([]);
   let importErrors: string[] = $state([]);
   let importConfirmed: Set<string> = $state(new Set()); // words to add without a dictionary entry
   let importMode: 'words' | 'article' = $state('words');
@@ -46,12 +46,12 @@
         }
         if (d.status === 'not_found') {
           failed.push(d.word);
-          notFound = [...notFound, { word: d.word, suggestions: d.suggestions }];
+          notFound = [...notFound, { word: d.word, suggestions: d.suggestions, names: d.names }];
         } else if (d.status === 'error') {
           failed.push(d.word);
           if (!importErrors.includes(d.error)) importErrors = [...importErrors, d.error];
         }
-        importLog = [...importLog.slice(-20), { word: d.word, status: d.status }];
+        importLog = [...importLog.slice(-20), { word: d.word, status: d.status, name: d.name }];
         importProg = d;
       }
     } catch (e: any) { importErrors = [e.message]; }
@@ -204,7 +204,7 @@
     <div class="import-log">
       {#each importLog.slice().reverse() as l}
         <div class={['log-line', { 'log-skip': l.status==='skipped', 'log-err': l.status==='error', 'log-spell': l.status==='not_found' }]}>
-          {l.status==='done'?'✓':l.status==='skipped'?'⟳':l.status==='not_found'?'?':'✗'} {l.word}
+          {l.status==='done'?'✓':l.status==='skipped'?'⟳':l.status==='not_found'?'?':'✗'} {l.word}{l.name ? ` · name: ${l.name}` : ''}
         </div>
       {/each}
     </div>
@@ -218,6 +218,9 @@
           <div class="actions">
             {#each nf.suggestions as s}
               <button class="btn" onclick={() => useSuggestion(nf.word, s)}>{s}</button>
+            {/each}
+            {#each nf.names as n}
+              <button class="btn" title={n.meaning} onclick={() => useSuggestion(nf.word, n.word)}>{n.word} · name</button>
             {/each}
             <button class="btn" onclick={() => addAnyway(nf.word)}>Add blank card</button>
           </div>

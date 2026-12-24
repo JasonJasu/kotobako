@@ -2,6 +2,7 @@ import { json } from "@sveltejs/kit";
 import { readBody } from "#lib/server/body.ts";
 import { getDB } from "#lib/server/db.ts";
 import { detectLanguage, hasDictionary, lookup, saveCard, splitWords, suggest } from "#lib/server/lookup.ts";
+import { findNames, nameCard } from "#lib/server/names.ts";
 import { getJapaneseReading } from "#lib/server/reading.ts";
 import { hasCard } from "#lib/server/study.ts";
 import { toHiragana } from "#lib/romaji.ts";
@@ -37,11 +38,20 @@ export async function POST({ request }) {
             others = [data.reading, ...data.others.map((o) => o.reading)].filter((r) => r !== null);
             data = other ? await lookup(data.word, lang, other.entry_id) : null;
           }
+          // Not an ordinary word: perhaps a name. A typo can match a rare one, so only a sure match is added;
+          // the others are offered.
+          const names = data || lang !== "Japanese" ? [] : (await findNames(word)).filter((n) => !reading || (n.word === word && isRead(n.reading)));
+          const near = data || others.length ? [] : await suggest(word, lang);
+          const [name] = names;
+          const isKana = /^[\u3040-\u30FF]+$/.test(word);
+          const known = names.length === 1 && name.kinds.includes("person"); // someone in particular: 宮崎駿
+          const sure = name?.word === word && (!!reading || ((name.usual || known) && !(isKana && near.length)));
+          if (sure) data = { ...nameCard(name), others: [] };
           if (await hasCard(deck_id, data ?? { word, language: lang, reading })) {
             send({ status: "skipped", word: typed, processed: ++processed, total });
           } else if (data) {
             await saveCard(deck_id, data);
-            send({ status: "done", word: data.word, originalWord: data.originalWord, processed: ++processed, total });
+            send({ status: "done", word: data.word, originalWord: data.originalWord, name: sure ? `${name.reading}, ${data.translation}` : undefined, processed: ++processed, total });
           } else if (confirmedSet.has(typed)) {
             // Blank card: the user fills in the meaning on the Decks page
             const kana = reading ?? (lang === "Japanese" ? await getJapaneseReading(word) : null);
@@ -53,7 +63,7 @@ export async function POST({ request }) {
           } else if (!(await hasDictionary(lang))) {
             send({ status: "error", word: typed, error: `No ${lang} dictionary installed. Add one on the Dictionary page.`, processed: ++processed, total });
           } else {
-            send({ status: "not_found", word: typed, suggestions: others.length ? [...new Set(others)].slice(0, 4).map((r) => `${word}（${r}）`) : await suggest(word, lang), processed: ++processed, total });
+            send({ status: "not_found", word: typed, suggestions: others.length ? [...new Set(others)].slice(0, 4).map((r) => `${word}（${r}）`) : near, names: names.slice(0, 3).map((n) => ({ word: `${n.word}（${n.reading}）`, meaning: nameCard(n).meaning })), processed: ++processed, total });
           }
         } catch (e: any) {
           send({ status: "error", word: typed, error: e.message, processed: ++processed, total });
