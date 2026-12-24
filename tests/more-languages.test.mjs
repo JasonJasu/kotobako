@@ -134,6 +134,20 @@ test('answers may be typed in Latin letters', async () => {
 	assert.deepEqual(judge('Ukrainian', ["сім'я", "simʺja"], ['сімя', 'simya', 'mova']), { сімя: false, simya: true, mova: false });
 });
 
+test('accents may be left out of French and Spanish answers', async () => {
+	const { isCorrect, missingAccents } = await load('/src/lib/answer.ts');
+	const judge = (lang, card, answers) => answers.map((a) => (isCorrect(a, card, lang) ? missingAccents(a, card, lang) ?? 'right' : 'wrong'));
+	assert.deepEqual(judge('French', ['étudiante', "l'étudiante (f) · /e.ty.djɑ̃t/"], ['étudiante', 'etudiante', "l'etudiante", 'une Etudiante', 'ètudiante', 'etudiant', '']), ['right', 'étudiante', 'étudiante', 'étudiante', 'wrong', 'wrong', 'wrong']);
+	assert.deepEqual(judge('French', ['élève'], ['eleve', 'éleve', 'éléve']), ['élève', 'élève', 'wrong']);
+	assert.deepEqual(judge('French', ['cœur'], ['coeur', 'cœur', 'cour', 'couer']), ['cœur', 'right', 'wrong', 'wrong']);
+	assert.deepEqual(judge('French', ['garçon'], ['garcon']), ['garçon']);
+	assert.deepEqual(judge('French', ['ou'], ['où']), ['wrong'], 'an accent too many');
+	assert.deepEqual(judge('Spanish', ['año'], ['ano', 'el ano', 'año', 'anos']), ['año', 'año', 'right', 'wrong']);
+	assert.deepEqual(judge('Spanish', ['habló', 'hablar'], ['hablo', 'hablar']), ['habló', 'right'], 'the form in the sentence');
+	assert.deepEqual(judge('Spanish', ['pingüino'], ['pinguino']), ['pingüino']);
+	assert.deepEqual(judge('German', ['schön'], ['schon', 'schoen']), ['wrong', 'right'], 'another word in German');
+});
+
 test('old meanings come last', async () => {
 	const { oldLast, everydayFirst } = await load('/src/lib/languages/shared.ts');
 	const e = (...senses) => ({ word: 'x', reading: null, jlpt: null, word_class: 'noun', rank: 0, senses: JSON.stringify(senses) }), first = (entries) => JSON.parse(entries[0].senses)[0];

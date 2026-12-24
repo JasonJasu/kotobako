@@ -16,7 +16,7 @@ test('accepts answers in kanji, kana or romaji', async () => {
 	for (const input of ['食べる', 'たべる', 'タベル', 'taberu', ' Taberu ']) assert.ok(isCorrect(input, ['食べる', 'たべる'], 'Japanese'), input);
 	for (const input of ['', 'たべた', 'eat', ' ']) assert.equal(isCorrect(input, ['食べる', 'たべる'], 'Japanese'), false, input);
 	assert.ok(isCorrect('ookii', ['おおきい'], 'Japanese') && isCorrect('ko-hi-', ['コーヒー'], 'Japanese'));
-	assert.ok(isCorrect('École', ['école'], 'French') && !isCorrect('ecole', ['école'], 'French'));
+	assert.ok(isCorrect('École', ['école'], 'French') && isCorrect('ecole', ['école'], 'French') && !isCorrect('ècole', ['école'], 'French'));
 });
 
 test('blanks the word as it is used in the sentence', async () => {

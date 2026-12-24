@@ -2,7 +2,7 @@
   import HoverAudio from './HoverAudio.svelte';
   import Pitch from './Pitch.svelte';
   import Sentence from './Sentence.svelte';
-  import { alsoAccepted, isCorrect } from '#lib/answer.ts';
+  import { alsoAccepted, isCorrect, missingAccents } from '#lib/answer.ts';
   import { language } from '#lib/languages/index.ts';
   import { tokenize } from '#lib/tokenize.ts';
   import { AGAIN, HARD, GOOD, EASY, intervalLabel, type Quality } from '#lib/srs.ts';
@@ -38,10 +38,14 @@
   const accepted: string[] = $derived(ask === 'cloze' ? [...card.cloze.answers, ...alsoAccepted(card)] : wantsReading ? [card.reading, ...alsoAccepted(card)] : [card.word, card.reading ?? '']);
   let answer = $state('');
   let verdict: boolean | null = $state(null);
+  let spelling: string | null = $state(null); // the right one, if accents were left out
   let input: HTMLInputElement | undefined = $state();
   function check(e: SubmitEvent) {
     e.preventDefault();
-    if (answer.trim()) verdict = isCorrect(answer, accepted, card.language);
+    if (answer.trim()) {
+      verdict = isCorrect(answer, accepted, card.language);
+      spelling = missingAccents(answer, accepted, card.language);
+    }
     flipped = true;
   }
   $effect(() => {
@@ -138,7 +142,7 @@
               </div>
               {#if card.reading}<div class="cb-reading jp"><Pitch reading={card.reading} accents={card.pitch} /></div>{/if}
               {#if card.also_read?.length}<div class="cb-also">also read <span class="jp">{card.also_read.join('、')}</span></div>{/if}
-              {#if verdict !== null}<div class={['verdict', { ok: verdict }]} role="status">{verdict ? '✓ Correct' : '✗ You typed'}{#if !verdict}{' '}<span class="jp">{answer}</span>{#if ask === 'cloze'}, the sentence has <span class="jp">{card.cloze.answers[0]}</span>{/if}{/if}</div>{/if}
+              {#if verdict !== null}<div class={['verdict', { ok: verdict }]} role="status">{verdict ? '✓ Correct' : '✗ You typed'}{#if spelling}, spelled <span class="jp">{spelling}</span>{/if}{#if !verdict}{' '}<span class="jp">{answer}</span>{#if ask === 'cloze'}, the sentence has <span class="jp">{card.cloze.answers[0]}</span>{/if}{/if}</div>{/if}
             </div>
             {#if about.characters && HAN.test(card.word)}
               <div class="kanji-links jp">{#each new Set<string>(card.word.match(/\p{Script=Han}/gu)) as k}<a href="/writing/{k}" title="About {k}">{k}</a>{/each}</div>

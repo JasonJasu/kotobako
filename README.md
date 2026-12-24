@@ -103,8 +103,8 @@ Each dictionary is a separate add-on under **Dictionary → Dictionaries**. You 
 | Indonesian | 11 MB | Prefixes, endings and doubled words: bukunya → buku |
 | Chinese | 4 MB | Everyday readings and meanings first. Simplified and traditional. Add-ons: stroke order (26 MB) and example sentences (2 MB) |
 | Korean | 22 MB | Finds words with their endings: 학교에서 → 학교. Add-on: example sentences (under 1 MB, only a few thousand) |
-| French | 59 MB | Finds words without their accents, and after l' and qu'. Articles: la maison, l'eau (f), le cheval, les chevaux. Add-on: example sentences (8 MB) |
-| Spanish | 103 MB | Finds words without their accents. Articles: la casa, el agua (f). Add-on: example sentences (7 MB) |
+| French | 59 MB | Finds words without their accents, and after l' and qu'. Answers may leave accents out too. Articles: la maison, l'eau (f), le cheval, les chevaux. Add-on: example sentences (8 MB) |
+| Spanish | 103 MB | Finds words without their accents, and answers may leave them out too. Articles: la casa, el agua (f). Add-on: example sentences (7 MB) |
 | Russian | 91 MB | Finds forms of words, with or without stress marks. Add-on: example sentences (14 MB) |
 | Ukrainian | 37 MB | The same, and typing without ґ or the apostrophe: сімя → сім'я. Add-on: example sentences (4 MB) |
 

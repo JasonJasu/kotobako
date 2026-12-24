@@ -41,6 +41,7 @@ export interface Language {
   cardLabels?: { meaning: string; explanation: string; examples: string }; // on the back of a card, if not in English
   normalAnswer?: (typed: string) => string; // makes spellings that count as the same the same
   otherAnswers?: (typed: string) => (string | null)[]; // what else the typed text may stand for
+  accentsOptional?: boolean; // an answer without its accents counts, and the card shows the right spelling
   sameAnswer?: (typed: string, accepted: string) => boolean; // whether it counts, though it's written differently: pengyou for péng you
 }
 
