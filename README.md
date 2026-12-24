@@ -15,7 +15,7 @@ It is made for **Japanese** first, and also works with English, German, Indonesi
 
 ## Contents
 
-[Start](#start) · [Your first deck](#your-first-deck) · [What it does](#what-it-does) · [Languages](#languages) · [Shortcuts](#shortcuts) · [Phone](#use-it-on-your-phone) · [Your data](#your-data) · [Audio](#audio-and-internet-use) · [Docker](#docker) · [Development](#development) · [Credits](#credits)
+[Start](#start) · [Your first deck](#your-first-deck) · [What it does](#what-it-does) · [Languages](#languages) · [Shortcuts](#shortcuts) · [Phone](#use-it-on-your-phone) · [Your data](#your-data) · [Audio](#audio-and-internet-use) · [Docker](#docker) · [Development](#development) · [Licence](#licence) · [Credits](#credits)
 
 ## Start
 
@@ -201,6 +201,12 @@ To add a language that has a Wiktionary dictionary on [kaikki.org](https://kaikk
 2. Add it to `src/lib/languages/index.ts` and `src/lib/languages/server.ts`.
 
 A language works with just that. When it needs rules of its own, such as finding the base form of a word, add them to its `server.ts`; `src/lib/languages/server.ts` lists what is possible. A dictionary in another format also needs a parser there.
+
+## Licence
+
+Kotoba is © 2026 Jason, under the [MIT licence](LICENSE): you may use, change and share it, as long as you keep that notice with it.
+
+This covers Kotoba itself, not the dictionaries, word lists, stroke drawings and voices it can use. Those keep their own licences, listed below. The level lists for French, Spanish, Russian and Ukrainian are for non-commercial use only, and the German ones may not be passed on, so share Kotoba without your `dictionaries.db`.
 
 ## Credits
 
