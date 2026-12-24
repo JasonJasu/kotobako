@@ -17,6 +17,7 @@
   import WordList from '#lib/components/WordList.svelte';
   import SimilarWords from '#lib/components/SimilarWords.svelte';
   import Sentence from '#lib/components/Sentence.svelte';
+  import Explanations from '#lib/components/Explanations.svelte';
 
   const app: any = getContext('app');
   type Edits = { meaning: string; translation: string };
@@ -199,6 +200,7 @@
           {@render meaningList(single.meaning)}
           {#if single.translation && !single.meaning.includes(single.translation)}<div class="plain">{single.translation}</div>{/if}
         {/if}
+        {#if app.settings.explanations && single.explanations?.length}<Explanations of={single} furigana={app.settings.furigana} {open} />{/if}
         {#if single.examples?.length}
           <h2>Examples</h2>
           {#each single.examples.slice(0, 2) as ex, i}

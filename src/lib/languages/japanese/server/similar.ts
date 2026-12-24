@@ -13,7 +13,7 @@ export interface Similar { words: SimilarWord[]; more: SimilarWord[]; opposites:
 
 const FEW = 8, MORE = 16, CLOSE = 0.5, LOOSE = 0.3, OPPOSITE = 0.7;
 const FILLER = new Set("to an the of in on for and or with one be is by at from as it esp etc something someone".split(" "));
-const terms = (text: string) => new Set(text.toLowerCase().replace(/\([^)]*\)/g, " ").split(/[^a-z]+/).filter((t) => t.length > 1 && !FILLER.has(t)));
+export const terms = (text: string) => new Set(text.toLowerCase().replace(/\([^)]*\)/g, " ").split(/[^a-z]+/).filter((t) => t.length > 1 && !FILLER.has(t)));
 
 export async function similarWords(entryId: number, reading: string | null, word: string): Promise<Similar> {
   const db = await getDictDB();

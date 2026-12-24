@@ -56,4 +56,13 @@ export const packs: Pack[] = [
     extra: true,
     sources: [{ format: "wordnet", repo: "bond-lab/wnja", asset: /^wnja-[\d.]+\.xml$/ }],
   },
+  {
+    id: "japanese-explanations",
+    language: "Japanese",
+    name: "Explanations in Japanese",
+    downloadMB: 67,
+    credit: "Japanese Wiktionary via kaikki.org, CC BY-SA 4.0",
+    extra: true,
+    sources: [{ format: "jawiktionary", url: "https://kaikki.org/jawiktionary/raw-wiktextract-data.jsonl.gz" }],
+  },
 ];

@@ -14,7 +14,7 @@
   let stats: any = $state({ total: 0, due: 0, learned: 0, reviewedToday: 0, newWaiting: 0, studied: 0, goalDone: 0 });
   let deletedCard = $state('');
   let settingsLoaded = $state(false);
-  let settings: any = $state({ new_per_day: 15, daily_goal: 0, show_reading: false, furigana: true, voice: '', mode: 'flip', one_card: false, record_activity: true, theme: '' });
+  let settings: any = $state({ new_per_day: 15, daily_goal: 0, show_reading: false, furigana: true, explanations: true, voice: '', mode: 'flip', one_card: false, record_activity: true, theme: '' });
   let packs: any[] = $state([]); // dictionary add-ons
   let lastLookup = $state(''); // so the menu goes back to the word you were reading
   const deck = $derived(decks.find((d) => d.id === deckId));

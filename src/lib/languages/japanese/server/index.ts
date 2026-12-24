@@ -1,6 +1,7 @@
 // Japanese: kana and kanji, words without spaces, inflection, names, pitch and grammar.
 import type { LanguageRules } from "../../server";
 import { GRAMMAR } from "./grammar";
+import { explanations, jawiktionary } from "./explanations";
 import { difficulty, kanjiHint, neighbours } from "./kanji";
 import { findNames, nameCard } from "./names";
 import { packs } from "./packs";
@@ -13,11 +14,13 @@ import { contentWords, findInSentence, findWords, wordParts } from "./text";
 import { speak } from "./voice";
 
 export const japanese: LanguageRules = {
-  packs, parsers, textFiles,
+  packs, textFiles,
+  parsers: { ...parsers, jawiktionary },
   baseForm,
   // A short kana word that resembles another is a typo, and splitting it gives nonsense
   parts: async (word, suggestions) => (suggestions.length && /^[\u3040-\u30FF]{1,7}$/.test(word) ? [] : wordParts(word)),
   similar: similarWords,
+  explanations,
   soundsLike,
   neighbours,
   names: { find: findNames, card: nameCard },

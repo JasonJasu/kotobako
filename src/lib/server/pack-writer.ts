@@ -25,7 +25,7 @@ export class PackWriter {
     return this.pack.language;
   }
   tags: Record<string, string> = {}; // JMdict's short codes → what they mean
-  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], readings: [], strokes: [], parts: [], synonyms: [], contrasts: [], links: [], names: [], "glosses(rowid, senses)": [] };
+  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], readings: [], strokes: [], parts: [], synonyms: [], contrasts: [], links: [], names: [], explanations: [], "glosses(rowid, senses)": [] };
   constructor(
     private tx: Transaction,
     private pack: Pack,
@@ -58,6 +58,10 @@ export class PackWriter {
   }
   name(word: string, reading: string, kinds: string[], meaning: string) {
     this.push("names", [word, reading, toHiragana(reading), kinds.join(","), meaning, this.pack.id]);
+  }
+  explanation({ word, kind, ...data }: { word: string; kind: string; senses: { text: string }[]; [key: string]: unknown }) {
+    if (data.senses.length) this.entries++;
+    this.push("explanations", [word, kind, JSON.stringify(data), this.pack.id]);
   }
   pitch(word: string, reading: string, accents: number[]) {
     this.entries++;

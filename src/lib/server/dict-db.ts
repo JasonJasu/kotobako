@@ -59,6 +59,9 @@ async function openDB() {
     `CREATE TABLE IF NOT EXISTS names (word TEXT, reading TEXT, sound TEXT, kinds TEXT, meaning TEXT, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS names_word ON names(word)`,
     `CREATE INDEX IF NOT EXISTS names_sound ON names(sound)`,
+    // Explanations in the language itself, by the word they are listed under; the data says which spelling and reading they are for
+    `CREATE TABLE IF NOT EXISTS explanations (word TEXT, kind TEXT, data TEXT, pack TEXT)`,
+    `CREATE INDEX IF NOT EXISTS explanations_word ON explanations(word)`,
     `CREATE TABLE IF NOT EXISTS strokes (literal TEXT PRIMARY KEY, paths TEXT, pack TEXT)`,
     `CREATE TABLE IF NOT EXISTS parts (literal TEXT, part TEXT, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS parts_lookup ON parts(part, literal)`,
