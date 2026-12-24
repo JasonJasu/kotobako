@@ -55,7 +55,7 @@ The deck you choose decides which dictionary is searched.
 
 - Save words one at a time, paste a list, or paste a whole article and pick the words you want.
 - Open an Anki text file, or start from a ready-made deck for one level: JLPT, HSK or A1–C2. Without a list of levels, you get the words used most.
-- Study grammar as cards: Japanese, English, German, Indonesian, Russian and Ukrainian.
+- Study grammar as cards, in every language.
 - Write notes on your cards: a memory aid, where you saw the word, or how it differs from another.
 
 ### Study

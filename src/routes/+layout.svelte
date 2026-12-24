@@ -130,7 +130,7 @@
         <div class={['menu', { open: more }]}>{#each LINKS.slice(4) as [href, label]}{@render link(href, label)}{/each}</div>
       </div>
     </nav>
-    <main>{@render children()}</main>
+    <main style:--font-jp={language(deck?.language).font}>{@render children()}</main>
   </div>
 {/if}
 

@@ -4,6 +4,7 @@ import type { Parser } from "#lib/server/pack-writer.ts";
 import { findEntries } from "#lib/server/entries.ts";
 import { levels } from "#lib/server/packs.ts";
 import type { Character, CharacterWord, LanguageRules } from "../server";
+import { GRAMMAR } from "./grammar";
 import { USUAL } from "./usual";
 
 const MAX_WORD = 8;
@@ -159,6 +160,7 @@ export const chinese: LanguageRules = {
   parsers: { cedict, levels: levelList },
   textFiles: ["levels"],
   explain,
+  grammar: GRAMMAR,
   segment: segmentChinese,
   glossBreak: "; ",
   commonness,

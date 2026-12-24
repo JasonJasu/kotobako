@@ -22,6 +22,7 @@ export interface Language {
   naturalVoice?: boolean; // the voice engine on this computer speaks it
   isTyped?: (text: string, deck: string) => boolean; // looked up in this language even while a deck in another one is chosen
   latin?: boolean; // written in Latin letters, so what is typed may also be English
+  font?: string; // for its words, where the Japanese font lacks some of its characters
   unspaced?: boolean; // written without spaces between words
   letters?: RegExp; // letters that tell it from other languages
   sharedLetters?: RegExp; // letters it shares with one: words that one doesn't have are looked up in this

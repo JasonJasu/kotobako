@@ -59,7 +59,7 @@ test('every grammar point is complete and can be asked as a blank', async () => 
 		assert.equal(new Set(points.map((p) => p.pattern)).size, points.length, 'no duplicates');
 		assert.deepEqual([...new Set(points.map((p) => p.level))], (language(lang).grammarLevels ?? []).map(([l]) => l), `every level of ${lang} has a name`);
 		for (const p of points) {
-			assert.ok(p.meaning && p.form && p.examples.length === 2 && p.examples.every((e) => e.en && /[。.!?]$/.test(e.text) && /[.!?]$/.test(e.en)), p.pattern);
+			assert.ok(p.meaning && p.form && p.examples.length === 2 && p.examples.every((e) => e.en && /[。.!?！？]$/.test(e.text) && /[.!?]$/.test(e.en)), p.pattern);
 			const cloze = await makeCloze(grammarCard(p, lang, true));
 			assert.equal(cloze.before + cloze.answers[0] + cloze.after, p.examples[0].text);
 		}

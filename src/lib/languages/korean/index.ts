@@ -3,6 +3,7 @@ import { writing } from "./writing";
 
 export const korean: Language = {
   name: "Korean", code: "ko", writing,
+  grammarLevels: [[1, "TOPIK 1"], [2, "TOPIK 2"], [3, "TOPIK 3"]], grammarHint: "-지만, because, 못…",
   levels: {
     name: "NIKL", deck: "Korean", about: "From the learners' word list of the National Institute of Korean Language. The TOPIK exam publishes no official lists; Beginner is close to TOPIK I.",
     list: [[1, "Beginner", "beginner"], [2, "Intermediate", "intermediate"], [3, "Advanced", "advanced"]],

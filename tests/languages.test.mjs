@@ -42,9 +42,9 @@ test('text is recognised by its letters', async () => {
 
 test('grammar follows the language of the deck', async () => {
 	const make = async (language) => (await call('decks', 'POST', { body: { name: `G ${language}`, language } })).body.id;
-	const german = await make('German'), korean = await make('Korean');
+	const german = await make('German'), korean = await make('Korean'), auto = await make('Auto');
 	const points = async (deck_id) => (await call('grammar', 'GET', { query: { deck_id } })).body;
-	assert.deepEqual([(await points(german))[0].pattern, (await points(korean))[0].pattern], ['der / die / das', '〜です'], 'Japanese where there is none');
+	assert.deepEqual([(await points(german))[0].pattern, (await points(korean))[0].pattern, (await points(auto))[0].pattern], ['der / die / das', '-이에요 / 예요', '〜です'], 'Japanese where there is none');
 	assert.equal((await call('grammar', 'POST', { body: { pattern: 'weil …', deck_id: german } })).status, 200);
 	assert.equal((await call('grammar', 'POST', { body: { pattern: 'weil …', deck_id: korean } })).status, 400);
 	assert.deepEqual((await points(german)).filter((p) => p.in_deck).map((p) => p.pattern), ['weil …']);

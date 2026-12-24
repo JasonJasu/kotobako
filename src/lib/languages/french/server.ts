@@ -5,6 +5,7 @@ import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel } from "../levels";
 import type { LanguageRules } from "../server";
 import { accentTwins, capital, everydayRank, firstKnown, formOrWord, gender, isPlace, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
+import { GRAMMAR } from "./grammar";
 
 const LANG = "French";
 const ACCENTS = { a: "àâ", c: "ç", e: "éèêë", i: "îï", o: "ô", u: "ùûü" };
@@ -75,6 +76,7 @@ export const french: LanguageRules = {
   baseForm,
   related: (word, base) => relatedForms(word, base, LANG),
   explain: (senses) => explain(senses, LANG),
+  grammar: GRAMMAR,
   alike: (typed, word) => accentTwins(typed, word, LANG, ACCENTS),
   commonness: (words) => commonInExamples(words, LANG),
   wiktionary: {
