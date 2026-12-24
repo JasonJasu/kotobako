@@ -61,7 +61,7 @@
   }
 
   // Article import: find the new words in a text, then add the ticked ones
-  const canGradeWords = $derived(language(app.deck?.language ?? '').levels);
+  const canGradeWords = $derived(app.hasLevels(app.deck?.language));
   const articleKnown = $derived((articleFound?.words ?? []).filter(w => w.known));
   const articleVisible = $derived((articleFound?.words ?? []).filter(w => !w.known && !(canGradeWords && articleHideEasy && w.difficulty_hint === 'beginner')));
   const articleChosen = $derived(articleVisible.filter(w => articlePicked.has(w.entry_id)));

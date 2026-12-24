@@ -2,7 +2,7 @@
   import { getContext } from 'svelte';
   import { goto } from '$app/navigation';
   import { api } from '#lib/api.ts';
-  import { LANGUAGES } from '#lib/languages/index.ts';
+  import { language, LANGUAGES } from '#lib/languages/index.ts';
   import { sse } from '#lib/sse.ts';
   import CardList from '#lib/components/CardList.svelte';
   import ImportWords, { importer } from '#lib/components/ImportWords.svelte';
@@ -70,6 +70,7 @@
     starters = [];
     if (lang) api(`/api/starter?language=${encodeURIComponent(lang)}`).then((s) => { if (lang === newLanguage) starters = s; }).catch(() => {});
   });
+  const levelPack = $derived(app.hasPack(newLanguage) && app.packs.find((p: any) => p.language === newLanguage && p.levels && !p.installed));
   async function makeStarter({ level, name }: { level: number; name: string }, lang: string) {
     error = ''; making = `Making ${name}…`;
     try {
@@ -118,9 +119,10 @@
       {#if !form.id}
         {#if making}<p class="starter" role="status">{making}</p>
         {:else if starters.length}
-          <p class="starter">Or start with a ready-made deck{form.language === 'Japanese' ? ' for the JLPT, easiest first' : ' of the words used most'}:</p>
+          <p class="starter">Or start with a ready-made deck{app.hasLevels(form.language) ? ', easiest level first' : ' of the words used most'}:</p>
           <div class="actions">{#each starters as s}<button class="btn" onclick={() => makeStarter(s, form!.language)}>{s.label}</button>{/each}</div>
-        {:else if form.language === 'Japanese' && app.hasPack('Japanese')}<p class="starter"><a href="/dictionary#dictionaries">Update the Japanese dictionary</a> to get ready-made JLPT decks.</p>{/if}
+        {/if}
+        {#if !making && levelPack}<p class="starter"><a href="/dictionary#dictionaries">Install “{levelPack.name}”</a> to get decks by level{language(form.language).levels?.name === 'CEFR' ? ', from A1' : ''}.</p>{/if}
       {/if}
     </section>
   {/if}

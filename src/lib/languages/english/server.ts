@@ -1,14 +1,30 @@
 // English forms: went → go, but building is also a word of its own (see ./forms).
 import { baseWords, firstEntry, formOf, listed } from "#lib/server/entries.ts";
-import { wiktionary } from "#lib/server/packs.ts";
+import { levels, wiktionary } from "#lib/server/packs.ts";
+import type { Parser } from "#lib/server/pack-writer.ts";
+import { cefrLevel, cells } from "../levels";
 import type { LanguageRules } from "../server";
 import { GRAMMAR } from "./grammar";
 import { formMeans } from "./forms";
 
 const LANG = "English";
 
+const LISTS = "https://raw.githubusercontent.com/openlanguageprofiles/olp-en-cefrj/d4e45b75b38f27b30dfc5c44d8c571aec7e7092f";
+const FORMS = new Set("am are is was were been has had does did".split(" ")); // the list has them beside be, have and do
+// enroll/enrol,verb,B2
+const levelList: Parser = (line, w) => {
+  const [words, , level] = cells(line);
+  for (const word of words.split("/")) if (/^\s*\p{L}/u.test(word) && !FORMS.has(word)) w.grade(word.trim(), cefrLevel(level ?? ""));
+};
+
+// April, Germany, Paris. Other names, mostly surnames, are left out.
+const LEARNT_NAME = /^(?:An? |The )[^.:;]{0,60}\b(?:month of|country|nation|continent|capital)\b/;
+
 export const english: LanguageRules = {
-  packs: [wiktionary(LANG, 534)],
+  packs: [wiktionary(LANG, 534), levels(LANG, "Word levels A1–C2", "CEFR-J Wordlist 1.5 © Tono Laboratory, Tokyo University of Foreign Studies, free to use. C1–C2: Octanove Vocabulary Profile, CC BY-SA 4.0",
+    [{ url: `${LISTS}/cefrj-vocabulary-profile-1.5.csv` }, { url: `${LISTS}/octanove-vocabulary-profile-c1c2-1.0.csv` }])],
+  parsers: { levels: levelList },
+  textFiles: ["levels"],
   grammar: GRAMMAR,
   async baseForm(word) {
     const form = await listed(word, LANG);
@@ -22,4 +38,5 @@ export const english: LanguageRules = {
     const form = base === word ? word : lower;
     return { ...(own && { own_entry: own }), form_of: (await baseWords(form, LANG)).filter((b) => b !== base && formMeans(form, b) !== "own").slice(0, 2) };
   },
+  wiktionary: { keepsName: (e) => e.pos === "name" && LEARNT_NAME.test(e.senses?.[0]?.glosses?.at(-1) ?? "") },
 };

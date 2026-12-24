@@ -1,8 +1,10 @@
 // French: l', d' and qu' in front of words, pronouns after verbs, and accents.
 import { commonInExamples, explain } from "#lib/server/entries.ts";
-import { wiktionary } from "#lib/server/packs.ts";
+import { levels, wiktionary } from "#lib/server/packs.ts";
+import type { Parser } from "#lib/server/pack-writer.ts";
+import { cefrLevel } from "../levels";
 import type { LanguageRules } from "../server";
-import { accentTwins, capital, everydayRank, firstKnown, formOrWord, isPlace, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
+import { accentTwins, capital, everydayRank, firstKnown, formOrWord, gender, isPlace, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
 
 const LANG = "French";
 const ACCENTS = { a: "àâ", c: "ç", e: "éèêë", i: "îï", o: "ô", u: "ùûü" };
@@ -24,6 +26,30 @@ const PLAIN: Record<string, string> = {
   "moins adv": "less; minus", "partir verb": "to leave; to go away", "gens noun": "people", "fête noun": "party; celebration; holiday", "droite noun": "right (side)",
 };
 
+// Words from Greek and Latin hardly ever keep le and la in front of their h; haut and its family always do
+const MUTE_H = /^(?:hy|ho(?:m[oim]|rlo|rti|rmo|ro|spi|sti|te|nn|nor|raire)|hô|hé(?:mi|mo|si|ca|cto|li|pa|ré)|he(?:pta|xa|rb|ure)|hi(?:sto|ver|bern|ppo)|ha(?:bi|l(?:l?u|o)|rmo|lt[eé]r)|hu(?:m(?:ai|ani|ble|id|il|eu|ou)|il|ît))/;
+const ASPIRATED_H = /^(?:haut|hors|huit)/;
+// Whether le and la become l', or null when that isn't known: l'homme, le héros
+function elides(e: any): boolean | null {
+  const word: string = e.word.toLowerCase();
+  if (word.length === 1 || /^(onz|oui|uhlan|ulul|y[aeiouéèï](?!use|ux))/.test(word)) return false; // le onze, le yaourt, but l'yeuse
+  if (!word.startsWith("h")) return /^[aàâæeéèêëiîïoôœuùûüy]/.test(word);
+  const about = JSON.stringify([e.categories, e.senses?.map((s: any) => s.categories)]);
+  return about.includes("aspirated h") ? false : about.includes("mute h") ? true : ASPIRATED_H.test(word) ? false : MUTE_H.test(word) || null;
+}
+
+// "la maison", "l'eau (f)", "le cheval, les chevaux", "les vacances (f, plural)"
+function withArticle(e: any): string | null {
+  const g = gender(e);
+  if (!g) return null;
+  const letters = [g.m && "m", g.f && "f"].filter(Boolean).join("/");
+  if (g.plural) return `les ${e.word} (${letters}, plural)`;
+  const short = elides(e);
+  const own = short === null ? `${e.word} (${letters})` : short ? `l'${e.word} (${letters})` : `${[g.m && "le", g.f && "la"].filter(Boolean).join("/")} ${e.word}`;
+  const plural = e.forms?.find((f: any) => f.tags?.length === 1 && f.tags[0] === "plural" && f.form !== "-")?.form;
+  return plural && plural !== e.word && plural !== `${e.word}s` ? `${own}, les ${plural}` : own;
+}
+
 async function baseForm(word: string, guess: boolean): Promise<string | null> {
   const typed = word.replaceAll("’", "'");
   const found = await formOrWord(typed, LANG, AS_FORM);
@@ -36,8 +62,16 @@ async function baseForm(word: string, guess: boolean): Promise<string | null> {
   return firstKnown([capital(lower), ...spellings, ...spellings.map(capital)], LANG);
 }
 
+// word, part of speech, how often it is in the texts of each level, in all of them, level
+const levelList: Parser = (line, w) => {
+  const c = line.split("\t");
+  w.grade(c[0].replaceAll("_", " ").replace(/oe(?=u|il|nol|tus)/g, "œ"), cefrLevel(c[9] ?? ""), -Number(c[8]));
+};
+
 export const french: LanguageRules = {
-  packs: [wiktionary(LANG, 59)],
+  packs: [wiktionary(LANG, 59), levels(LANG, "Word levels A1–C2", "FLELex, CEFRLex project, UCLouvain, CC BY-NC-SA 4.0", [{ url: "https://cental.uclouvain.be/cefrlex/static/resources/fr/FleLex_TT_Beacco.tsv" }])],
+  parsers: { levels: levelList },
+  textFiles: ["levels"],
   baseForm,
   related: (word, base) => relatedForms(word, base, LANG),
   explain: (senses) => explain(senses, LANG),
@@ -48,6 +82,7 @@ export const french: LanguageRules = {
     formMeaning: saysMeaning,
     formsOfForms: true,
     onlyAnother: otherSpelling,
+    reading: (e, ipa) => [withArticle(e), ipa].filter(Boolean).join(" · ") || null,
     plainMeaning: (word, pos) => PLAIN[`${word} ${pos}`],
     rank: everydayRank(USUAL, PLAIN),
   },

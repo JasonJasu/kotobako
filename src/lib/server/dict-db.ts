@@ -62,6 +62,9 @@ async function openDB() {
     // Explanations in the language itself, by the word they are listed under; the data says which spelling and reading they are for
     `CREATE TABLE IF NOT EXISTS explanations (word TEXT, kind TEXT, data TEXT, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS explanations_word ON explanations(word)`,
+    // How hard words are, for languages whose dictionary doesn't say. The lowest place is the most useful word of its level.
+    `CREATE TABLE IF NOT EXISTS levels (language TEXT, word TEXT, level INTEGER, place REAL, pack TEXT)`,
+    `CREATE INDEX IF NOT EXISTS levels_word ON levels(language, word)`,
     `CREATE TABLE IF NOT EXISTS strokes (literal TEXT PRIMARY KEY, paths TEXT, pack TEXT)`,
     `CREATE TABLE IF NOT EXISTS parts (literal TEXT, part TEXT, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS parts_lookup ON parts(part, literal)`,

@@ -22,7 +22,7 @@ export async function kanjiWords(literal: string) {
           FROM entries e WHERE pack='jmdict' AND common=1 AND word LIKE ? ORDER BY jlpt IS NULL, jlpt DESC, json_array_length(examples) DESC LIMIT 24`,
     args: [`%${literal}%`],
   });
-  return rows.map((w: any) => ({ id: w.id, word: w.word, reading: w.reading, jlpt: w.jlpt, translation: JSON.parse(w.senses)[0] }));
+  return rows.map((w: any) => ({ id: w.id, word: w.word, reading: w.reading, level: w.jlpt, translation: JSON.parse(w.senses)[0] }));
 }
 
 // Memory aid: what each kanji in the word means
@@ -31,9 +31,8 @@ export async function kanjiHint(word: string): Promise<string | null> {
   return info.length ? info.map((k) => `${k.literal} = ${k.meanings.split(", ").slice(0, 3).join(", ")}`).join("\n") : null;
 }
 
-// How hard a word is: by its JLPT level, or by the school years its kanji are taught in
-export async function difficulty(word: string, common: boolean, jlpt: number | null = null) {
-  if (jlpt) return jlpt >= 4 ? "beginner" : jlpt >= 2 ? "intermediate" : "advanced";
+// How hard a word without a JLPT level is: by the school years its kanji are taught in
+export async function difficulty(word: string, common: boolean) {
   if (!common) return "advanced";
   const grades = (await kanjiInfo(word)).map((k) => k.grade ?? 99);
   return grades.every((g) => g <= 4) ? "beginner" : "intermediate";

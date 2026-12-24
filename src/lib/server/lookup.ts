@@ -3,8 +3,9 @@ import { randomUUID } from "node:crypto";
 import { getDB } from "./db";
 import { getDictDB, type Example } from "./dict-db";
 import { installedLanguages } from "./dictionaries";
+import { levelOf } from "./levels";
 import { findEntries, formOf, isForm, listed, type EnglishMatch, type FoundWord } from "./entries";
-import { byAccents, byLetters, language, LANGUAGES } from "#lib/languages/index.ts";
+import { byAccents, byLetters, language, LANGUAGES, levelDifficulty, levelName } from "#lib/languages/index.ts";
 import { rules } from "#lib/languages/server.ts";
 import { shuffle } from "#lib/shuffle.ts";
 import { startingEase } from "#lib/srs.ts";
@@ -25,7 +26,7 @@ export interface WordData {
   word_class: string;
   notes?: string; // the user's own
   entry_id?: number;
-  jlpt?: number | null; // 5 (easiest) to 1
+  level?: string | null; // "N5", "A1"
   others: { entry_id: number; word: string; reading: string | null; translation: string }[];
 }
 
@@ -76,9 +77,9 @@ export async function findBaseForm(word: string, lang: string, guess = true): Pr
   return baseForm ? baseForm(word, guess) : (await listed(word, lang)) ?? formOf(word, lang);
 }
 
-// How hard a word is, which most dictionaries don't say
-export async function difficulty(word: string, lang: string, common: boolean, jlpt: number | null = null): Promise<string> {
-  return (await rules(lang).difficulty?.(word, common, jlpt)) ?? "intermediate";
+// How hard a word is: by its level, or else as its language guesses
+export async function difficulty(word: string, lang: string, common: boolean, level: number | null = null): Promise<string> {
+  return levelDifficulty(lang, level) ?? (await rules(lang).difficulty?.(word, common)) ?? "intermediate";
 }
 
 // entryId picks one entry when several share the same spelling
@@ -98,9 +99,10 @@ export async function lookup(word: string, lang: string, entryId = 0): Promise<W
   const listedSenses: string[] = JSON.parse(top.senses).slice(0, 5);
   const senses = (await explain?.(listedSenses)) ?? listedSenses;
   const examples = (JSON.parse(top.examples) as Example[]).slice(0, 2);
+  const level = await levelOf(base, lang, top.jlpt);
   return {
     entry_id: top.id,
-    jlpt: top.jlpt,
+    level: levelName(lang, level),
     word: base,
     originalWord: base !== word ? word : undefined,
     ...(await related?.(word, base)),
@@ -110,7 +112,7 @@ export async function lookup(word: string, lang: string, entryId = 0): Promise<W
     translation: senses[0],
     examples: examples.map((x) => (x.en ? `${x.text}\n${x.en}` : x.text)),
     words: await keyWords(examples.map((x) => x.text), base, lang),
-    difficulty_hint: await difficulty(base, lang, !!top.common, top.jlpt),
+    difficulty_hint: await difficulty(base, lang, !!top.common, level),
     frequency_hint: !marksCommon ? "sometimes" : top.common ? "common" : examples.length ? "sometimes" : "rare",
     word_class: top.word_class,
     others: rest.map((r) => ({ entry_id: r.id, word: r.word, reading: r.reading, translation: JSON.parse(r.senses)[0] })),

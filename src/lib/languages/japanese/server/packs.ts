@@ -9,6 +9,7 @@ export const packs: Pack[] = [
     language: "Japanese",
     name: "JMdict + KANJIDIC",
     downloadMB: 16,
+    levels: true,
     credit: "JMdict/KANJIDIC © EDRDG, CC BY-SA 4.0. Examples: Tatoeba, CC BY 2.0. JLPT levels (unofficial): Jonathan Waller, tanos.co.uk, CC BY",
     sources: [
       // Before the dictionary, which links each word to its level

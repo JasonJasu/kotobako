@@ -1,6 +1,7 @@
 // Korean: endings that say what a noun does in the sentence are written on to it, as in 학교에서.
 import { baseWords, explain, findEntries, isForm, type BaseRow, type Entry } from "#lib/server/entries.ts";
-import { wiktionary } from "#lib/server/packs.ts";
+import { levels, wiktionary } from "#lib/server/packs.ts";
+import type { Parser } from "#lib/server/pack-writer.ts";
 import type { LanguageRules } from "../server";
 import { everydayRank, isPlace, relatedForms } from "../shared";
 
@@ -108,8 +109,18 @@ async function baseForm(word: string): Promise<string | null> {
   return verb ?? (await verbOf(word)) ?? found?.noun ?? (own ? word : null);
 }
 
+// place among the most used, word with a number to tell it from others, part of speech, hanja, level: 2986	가구03	명	家口	C
+const CITIES = new Set("경주 고려 대구 대전 부산 전주 조선".split(" ")); // and kingdoms, whose names are ordinary words in the dictionary
+const levelList: Parser = (line, w) => {
+  const [place, listed = "", kind, , level] = line.split("\t"), word = listed.replace(/\d+$/, "");
+  if (level && !(kind === "고" && CITIES.has(word))) w.grade(word, "ABC".indexOf(level.trim()) + 1, Number(place) || 1e6); // names have no place
+};
+
 export const korean: LanguageRules = {
-  packs: [wiktionary(LANG, 22)],
+  packs: [wiktionary(LANG, 22), levels(LANG, "Word levels", "한국어 학습용 어휘 목록 © National Institute of Korean Language, KOGL Type 1",
+    [{ url: "https://www.korean.go.kr/common/download.do?file_path=etcData&c_file_name=b73a8438-4713-4436-8481-ec26fd0dce2a_0.txt&o_file_name=words.txt", encoding: "euc-kr" }])],
+  parsers: { levels: levelList },
+  textFiles: ["levels"],
   baseForm,
   related: (word, base) => relatedForms(word, base, LANG),
   explain: (senses) => explain(senses, LANG),

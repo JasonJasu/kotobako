@@ -2,7 +2,9 @@
 import { getDictDB } from "#lib/server/dict-db.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { findEntries } from "#lib/server/entries.ts";
+import { levels } from "#lib/server/packs.ts";
 import type { Character, CharacterWord, LanguageRules } from "../server";
+import { USUAL } from "./usual";
 
 const MAX_WORD = 8;
 const MAX_JOIN = 3;
@@ -104,13 +106,23 @@ const cedict: Parser = (line, w) => {
   // Names and bound or literary uses are rarely the meaning someone is looking for
   const rank = /^[A-Z]/.test(pinyin) || /^(surname|variant of|old variant|archaic|used in)/.test(senses[0]) ? 10
     : /^\((bound form|literary|archaic|old)/.test(senses[0]) ? 5 : 0;
+  const usual = USUAL.get(`${simplified} ${reading}`);
+  const first = !!usual && !w.plain.has(simplified) && [undefined, traditional].includes(usual.traditional);
+  if (first) w.plain.add(simplified);
+  if (first && usual.meaning) senses.unshift(usual.meaning);
   w.entry({
     word: simplified,
     wordClass: senses[0].startsWith("to ") ? "verb" : "other",
     senses,
-    forms: [...new Set([simplified, traditional])].map((form) => ({ form, rank, reading })),
+    forms: [...new Set([simplified, traditional])].map((form) => ({ form, rank: first ? -1 : rank, reading })),
   });
 };
+
+// All words of one level, on one line: [{"s":"吧","q":58,…}, …]
+const levelList: Parser = (line, w) => {
+  if (line.startsWith("[")) for (const { s, q } of JSON.parse(line)) w.grade(s, w.level, q);
+};
+const HSK = "https://raw.githubusercontent.com/drkameleon/complete-hsk-vocabulary/ca50123cd46c251820c2969a9657879a550df292/wordlists/exclusive/newest";
 
 // "hao3" → "hǎo"
 function toneMark(syllable: string): string {
@@ -124,6 +136,17 @@ function toneMark(syllable: string): string {
   return (s.slice(0, at + 1) + mark + s.slice(at + 1)).normalize("NFC");
 }
 
+// "erhua variant of 一點|一点[yi1 dian3]" → "a bit; a little (erhua variant of 一点)"
+async function explain(senses: string[]): Promise<string[]> {
+  return Promise.all(senses.map(async (sense) => {
+    const [, kind, word, pinyin] = sense.match(/^((?:\p{L}+ )?variant of) (?:[^\s|[]+\|)?([^\s|[]+)\[([^\]]+)\]/u) ?? [];
+    if (!word) return sense;
+    const entries = (await findEntries([word], "Chinese")).get(word) ?? [], reading = pinyin.split(" ").map(toneMark).join(" ");
+    const [meaning] = JSON.parse((entries.find((e) => e.reading === reading) ?? entries[0])?.senses ?? "[]");
+    return meaning && !/variant of/.test(meaning) ? `${meaning} (${kind} ${word})` : sense;
+  }));
+}
+
 export const chinese: LanguageRules = {
   packs: [{
     id: "cc-cedict",
@@ -132,8 +155,10 @@ export const chinese: LanguageRules = {
     downloadMB: 4,
     credit: "CC-CEDICT via MDBG, CC BY-SA 4.0",
     sources: [{ format: "cedict", url: "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz" }],
-  }],
-  parsers: { cedict },
+  }, levels("Chinese", "Word levels HSK 1–9", "HSK word lists: Complete HSK Vocabulary by Yanis Zafirópulos, MIT", [1, 2, 3, 4, 5, 6, 7].map((level) => ({ url: `${HSK}/${level}.min.json`, level })), 3)],
+  parsers: { cedict, levels: levelList },
+  textFiles: ["levels"],
+  explain,
   segment: segmentChinese,
   glossBreak: "; ",
   commonness,

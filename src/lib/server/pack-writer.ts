@@ -19,14 +19,15 @@ export interface NewEntry {
 export class PackWriter {
   entries = 0;
   pending = 0;
-  level = 0; // of the JLPT list being read
+  line = 0; // of the file being read
+  level = 0; // of the word list being read
   levels = new Map<string, number>(); // JMdict id → JLPT level
   get language() {
     return this.pack.language;
   }
   plain = new Set<string>(); // words that were given their everyday meaning
   tags: Record<string, string> = {}; // JMdict's short codes → what they mean
-  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], readings: [], strokes: [], parts: [], synonyms: [], contrasts: [], links: [], names: [], explanations: [], "glosses(rowid, senses)": [] };
+  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], readings: [], strokes: [], parts: [], synonyms: [], contrasts: [], links: [], names: [], explanations: [], levels: [], "glosses(rowid, senses)": [] };
   constructor(
     private tx: Transaction,
     private pack: Pack,
@@ -70,6 +71,14 @@ export class PackWriter {
   }
   conjugation(word: string, reading: string, wordClass: string, kind: string, rank: number) {
     this.push("conjugations", [word, toHiragana(reading), wordClass, kind, rank, this.pack.id]);
+  }
+  // The level a list gives a word; a word listed twice has the easier one
+  private graded = new Set<string>();
+  grade(word: string, level: number | undefined, place: number | null = null) {
+    if (!level || !word) return;
+    if (!this.graded.has(word)) this.entries++;
+    this.graded.add(word);
+    this.push("levels", [this.pack.language, word, level, place, this.pack.id]);
   }
   // For the entry added last
   readings(word: string, readings: string[]) {

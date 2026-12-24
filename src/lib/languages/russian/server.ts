@@ -1,6 +1,7 @@
 // Russian: stress marks, which texts for learners have and nobody types, and ё, which is mostly written е.
 import { commonInExamples, explain } from "#lib/server/entries.ts";
-import { wiktionary } from "#lib/server/packs.ts";
+import { levels, wiktionary } from "#lib/server/packs.ts";
+import type { Parser } from "#lib/server/pack-writer.ts";
 import type { LanguageRules } from "../server";
 import { capital, everydayRank, firstKnown, formOrWord, isPlace, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
 import { unstressed } from "./index";
@@ -20,7 +21,6 @@ const PLAIN: Record<string, string> = {
   "лучше adv": "better; rather", "больше adv": "more; any more", "лет noun": "years (plural of год)",
 };
 
-
 async function baseForm(word: string, guess: boolean): Promise<string | null> {
   const typed = unstressed(word), found = await formOrWord(typed, LANG, AS_FORM);
   if (found || !guess) return found;
@@ -28,8 +28,18 @@ async function baseForm(word: string, guess: boolean): Promise<string | null> {
   return firstKnown([capital(lower), ...withAccents(lower, { е: "ё" })], LANG);
 }
 
+// The list has a word on each line, sorted by level: the lines where the levels start
+const STARTS = [2, 940, 2000, 3562, 6985, 8378];
+const levelList: Parser = (line, w) => {
+  const word = line.match(/^\s*"([а-яё -]+)"/i)?.[1];
+  if (word) w.grade(word, STARTS.findLastIndex((start) => w.line >= start) + 1, w.line);
+};
+
 export const russian: LanguageRules = {
-  packs: [wiktionary(LANG, 91)],
+  packs: [wiktionary(LANG, 91), levels(LANG, "Word levels A1–C2", "Kelly project, University of Leeds, CC BY-NC-SA 2.0", [{ url: "https://raw.githubusercontent.com/rogerbf/kelly-lists/c22d493bc357afd37e5f55d290fa1b20efaa261c/source/russian.json" }])],
+  parsers: { levels: levelList },
+  textFiles: ["levels"],
+  levelSpelling: (word) => word.replaceAll("ё", "е"),
   baseForm,
   related: (word, base) => relatedForms(unstressed(word), base, LANG),
   explain: (senses) => explain(senses, LANG),

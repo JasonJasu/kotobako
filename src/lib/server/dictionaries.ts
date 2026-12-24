@@ -44,7 +44,7 @@ export async function installedLanguages(): Promise<string[]> {
   return [...new Set(rows.filter((r) => !extras.includes(String(r.id))).map((r) => String(r.language)))];
 }
 
-const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "conjugations", "readings", "strokes", "parts", "synonyms", "contrasts", "links", "names", "explanations"];
+const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "conjugations", "readings", "strokes", "parts", "synonyms", "contrasts", "links", "names", "explanations", "levels"];
 
 // In small steps, so Kotoba keeps answering while a large dictionary is cleared
 async function clearPack(tx: Transaction, id: string) {
@@ -99,7 +99,7 @@ export async function installPack(id: string, onProgress: Progress, { ifNewer = 
     if (careful) await checkSpace(pack);
     for (const [i, source] of pack.sources.entries()) {
       const path = join(tmpdir(), `kotoba-${randomUUID()}.gz`);
-      files.push({ format: source.format, path, level: "level" in source ? source.level : undefined });
+      files.push({ ...source, path });
       await download(found[i], path, onProgress);
     }
     const least = careful ? Number(old?.entries ?? 0) * 0.8 : 0;
@@ -163,7 +163,7 @@ async function download({ url, sha256 }: Found, path: string, onProgress: Progre
   if (sha256 && hash.digest("hex") !== sha256) throw new Error("Download was corrupted, please try again");
 }
 
-type SourceFile = { format: string; path: string; level?: number };
+type SourceFile = { format: string; path: string; level?: number; encoding?: string };
 
 // Replaces the pack in one transaction, so a failed import leaves the old data intact.
 export async function importPack(
@@ -182,21 +182,24 @@ export async function importPack(
     await clearPack(tx, id);
     const maxId = (await tx.execute("SELECT COALESCE(MAX(id),0) n FROM entries")).rows[0].n;
     const w = new PackWriter(tx, pack, Number(maxId), onEntries);
-    for (const { format, path, level } of files) {
+    for (const { format, path, level, encoding } of files) {
       w.level = level ?? 0;
+      w.line = 0;
+      const read = (line: string) => { w.line++; parse(line, w); };
       const gunzip = textFiles.includes(format) ? new PassThrough() : createGunzip();
       const parse = parsers[format] ?? wiktionary;
       createReadStream(path).on("error", (e) => gunzip.destroy(e)).pipe(gunzip);
-      gunzip.setEncoding("utf8");
+      const text = new TextDecoder(encoding);
       let rest = "";
       // Iterating the stream directly (not via readline) makes a corrupt file throw here
       for await (const chunk of gunzip) {
-        const lines = (rest + chunk).split("\n");
+        const lines = (rest + text.decode(chunk, { stream: true })).split("\n");
         rest = lines.pop()!;
-        for (const line of lines) parse(line, w);
+        lines.forEach(read);
         if (w.pending >= 5000) await w.flush();
       }
-      if (rest) parse(rest, w);
+      rest += text.decode();
+      if (rest) read(rest);
     }
     await w.flush();
     if (!w.entries) throw new Error("The dictionary file had no usable entries");

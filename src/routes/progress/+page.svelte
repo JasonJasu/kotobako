@@ -9,10 +9,14 @@
   let everything = $state(false);
   let data: any = $state(null);
   let error = $state('');
+  let languages: { language: string; about: string; levels: { label: string; total: number; learned: number }[] }[] | null = $state(null);
 
   $effect(() => {
     if (!app.deckId) return;
     const id = everything ? '' : app.deckId;
+    languages = null;
+    const wanted = id;
+    api(`/api/progress/levels${id ? `?deck_id=${id}` : ''}`).then((l) => { if (wanted === (everything ? '' : app.deckId)) languages = l; }).catch(() => { languages = []; });
     api(`/api/progress${id ? `?deck_id=${id}` : ''}`).then((d) => { data = d; error = ''; }).catch((e) => { error = e.message; });
   });
   const time = (seconds: number) => {
@@ -60,17 +64,18 @@
     <section><h2>Study calendar</h2><StudyCalendar data={data.calendar} deckId={everything ? '' : app.deckId} /></section>
     <section><h2>Reviews in the last 30 days</h2><BarChart data={history} unit="reviews" /></section>
     <section><h2>Coming up in the next 14 days</h2><BarChart data={data.upcoming} unit="cards due" /></section>
-    {#if data.levels.length}
+    {#each languages ?? [] as l (l.language)}
+      {const pack = $derived(app.packs.find((p: any) => p.language === l.language && p.levels && !p.installed))}
       <section>
-        <h2>JLPT words learned</h2>
-        {#each data.levels as l}
-          <div class="level"><span>N{l.level}</span>
-            <div class="track"><div style="width:{(l.learned / l.total) * 100}%"></div></div>
-            <span>{l.learned} of {l.total}</span></div>
-        {/each}
-        <p><small>Includes words you marked as known. The JLPT publishes no official lists, so these are estimates.</small></p>
+        <h2>{l.language} words learned</h2>
+        <div class="levels">{#each l.levels as { label, total, learned }}
+          <span>{label}</span>
+          <div class="track" role="progressbar" aria-label={label} aria-valuenow={learned} aria-valuemax={total}><div style="width:{(learned / total) * 100}%"></div></div>
+          <span>{learned} of {total}</span>
+        {/each}</div>
+        <p><small>Includes words you marked as known. {l.about}{#if pack}{' '}<a href="/dictionary#dictionaries">Install “{pack.name}”</a> to see levels instead.{/if}</small></p>
       </section>
-    {/if}
+    {:else}{#if !languages}<p role="status">Counting the words of each level…</p>{/if}{/each}
     <section>
       <h2>Hardest words</h2>
       {#each data.hardest as w (w.id)}
@@ -93,8 +98,8 @@
   .recap div { display:flex; flex-direction:column; }
   .recap strong { font-size:22px; font-weight:600; line-height:1.3; color:var(--ctp-text); }
   .recap span { font-size:14px; }
-  .level { display:grid; grid-template-columns:28px 1fr 96px; align-items:center; gap:10px; padding:5px 0; font-size:14px; }
-  .level span:last-child { text-align:right; }
+  .levels { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:10px; margin-bottom:10px; font-size:14px; }
+  .levels span:nth-child(3n) { text-align:right; }
   .track { height:8px; border-radius:4px; background:var(--ctp-surface0); overflow:hidden; }
   .track div { height:100%; border-radius:4px; background:var(--ctp-blue); }
   .word { font-size:18px; color:var(--ctp-text); }

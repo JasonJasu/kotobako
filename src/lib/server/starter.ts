@@ -2,6 +2,7 @@
 import { language } from "#lib/languages/index.ts";
 import { getDictDB, type Example } from "./dict-db";
 import { findEntries, pointsTo } from "./entries";
+import { breathe, gradedWords, keep } from "./levels";
 import { findBaseForm } from "./lookup";
 
 export interface Starter { level: number; words: number; name: string; label: string }
@@ -10,37 +11,42 @@ export type StarterWord = { id: number; word: string };
 const BANDS = [[1, 250], [251, 500], [501, 1000], [1001, 2000]];
 const FEW = 1000, MANY = 10_000; // entries with examples needed for the first two, and for the others
 
+async function bands(lang: string) {
+  const { n } = (await (await getDictDB()).execute({
+    sql: "SELECT COUNT(*) n FROM (SELECT 1 FROM entries WHERE pack IN (SELECT id FROM packs WHERE language=?) AND examples<>'[]' LIMIT ?)", args: [lang, MANY],
+  })).rows[0];
+  return BANDS.slice(0, Number(n) >= MANY ? 4 : Number(n) >= FEW ? 2 : 0);
+}
+
 export async function starters(lang: string): Promise<Starter[]> {
-  const db = await getDictDB();
-  if (language(lang).levels) {
-    const { rows } = await db.execute({ sql: "SELECT jlpt level, COUNT(*) words FROM entries WHERE language=? AND jlpt IS NOT NULL GROUP BY jlpt ORDER BY jlpt DESC", args: [lang] });
-    return rows.map((r) => ({ level: Number(r.level), words: Number(r.words), name: `JLPT N${r.level}`, label: `N${r.level} · ${r.words} words` }));
-  }
-  const { n } = (await db.execute({ sql: "SELECT COUNT(*) n FROM (SELECT 1 FROM entries WHERE pack IN (SELECT id FROM packs WHERE language=?) AND examples<>'[]' LIMIT ?)", args: [lang, MANY] })).rows[0];
-  return BANDS.slice(0, Number(n) >= MANY ? 4 : Number(n) >= FEW ? 2 : 0)
-    .map(([from, to], i) => ({ level: i + 1, words: to - from + 1, name: `${lang} words ${from}–${to}`, label: `Words ${from}–${to}` }));
+  const graded = await gradedWords(lang);
+  if (!graded.length) return (await bands(lang)).map(([from, to], i) => ({ level: i + 1, words: to - from + 1, name: `${lang} words ${from}–${to}`, label: `Words ${from}–${to}` }));
+  const { deck, list } = language(lang).levels!;
+  return list.map(([level, label]) => ({ level, label, words: graded.filter((w) => w.level === level).length })).filter((s) => s.words)
+    .map(({ level, label, words }) => ({ level, words, name: [deck, label].filter(Boolean).join(" "), label: `${label} · ${words} words` }));
 }
 
 // Easiest or most useful first
 export async function starterWords(lang: string, level: number): Promise<StarterWord[]> {
-  if (language(lang).levels) {
-    const { rows } = await (await getDictDB()).execute({
-      sql: "SELECT id, word FROM entries WHERE language=? AND jlpt=? ORDER BY common DESC, json_array_length(examples) DESC, id", args: [lang, level],
-    });
-    return rows.map((r) => ({ id: Number(r.id), word: String(r.word) }));
-  }
+  const graded = await gradedWords(lang);
+  if (graded.length) return graded.filter((w) => w.level === level);
   const [from, to] = BANDS[level - 1];
   return (await mostUsed(lang)).slice(from - 1, to);
 }
 
-const breathe = () => new Promise((r) => setImmediate(r)); // let other requests through
+// The words of a language in steps to work through, for the bars on Progress
+export async function wordSteps(lang: string): Promise<{ about: string; steps: { label: string; words: string[] }[] }> {
+  const graded = await gradedWords(lang);
+  if (!graded.length) {
+    const steps = await bands(lang), words = steps.length ? await mostUsed(lang) : [];
+    return { about: "The words used most in the dictionary's example sentences.", steps: steps.map(([from, to]) => ({ label: `${from}–${to}`, words: words.slice(from - 1, to).map((w) => w.word) })).filter((s) => s.words.length) };
+  }
+  const { about, list } = language(lang).levels!;
+  return { about, steps: list.map(([level, label]) => ({ label, words: graded.filter((w) => w.level === level).map((w) => w.word) })).filter((s) => s.words.length) };
+}
 
-let counted: { key: string; words: StarterWord[] } | null = null;
-async function mostUsed(lang: string): Promise<StarterWord[]> {
+const mostUsed = (lang: string) => keep<StarterWord[]>("used", lang, async () => {
   const db = await getDictDB();
-  const key = `${lang}/${(await db.execute({ sql: "SELECT MAX(installed_at) t FROM packs WHERE language=?", args: [lang] })).rows[0].t}`;
-  if (counted?.key === key) return counted.words;
-
   // In how many sentences each word is, however often it is in one
   const seen = new Map<string, number>(), read = new Set<string>();
   const { explainsItself } = language(lang);
@@ -69,14 +75,12 @@ async function mostUsed(lang: string): Promise<StarterWord[]> {
   const entries = await findEntries(ranked, lang);
   // "Wenn" is only the first word of a sentence, while Morgen and morgen are two words
   const isSmallWord = (word: string) => ["other", "expression"].includes(entries.get(word)?.[0].word_class ?? "");
-  const words = ranked.flatMap((word): StarterWord[] => {
+  return ranked.flatMap((word): StarterWord[] => {
     const entry = entries.get(word)![0];
     if (word !== word.toLowerCase() && isSmallWord(word.toLowerCase())) return [];
     return isWorthLearning(word, entry.word_class, JSON.parse(entry.senses)[0]) ? [{ id: entry.id, word }] : [];
   });
-  counted = { key, words };
-  return words;
-}
+});
 
 // Leaves out letters, short forms, names, words that only point at another one, and rude ones
 function isWorthLearning(word: string, wordClass: string, sense: string): boolean {

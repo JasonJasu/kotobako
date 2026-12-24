@@ -1,7 +1,7 @@
 // Numbers for the progress page. Without a deck they cover every deck that isn't in the trash.
 import { AGAIN } from "#lib/srs.ts";
 import { getDB } from "./db";
-import { getDictDB } from "./dict-db";
+import { wordSteps } from "./starter";
 import { IN_ALL_DECKS, dayStart, repeatedReviews } from "./study";
 
 const HISTORY = 30, FORECAST = 14, CALENDAR = 53 * 7;
@@ -41,17 +41,6 @@ export async function progress(deckId: string | null) {
        SELECT card_id, COUNT(*) misses FROM reviews r WHERE ${inReviews} AND quality=${AGAIN} GROUP BY card_id HAVING misses>1) m
      JOIN cards c ON c.id=m.card_id ORDER BY m.misses DESC, c.ease_factor LIMIT 10`);
 
-  const learned = new Set((await cards(`SELECT word FROM cards c WHERE ${inCards} AND language='Japanese' AND repetitions>2`)).map((r) => r.word));
-  for (const r of (await db.execute("SELECT word FROM known_words WHERE language='Japanese'")).rows) learned.add(r.word);
-  const levels = new Map<number, { level: number; total: number; learned: number }>();
-  if (learned.size) {
-    for (const { jlpt, word } of (await (await getDictDB()).execute("SELECT jlpt, word FROM entries WHERE jlpt IS NOT NULL ORDER BY jlpt DESC")).rows) {
-      const l = levels.get(Number(jlpt)) ?? { level: Number(jlpt), total: 0, learned: 0 };
-      l.total++;
-      if (learned.has(word)) l.learned++;
-      levels.set(l.level, l);
-    }
-  }
   // The last 7 days against the 7 before them, so a week that has just begun isn't compared with a whole one
   const week = async (from: number, to: number) => {
     const [r] = await reviews(
@@ -70,10 +59,28 @@ export async function progress(deckId: string | null) {
     // Time is only compared when it was recorded for all of both weeks
     week: { now: await week(-6, 1), before: { ...before, seconds: recorded && String(recorded) <= dayName(-13) ? before.seconds : null } },
     calendar: [...byDay.values()].filter((r) => r.day > dayName(-CALENDAR)).map((r) => ({ day: r.day, total: Number(r.total), correct: Number(r.correct) })),
-    history, streak, upcoming, hardest, levels: [...levels.values()],
+    history, streak, upcoming, hardest,
     accuracy: Number(remembered.total) ? Math.round((Number(remembered.correct) / Number(remembered.total)) * 100) : null,
     total: Number(counts.total), started: Number(counts.started ?? 0), learned: Number(counts.learned ?? 0),
   };
+}
+
+// How many words of each level are learned, in the language of a deck or in all that have cards
+export async function levelProgress(deckId: string | null) {
+  const db = getDB();
+  const languages = (await db.execute(deckId ? { sql: "SELECT language FROM decks WHERE id=?", args: [deckId] }
+    : "SELECT DISTINCT c.language FROM cards c JOIN decks d ON d.id=c.deck_id WHERE d.deleted_at IS NULL ORDER BY 1")).rows.map((r) => String(r.language));
+  const all = [];
+  for (const language of languages) {
+    const learned = new Set((await db.execute({
+      sql: `SELECT word FROM known_words WHERE language=? UNION SELECT c.word FROM cards c WHERE c.language=? AND c.repetitions>2
+            AND ${deckId ? "c.deck_id=?" : "c.deck_id IN (SELECT id FROM decks WHERE deleted_at IS NULL)"}`,
+      args: [language, language, ...(deckId ? [deckId] : [])],
+    })).rows.map((r) => String(r.word)));
+    const { about, steps } = await wordSteps(language);
+    if (steps.length) all.push({ language, about, levels: steps.map(({ label, words }) => ({ label, total: words.length, learned: words.filter((w) => learned.has(w)).length })) });
+  }
+  return all;
 }
 
 // One day: the words answered (missed ones first), the words looked up and the time spent.

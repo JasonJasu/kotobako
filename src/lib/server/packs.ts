@@ -1,6 +1,6 @@
 // What a dictionary add-on is. Each language lists its own in src/lib/languages.
 // `format` names the parser: "wiktionary", or one of the language's own
-export type Source = { format: string; url: string; level?: number } | { format: string; repo: string; asset: RegExp };
+export type Source = { format: string; url: string; level?: number; encoding?: string } | { format: string; repo: string; asset: RegExp };
 export interface Pack {
   id: string;
   language: string;
@@ -8,8 +8,14 @@ export interface Pack {
   downloadMB: number;
   credit: string;
   extra?: boolean; // adds to a dictionary instead of being one
+  levels?: boolean; // says how hard words are
   sources: Source[];
 }
+
+// How hard words are, for a language whose dictionary doesn't say. Its parser is called "levels".
+export const levels = (language: string, name: string, credit: string, sources: Omit<Extract<Source, { url: string }>, "format">[], downloadMB = 1): Pack => ({
+  id: `levels-${language.toLowerCase()}`, language, name, credit, downloadMB, extra: true, levels: true, sources: sources.map((s) => ({ format: "levels", ...s })),
+});
 
 // Wiktionary has the same format for every language
 export const wiktionary = (language: string, downloadMB: number): Pack => ({

@@ -166,7 +166,7 @@
       <div class="actions tags">
         {#each kanji as k}<a class="btn jp" href="/writing/{k}" title="About {k}, its readings and other words" aria-label="About {k}">{k}</a>{/each}
         <button class="btn" onclick={() => playWord(single.word, single.language, single.reading ?? '').catch(() => { saveError = 'No audio available'; })}><SpeakerIcon /> Listen</button>
-        {#if single.jlpt}<span class="tag" title="JLPT level (unofficial)">N{single.jlpt}</span>{/if}
+        {#if single.level}<span class="tag" title="{language(single.language).levels?.name} level. {language(single.language).levels?.about}">{single.level}</span>{/if}
         {#if single.word_class && single.word_class !== 'other'}<span class="tag">{single.word_class}</span>{/if}
       </div>
       <div class="actions save">

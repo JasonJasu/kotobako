@@ -7,6 +7,9 @@ import type { Parser } from "./pack-writer";
 const NOT_FORMS = new Set(["table-tags", "inflection-template", "class", "romanization"]);
 const CLASSES: Record<string, string> = { noun: "noun", name: "noun", verb: "verb", adj: "adjective", adv: "adverb", phrase: "expression", proverb: "expression", intj: "expression" };
 
+// "agent noun of lehren: one who teaches, teacher" → "one who teaches, teacher". Such words aren't just a form of the other.
+const MADE_FROM = /^(?:agent noun|gerund|verbal noun|female equivalent|feminine|(?:endearing )?diminutive|augmentative|singulative) of \S+(?: \((?:[^()]|\([^()]*\))*\))?[;:,] ["“]?(\p{L}.*?)["”]?\.?$/iu;
+
 export const wiktionary: Parser = (line, w) => {
   if (!line.startsWith("{")) return;
   const e = JSON.parse(line);
@@ -24,9 +27,12 @@ export const wiktionary: Parser = (line, w) => {
   const examples: Example[] = [];
   let dated = true;
   let form = false; // it is a form with a meaning of its own: mich, dem, seine
-  for (const s of e.senses ?? []) {
-    const gloss = s.glosses?.at(-1);
-    const base = s.form_of?.[0]?.word;
+  // Essen is a meal first, then "eating": what follows from the other word comes last
+  const madeFrom = (s: any): string | undefined => (e.pos === "noun" ? s.glosses?.at(-1)?.match(MADE_FROM)?.[1].replace(/["“”]/g, "") : undefined);
+  const listed: any[] = e.senses ?? [], onlyMade = listed.length > 0 && listed.every(madeFrom);
+  for (const s of [...listed.filter((s) => !madeFrom(s)), ...listed.filter(madeFrom)]) {
+    const made = madeFrom(s), gloss = made ?? s.glosses?.at(-1);
+    const base = made ? null : s.form_of?.[0]?.word;
     if (base) {
       inflection(word, spelling(base));
       const meaning = base !== word ? own.formMeaning?.(e.pos, gloss ?? "", base) : null;
@@ -71,7 +77,7 @@ export const wiktionary: Parser = (line, w) => {
   }
   const ipa = e.sounds?.find((s: any) => s.ipa)?.ipa ?? null;
   const reading = romanized ?? (own.reading ? own.reading(e, ipa) : ipa);
-  const rank = (dated ? 20 : 0) + (own.rank?.(word, e.pos, senses, { form, name }) ?? 0);
+  const rank = (dated ? 20 : 0) + (onlyMade ? 0.5 : 0) + (own.rank?.(word, e.pos, senses, { form, name }) ?? 0);
   w.entry({ word, wordClass: CLASSES[e.pos] ?? "other", senses, labels, examples, forms: [{ form: word, reading, rank }] });
 };
 

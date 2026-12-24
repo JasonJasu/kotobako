@@ -60,7 +60,7 @@
       <div class="title"><h2>Common words</h2><div>Add to <DeckPicker label="Add words to" /></div></div>
       {#each kanji.words as w (w.id)}
         <div class="row"><span class="text"><span class="jp word">{w.word}</span> <span class="jp">{w.reading ?? ''}</span>
-            {#if w.jlpt}<small>N{w.jlpt}</small>{/if}<br><small>{w.translation}</small></span>
+            {#if w.level}<small>{w.level}</small>{/if}<br><small>{w.translation}</small></span>
           <span class="actions">
             <button class="btn" aria-label="Play {w.word}" onclick={() => playWord(w.word, kanji.language, w.reading ?? '').catch(() => {})}><SpeakerIcon /></button>
             <button class="btn" disabled={w.in_deck || added[w.id] || app.deck?.language !== kanji.language} onclick={() => add(w)}>{w.in_deck || added[w.id] ? '✓ Card' : '＋ Add'}</button>

@@ -29,9 +29,9 @@ test('finds words typed in romaji, inflected or not', async () => {
 });
 
 test('links JLPT levels', async () => {
-	assert.equal((await search('猫')).jlpt, 5);
+	assert.equal((await search('猫')).level, 'N5');
 	assert.equal((await search('不審者')).difficulty_hint, 'beginner');
-	assert.equal((await search('図書館')).jlpt, null);
+	assert.equal((await search('図書館')).level, null);
 });
 
 test('articles keep set phrases together', async () => {

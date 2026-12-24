@@ -75,9 +75,20 @@ export const otherSpelling = (gloss: string): string | null =>
 // Forms of pronouns that say what they mean: "accusative of yo: me", "feminine of le: the"
 export const saysMeaning = (pos: string, gloss: string): string | null => (["pron", "article"].includes(pos) && / of [^:;]+[:;] \S/.test(gloss) ? gloss : null);
 
+// The gender of a noun, from the line above its meanings: "gens m pl (plural only)", "élève m or f by sense"
+export interface Gender { m: boolean; f: boolean; plural: boolean; people: boolean } // `people`: it depends on who is meant
+export function gender(e: any): Gender | null {
+  if (e.pos !== "noun") return null;
+  const line = String(e.head_templates?.[0]?.expansion ?? "").slice(e.word.length);
+  const found = line.match(/^ ([mf])( pl)?(?: or ([mf])( pl)?)?(?= |$)/);
+  if (!found) return null;
+  const all = [found[1], found[3]];
+  return { m: all.includes("m"), f: all.includes("f"), plural: !!found[2], people: / by sense/.test(line) };
+}
+
 // Everyday entries first, where Wiktionary starts with another. `usual` has the part of speech to show for a word.
 export function everydayRank(usual: Record<string, string>, plain: Record<string, string>) {
   return (word: string, pos: string, senses: string[], { form, name }: { form: boolean; name: boolean }): number =>
     (plain[`${word} ${pos}`] ? -5 : usual[word] === pos ? -4 : form && pos !== "noun" ? -3 : 0)
-    + (name || senses.every((s) => pointsTo(s)) ? 5 : /\bname of the (Latin|Cyrillic)[ -]script letter\b/.test(senses[0]) ? 10 : 0);
+    + (name || senses.every((s) => pointsTo(s)) ? 5 : /\bname of the (?:(?:Latin|Cyrillic)[ -]script )?letter\b/i.test(senses[0]) ? 10 : 0);
 }

@@ -55,6 +55,7 @@
     get packs() { return packs; },
     loadPacks,
     hasPack: (lang: string) => !packs.length || packs.some((p) => p.language === lang && p.installed && !p.extra),
+    hasLevels: (lang: string) => !!language(lang).levels && packs.some((p) => p.language === lang && p.installed && p.levels),
     looked(search: string) { lastLookup = search; },
     get deletedCard() { return deletedCard; },
     cardDeleted(id: string) { deletedCard = id; loadStats(); },

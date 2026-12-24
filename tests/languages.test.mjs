@@ -16,6 +16,12 @@ test('every language has its own module and dictionary', async () => {
 		assert.ok(rules(l).packs.some((p) => !p.extra), `${l} needs a dictionary`);
 		assert.ok(rules(l).packs.every((p) => p.language === l && p.sources.every((s) => s.format === 'wiktionary' || rules(l).parsers[s.format])));
 	}
+	for (const l of LANGUAGES) {
+		const { writing, levels } = language(l);
+		assert.ok(writing.menu && writing.title && writing.tables.every((t) => t.title && t.letters.length && t.letters.every((x) => !x || (x.letter && x.sound && (!x.word || x.meaning || language(l).explainsItself)))), `${l} letters`);
+		assert.ok(!levels || (levels.about && levels.list.every(([n, label, difficulty]) => n && label && difficulty)), `${l} levels`);
+		assert.equal(!!levels, rules(l).packs.some((p) => p.levels), `${l} levels need a list`);
+	}
 	assert.deepEqual([language('Klingon'), rules('Klingon').packs], [{}, []]);
 });
 

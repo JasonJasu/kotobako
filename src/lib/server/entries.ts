@@ -117,7 +117,7 @@ export async function commonInExamples(list: string[], lang: string, root = (wor
   const words = await exampleWords(lang, root);
   return list.map((word) => Math.min(6, Math.log2(1 + (words.get(word.toLowerCase()) ?? 0))) * 8);
 }
-async function exampleWords(lang: string, root: (word: string) => string): Promise<Map<string, number>> {
+export async function exampleWords(lang: string, root = (word: string) => word): Promise<Map<string, number>> {
   const db = await getDictDB();
   const key = `${lang}/${(await db.execute({ sql: "SELECT MAX(installed_at) t FROM packs WHERE language=?", args: [lang] })).rows[0].t}`;
   if (counted?.key === key) return counted.words;

@@ -1,7 +1,9 @@
 // What is special about German: articles, capital letters, umlauts and words joined into one.
 import { getDictDB } from "#lib/server/dict-db.ts";
 import { baseWords, commonInExamples, contentSize, explain, findEntries, firstEntry, isForm, pointsTo, type BaseRow, type Entry, type FoundWord, type WordPart } from "#lib/server/entries.ts";
-import { wiktionary } from "#lib/server/packs.ts";
+import { levels, wiktionary } from "#lib/server/packs.ts";
+import type { Parser } from "#lib/server/pack-writer.ts";
+import { cells } from "../levels";
 import type { LanguageRules } from "../server";
 import { GRAMMAR } from "./grammar";
 
@@ -217,6 +219,7 @@ async function baseForm(word: string, guess: boolean): Promise<string | null> {
   }
   // Nouns have a capital, which is often left out. "macht" is still a form of machen first, and "haus" is hardly one of hausen.
   const [verb] = word === lower ? await bases(lower) : [];
+  if (verb && /^e[nrsm]?$/.test(lower.replace(verb, "")) && (await findEntries([verb], LANG)).get(verb)?.[0].word_class === "adjective") return verb; // weiße isn't die Weiße
   if (word !== noun && (await isForm(noun, LANG)) && (!verb || (await contentSize(noun, LANG)) > (await contentSize(verb, LANG)))) return noun;
   for (const form of new Set([word, lower, noun])) {
     const [base] = await bases(form);
@@ -242,8 +245,16 @@ async function lookAlikes(typed: string, word: string): Promise<FoundWord[]> {
     .map((e) => ({ entry_id: e.id, word: e.word, reading: e.reading, translation: JSON.parse(e.senses)[0] }));
 }
 
+// "Abend","https://www.dwds.de/wb/Abend","Substantiv",…
+const levelList: Parser = (line, w) => {
+  const [word, link] = cells(line);
+  if (link?.startsWith("http")) w.grade(word, w.level);
+};
+
 export const german: LanguageRules = {
-  packs: [wiktionary(LANG, 99)],
+  packs: [wiktionary(LANG, 99), levels(LANG, "Word levels A1–B1", "Goethe-Zertifikat word lists © Goethe-Institut, offered by DWDS (dwds.de)", ["A1", "A2", "B1"].map((l, i) => ({ url: `https://www.dwds.de/api/lemma/goethe/${l}.csv`, level: i + 1 })))],
+  parsers: { levels: levelList },
+  textFiles: ["levels"],
   grammar: GRAMMAR,
   baseForm,
   isPhrase: async (text) => (await bases(text)).length > 0, // steht auf
@@ -266,7 +277,8 @@ export const german: LanguageRules = {
     // Tables repeat the same form for every case
     forms(e, word) {
       const seen = new Set<string>();
-      return e.pos === "pron" && PERSONAL.has(word) ? [] : (e.forms ?? []).filter((f: any) => !seen.has(f.form) && seen.add(f.form));
+      return e.pos === "pron" && PERSONAL.has(word) ? [] : (e.forms ?? []).filter((f: any) => !seen.has(f.form) && seen.add(f.form)
+        && !(e.pos === "noun" && f.tags?.length === 1 && f.tags[0] === "masculine")); // Autor is no form of Autorin
     },
     isSplitForm(pos, form, word) {
       const apart = form.match(/^[^\s]+ ([^\s]+)$/)?.[1]; // aufstehen: er steht auf

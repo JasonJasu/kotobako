@@ -20,7 +20,7 @@ import { spanish } from "./spanish/server";
 type Card = { word: string; reading: string | null; language: string; translation: string; word_class: string; examples: string[]; id?: string; deck_id?: string; entry_id?: number };
 
 export interface Character { literal: string; meanings: string; readings: string; grade?: number | null; strokes?: number | null }
-export interface CharacterWord { id: number; word: string; reading: string | null; jlpt?: number | null; translation: string }
+export interface CharacterWord { id: number; word: string; reading: string | null; level?: number | null; translation: string }
 
 export interface LanguageRules {
   packs: Pack[]; // its dictionaries
@@ -49,7 +49,8 @@ export interface LanguageRules {
   conjugation?(card: { word: string; reading: string | null; word_class: string; entry_id?: number }): Promise<object[] | null>;
   hint?(word: string): Promise<string | null>; // a memory aid
   marksCommon?: boolean; // its dictionary says which words are common
-  difficulty?(word: string, common: boolean, jlpt: number | null): Promise<string>;
+  difficulty?(word: string, common: boolean): Promise<string>; // of a word without a level
+  levelSpelling?(word: string): string; // how the list with its levels spells a word
   grammar?: GrammarPoint[];
   annotate?(text: string): Promise<{ t: string; click: boolean }[]>; // a sentence in words, with the readings above them
   characters?: { info(text: string): Promise<Character[]>; words(literal: string): Promise<CharacterWord[]> }; // the Han characters in a text, and common words with one

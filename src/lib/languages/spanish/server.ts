@@ -1,8 +1,10 @@
 // Spanish: accents, and small words that are also something else.
 import { commonInExamples, explain } from "#lib/server/entries.ts";
-import { wiktionary } from "#lib/server/packs.ts";
+import { levels, wiktionary } from "#lib/server/packs.ts";
+import type { Parser } from "#lib/server/pack-writer.ts";
+import { cells } from "../levels";
 import type { LanguageRules } from "../server";
-import { accentTwins, capital, everydayRank, firstKnown, formOrWord, isPlace, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
+import { accentTwins, capital, everydayRank, firstKnown, formOrWord, gender, isPlace, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
 
 const LANG = "Spanish";
 const ACCENTS = { a: "á", e: "é", i: "í", o: "ó", u: "úü", n: "ñ" };
@@ -17,6 +19,24 @@ const PLAIN: Record<string, string> = {
   "estado noun": "state; condition", "mayor adj": "bigger; older; main", "hay verb": "there is; there are", "primero adj": "first", "juego noun": "game; play",
 };
 
+// el agua, el hambre: feminine words that start with a stressed a take "el"
+function startsStressed(word: string): boolean {
+  if (/^h?á/i.test(word)) return true;
+  if (!/^h?a/i.test(word) || /[áéíóú\s]/i.test(word) || word.length === 1 || /^(hache|app)$/.test(word)) return false;
+  // Without an accent, the stress is on the last syllable, or the one before it when the word ends in a vowel, n or s
+  const syllables = word.toLowerCase().match(/[iu]?[aeo][iuy]?(?![aeo])|[iu]?[aeo]|[iuü]+/g)?.length ?? 0;
+  return syllables === (/[aeiouns]$/i.test(word) ? 2 : 1);
+}
+
+// "la casa", "el agua (f)", "el/la estudiante", "las gafas (plural)"
+function withArticle(e: any): string | null {
+  const g = gender(e);
+  if (!g) return null;
+  if (g.plural) return `${[g.m && "los", g.f && "las"].filter(Boolean).join("/")} ${e.word} (plural)`;
+  if (g.f && !g.people && startsStressed(e.word)) return `el ${e.word} (${g.m ? "m/f" : "f"})`;
+  return `${[g.m && "el", g.f && "la"].filter(Boolean).join("/")} ${e.word}`;
+}
+
 async function baseForm(word: string, guess: boolean): Promise<string | null> {
   const found = await formOrWord(word, LANG, AS_FORM);
   if (found || !guess) return found;
@@ -24,8 +44,19 @@ async function baseForm(word: string, guess: boolean): Promise<string | null> {
   return firstKnown([capital(lower), ...spellings, ...spellings.map(capital)], LANG);
 }
 
+// word, kind, how often it is in the texts of five levels and in all of them, and in how many texts of each level.
+// It belongs to the level by which it has been in a few texts. Words that are only in one, and names, are left out.
+const levelList: Parser = (line, w) => {
+  const [word, kind, ...numbers] = cells(line, "\t");
+  let texts = 0;
+  const at = numbers.slice(6, 11).findIndex((n, i) => (texts += Number(n)) >= (i < 2 ? 3 : 2));
+  if (kind !== "NP0") w.grade(word.replaceAll("_", " ").replace(/\b(de|a) el\b/g, (_, p) => (p === "a" ? "al" : "del")), at + 1, -Number(numbers[5]));
+};
+
 export const spanish: LanguageRules = {
-  packs: [wiktionary(LANG, 103)],
+  packs: [wiktionary(LANG, 103), levels(LANG, "Word levels A1–C1", "ELELex, CEFRLex project, UCLouvain, CC BY-NC-SA 4.0", [{ url: "https://cental.uclouvain.be/cefrlex/static/resources/es/ELELex.tsv" }], 2)],
+  parsers: { levels: levelList },
+  textFiles: ["levels"],
   baseForm,
   related: (word, base) => relatedForms(word, base, LANG),
   explain: (senses) => explain(senses, LANG),
@@ -36,6 +67,7 @@ export const spanish: LanguageRules = {
     formMeaning: saysMeaning,
     formsOfForms: true,
     onlyAnother: otherSpelling,
+    reading: (e, ipa) => [withArticle(e), ipa].filter(Boolean).join(" · ") || null,
     plainMeaning: (word, pos) => PLAIN[`${word} ${pos}`],
     rank: everydayRank(USUAL, PLAIN),
   },

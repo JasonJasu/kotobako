@@ -10,6 +10,7 @@ import { japanese } from "./japanese";
 import { korean } from "./korean";
 import { russian } from "./russian";
 import { spanish } from "./spanish";
+import type { Levels } from "./levels";
 import type { Writing } from "./writing";
 
 export interface Language {
@@ -26,7 +27,7 @@ export interface Language {
   pieces?: RegExp; // cuts text into likely words, where the dictionary hasn't done so; those with `letters` in them can be clicked
   explainsItself?: boolean; // its dictionary explains words in the same language
   readings?: boolean; // a word can be read in several ways: each is a card of its own, and is what the voice reads
-  levels?: boolean; // its dictionary knows how hard words are
+  levels?: Levels; // how hard its words are, once a dictionary add-on that knows is installed
   characters?: string; // what its Han characters are called, if it is written with them
   parts?: boolean; // an add-on knows which parts they are made of
   grammarLevels?: [level: number, name: string][]; // of its grammar points, easiest first
@@ -41,6 +42,10 @@ const ALL: Language[] = [japanese, chinese, korean, indonesian, german, french, 
 export const LANGUAGES = ALL.map((l) => l.name);
 const BY_NAME = new Map(ALL.map((l) => [l.name, l]));
 export const language = (name: string): Partial<Language> => BY_NAME.get(name) ?? {};
+
+const level = (lang: string, n: number | null) => language(lang).levels?.list.find(([l]) => l === n);
+export const levelName = (lang: string, n: number | null) => level(lang, n)?.[1] ?? null;
+export const levelDifficulty = (lang: string, n: number | null) => level(lang, n)?.[2];
 
 // The language that text is in, by its letters
 export const byLetters = (text: string) => ALL.find((l) => l.letters?.test(text))?.name;

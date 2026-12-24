@@ -35,7 +35,7 @@ Then open http://localhost:3456. The first start takes a little longer because t
 ## Your first deck
 
 1. Open **Dictionary → Dictionaries** and install the dictionary for your language.
-2. Open **Decks → New deck**, name it and choose the language. You can also start with a ready-made deck: JLPT words for Japanese, and the words used most for other languages.
+2. Open **Decks → New deck**, name it and choose the language. You can also start with a ready-made deck, such as JLPT N5, HSK 1 or A1.
 3. Open **Dictionary**, choose the deck under **Save words to**, look up a word and press **Save**.
 4. Open **Study** to review your cards.
 
@@ -54,7 +54,7 @@ The deck you choose decides which dictionary is searched.
 ### Collect words
 
 - Save words one at a time, paste a list, or paste a whole article and pick the words you want.
-- Open an Anki text file, or start from a ready-made deck: JLPT N5–N1, or the 2,000 words used most in another language (500 for Indonesian).
+- Open an Anki text file, or start from a ready-made deck for one level: JLPT, HSK or A1–C2. Without a list of levels, you get the words used most.
 - Study grammar as cards: Japanese, English, German and Indonesian.
 - Write notes on your cards: a memory aid, where you saw the word, or how it differs from another.
 
@@ -68,14 +68,23 @@ The deck you choose decides which dictionary is searched.
 
 - Set a daily goal under **Settings → Studying**.
 - See your streak, accuracy and hardest words under **Progress**, with a calendar of every day and a recap of the last 7 days.
+- See how many words of each level you have learned.
 - Kotoba keeps daily totals of your study time and activity on your computer. Turn that off or delete it under **Settings → Activity**.
+
+### Learn to read and write
+
+The fourth page in the menu follows the language of your deck. You can hear every letter, and hide the sounds to test yourself.
+
+- Japanese: kanji with readings and common words, and kana tables.
+- Chinese: characters, and pinyin.
+- Korean: Hangul, and how its letters form blocks. Russian: Cyrillic.
+- English, German, French, Spanish and Indonesian: the letters and spellings that sound different from what you'd expect.
 
 ### Japanese extras
 
 - Furigana on example sentences. It is automatic, so it is occasionally wrong.
 - All conjugations of verbs and adjectives, and opposites.
 - 90 grammar points from N5 to N3, which can be studied as cards.
-- Kanji pages with readings and common words, and kana tables for practice. Chinese decks have character pages too.
 - With add-ons from **Dictionary → Dictionaries**: pitch accent, stroke order, finding a kanji by its parts, similar words, names of people and places, and meanings explained in Japanese.
 
 ![The kanji page for 食: meaning, readings, an animation of how to write it, and common words](docs/screenshots/kanji.png)
@@ -86,15 +95,17 @@ Each dictionary is a separate add-on under **Dictionary → Dictionaries**. You 
 
 | Language | Download | Notes |
 | --- | --- | --- |
-| Japanese | 16 MB | Add-ons: names (14 MB), pitch accent (3 MB), stroke order and kanji parts (4 MB), similar words (49 MB), explanations in Japanese (67 MB) |
+| Japanese | 16 MB | Includes JLPT levels. Add-ons: names (14 MB), pitch accent (3 MB), stroke order and kanji parts (4 MB), similar words (49 MB), explanations in Japanese (67 MB) |
 | English | 534 MB | Meanings in English. Forms lead to their word: went → go |
 | German | 99 MB | Articles and plurals (das Haus, die Häuser), split verbs (steht … auf → aufstehen), long words taken apart, and typing without ä, ö, ü or ß |
 | Indonesian | 11 MB | Prefixes, endings and doubled words: bukunya → buku |
-| Chinese | 4 MB | |
+| Chinese | 4 MB | Everyday readings and meanings first |
 | Korean | 22 MB | Finds words with their endings: 학교에서 → 학교 |
-| French | 59 MB | Finds words without their accents, and after l' and qu'. Does not show le or la |
-| Spanish | 103 MB | Finds words without their accents. Does not show el or la |
+| French | 59 MB | Finds words without their accents, and after l' and qu'. Articles: la maison, l'eau (f), le cheval, les chevaux |
+| Spanish | 103 MB | Finds words without their accents. Articles: la casa, el agua (f) |
 | Russian | 91 MB | Finds forms of words, with or without stress marks |
+
+Levels are small add-ons of their own, up to 3 MB: HSK 1–9 for Chinese, A1–C2 for English, French and Russian, A1–C1 for Spanish, A1–B1 for German, and three levels for Korean. Indonesian has no free list, so its words are ordered by how often they are used.
 
 Looking up the German plural Häuser finds Haus, with its article:
 
@@ -195,6 +206,13 @@ Kotoba stands on other people's work. Dictionaries are downloaded from their sou
 - Japanese: [JMdict and KANJIDIC](https://www.edrdg.org/) © EDRDG, CC BY-SA 4.0, through [jmdict-simplified](https://github.com/scriptin/jmdict-simplified). Example sentences: [Tatoeba](https://tatoeba.org), CC BY 2.0.
 - Names: [JMnedict](https://www.edrdg.org/enamdict/enamdict_doc.html) © EDRDG, CC BY-SA 4.0, through jmdict-simplified.
 - JLPT levels: Jonathan Waller's lists from [tanos.co.uk](https://www.tanos.co.uk/jlpt/), CC BY, linked to JMdict by [yomitan-jlpt-vocab](https://github.com/stephenmk/yomitan-jlpt-vocab), CC BY-SA 4.0. There are no official lists, so the levels are estimates.
+- Levels, downloaded from their makers when you install them:
+  - Chinese: HSK lists of November 2025 from [Complete HSK Vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary) by Yanis Zafirópulos, MIT.
+  - English: [CEFR-J Wordlist 1.5](https://github.com/openlanguageprofiles/olp-en-cefrj) compiled by Yukio Tono, © Tono Laboratory, Tokyo University of Foreign Studies, free to use with citation. C1 and C2: Octanove Vocabulary Profile by Octanove Labs, CC BY-SA 4.0.
+  - German: word lists of the Goethe-Zertifikat exams, © Goethe-Institut, offered for download by [DWDS](https://www.dwds.de/lemma/wortschatz-goethe-zertifikat). They may not be passed on.
+  - French: [FLELex](https://cental.uclouvain.be/cefrlex/flelex/), and Spanish: [ELELex](https://cental.uclouvain.be/cefrlex/elelex/), CEFRLex project, UCLouvain, CC BY-NC-SA 4.0. The Spanish levels are worked out from ELELex's counts.
+  - Russian: [Kelly project](https://ssharoff.github.io/kelly/), CC BY-NC-SA 2.0, through [kelly-lists](https://github.com/rogerbf/kelly-lists).
+  - Korean: [한국어 학습용 어휘 목록](https://www.korean.go.kr/front_eng/down/down_02V.do?etc_seq=70) © National Institute of Korean Language, KOGL Type 1.
 - Stroke order: [KanjiVG](https://kanjivg.tagaini.net) © Ulrich Apel, CC BY-SA 3.0. Kanji parts: KRADFILE © [EDRDG](https://www.edrdg.org), CC BY-SA 4.0.
 - Similar words: [Japanese WordNet](https://bond-lab.github.io/wnja/) © 2009-2011 NICT, 2012-2026 Francis Bond and Takayuki Kuribayashi, under its [own licence](https://github.com/bond-lab/wnja/blob/master/docs/license.txt).
 - Explanations in Japanese: [Japanese Wiktionary](https://ja.wiktionary.org) by its contributors, CC BY-SA 4.0, through [kaikki.org](https://kaikki.org/jawiktionary/).

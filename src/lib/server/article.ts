@@ -2,6 +2,7 @@
 import { language } from "#lib/languages/index.ts";
 import { rules } from "#lib/languages/server.ts";
 import { findEntries, type Hit } from "./entries";
+import { levelOf } from "./levels";
 import { difficulty, findBaseForm } from "./lookup";
 
 export interface ArticleWord {
@@ -10,7 +11,6 @@ export interface ArticleWord {
   reading: string | null;
   translation: string;
   difficulty_hint: string;
-  jlpt: number | null;
   count: number;
   sentence: string | null; // where it was found, if short enough for a card
 }
@@ -36,8 +36,7 @@ export async function extractWords(text: string, lang: string): Promise<ArticleW
       word,
       reading: entry.reading,
       translation: JSON.parse(entry.senses)[0],
-      jlpt: entry.jlpt,
-      difficulty_hint: await difficulty(word, lang, !!entry.common, entry.jlpt),
+      difficulty_hint: await difficulty(word, lang, !!entry.common, await levelOf(word, lang, entry.jlpt)),
       count: 1,
       sentence: usable,
     });

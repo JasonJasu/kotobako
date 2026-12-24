@@ -1,6 +1,8 @@
 import { json } from "@sveltejs/kit";
+import { levelName } from "#lib/languages/index.ts";
 import { rules } from "#lib/languages/server.ts";
 import { getDB } from "#lib/server/db.ts";
+import { levelOf } from "#lib/server/levels.ts";
 
 // ?char=食&deck_id= → one character, the words that use it and which of them the deck has; ?deck_id= → every character in a deck
 export async function GET({ url }) {
@@ -20,5 +22,6 @@ export async function GET({ url }) {
   const cards = (await db.execute({
     sql: "SELECT word FROM cards WHERE deck_id=? AND language=? AND word LIKE ?", args: [deckId, language, `%${found.literal}%`],
   })).rows.map((r) => r.word);
-  return json({ ...found, language, words: (await words(found.literal)).map((w) => ({ ...w, in_deck: cards.includes(w.word) })) });
+  const listed = await Promise.all((await words(found.literal)).map(async (w) => ({ ...w, level: levelName(language, await levelOf(w.word, language, w.level)), in_deck: cards.includes(w.word) })));
+  return json({ ...found, language, words: listed });
 }
