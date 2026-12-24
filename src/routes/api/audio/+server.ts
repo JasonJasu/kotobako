@@ -15,7 +15,7 @@ export async function GET({ url }) {
   }
 
   // For Japanese: send hiragana reading to TTS, not kanji
-  const langCode: Record<string, string> = { Japanese: "ja", Korean: "ko", Chinese: "zh-CN", Russian: "ru", English: "en", French: "fr", Spanish: "es" }; // prettier-ignore
+  const langCode: Record<string, string> = { Japanese: "ja", Korean: "ko", Chinese: "zh-CN", Russian: "ru", English: "en", French: "fr", Spanish: "es", Indonesian: "id" }; // prettier-ignore
   const tl = langCode[lang] ?? "ja";
 
   // Use reading (hiragana) for Japanese TTS so it pronounces correctly

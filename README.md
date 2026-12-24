@@ -1,6 +1,6 @@
 # Kotoba
 
-Vocabulary flashcards that run on your own computer. Paste words or a whole article, and Kotoba makes the cards from offline dictionaries: readings, meanings and example sentences. It is built for Japanese first, and works with Chinese, Korean, French, Spanish, Russian and English too.
+Vocabulary flashcards that run on your own computer. Paste words or a whole article, and Kotoba makes the cards from offline dictionaries: readings, meanings and example sentences. It is built for Japanese first, and works with Chinese, Korean, Indonesian, French, Spanish, Russian and English too.
 
 ## Start
 

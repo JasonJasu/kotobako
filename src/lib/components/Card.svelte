@@ -23,7 +23,7 @@
     return { en, tokens: card.sentences?.[i] ?? tokenize(text, card.language, card.word, card.words) };
   }));
   // Definitions are in English, so only text in the card's own script can be looked up
-  const meaning = $derived(['French', 'Spanish', 'Russian'].includes(card.language)
+  const meaning = $derived(['French', 'Spanish', 'Russian', 'Indonesian'].includes(card.language)
     ? [{ t: card.meaning ?? '', click: false }] : tokenize(card.meaning ?? '', card.language, card.word, card.words));
 
   // How this card is asked. Cards without a usable sentence or meaning fall back to a simpler question.

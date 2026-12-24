@@ -1,1 +1,1 @@
-export const LANGUAGES = ["Japanese", "Chinese", "Korean", "French", "Spanish", "Russian", "English"];
+export const LANGUAGES = ["Japanese", "Chinese", "Korean", "Indonesian", "French", "Spanish", "Russian", "English"];

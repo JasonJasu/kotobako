@@ -9,6 +9,8 @@ import { findCard } from "#lib/server/study.ts";
 import { toHiragana } from "#lib/romaji.ts";
 import { containing, detectLanguage, findBaseForm, hasDictionary, lookup, saveCard, searchEnglish, searchRomaji, splitWords, suggest, typedLanguage } from "#lib/server/lookup.ts";
 
+const LATIN = ["French", "Spanish", "Indonesian"];
+
 async function lookupWord(word: string, lang: string | null, entry?: number) {
   const language = await detectLanguage(word, lang);
   const data = await lookup(word, language, entry);
@@ -30,6 +32,7 @@ async function lookupWord(word: string, lang: string | null, entry?: number) {
 
 // One word → its data; several → an array in the same order. Misses carry an `error`.
 // A Japanese miss lists the words inside it as `parts`; `containing` has longer words with this one in them.
+// `english` has words that mean what was typed, if it is also an English word.
 // `names` are people and places; code "name" means it's only a name.
 // Latin text that isn't a word in the language is searched as English and romaji → { matches }.
 export async function GET({ url }) {
@@ -40,15 +43,19 @@ export async function GET({ url }) {
   if (!words.length) return json({ error: "word required" }, { status: 400 });
   const query = text.trim().replace(/\s+/g, " ");
   if (lang && lang !== "English" && /^[\x20-\x7Eāēōūâêôû]*[a-z][\x20-\x7Eāēōūâêôû]*$/i.test(query) && (await hasDictionary(lang))) {
-    const direct = await Promise.all(words.map((w) => findBaseForm(w, lang)));
-    if (!direct.some(Boolean)) {
+    const direct = await Promise.all(words.map((w) => findBaseForm(w, lang, false)));
+    // "to eat" is English, even where "to" and "eat" are words too
+    const phrase = words.length > 1 && LATIN.includes(lang) && direct.some(Boolean) && (await searchEnglish(query, lang)).some((m) => m.exact);
+    if (phrase || !direct.some(Boolean)) {
       const english = await searchEnglish(query, lang);
       const romaji = lang === "Japanese" ? await searchRomaji(query) : [];
       // "sake" is both: words that mean exactly that come first, then words read that way
       const all = [...english.filter((m) => m.exact).slice(0, romaji.length ? 5 : 20), ...romaji, ...english];
       const matches = all.filter((m, i) => all.findIndex((x) => x.entry_id === m.entry_id) === i).slice(0, 20);
       const names = lang === "Japanese" ? await findNames(query) : [];
-      if (matches.length || names.length) return json({ query, language: lang, matches, names });
+      // makanannya is no English word, so what is left of it without its endings is a better answer than a loose match
+      const guessed = lang === "Indonesian" && words.length === 1 && !matches.some((m) => m.exact) && (await findBaseForm(words[0], lang));
+      if (!guessed && (matches.length || names.length)) return json({ query, language: lang, matches, names });
     }
   }
   if (words.length === 1) {
@@ -59,7 +66,9 @@ export async function GET({ url }) {
       return json({ ...found, names, containing: await containing(data.word, data.language) }, { status: 404 });
     }
     const similar = data.language === "Japanese" && data.entry_id ? await similarWords(data.entry_id, data.reading, data.word) : null;
-    return json({ ...data, similar, names, containing: await containing(data.word, data.language, data.entry_id) });
+    // "cat" is paint in Indonesian, but may have been meant in English
+    const english = LATIN.includes(data.language) ? (await searchEnglish(query, data.language)).filter((m) => m.exact && m.entry_id !== data.entry_id).slice(0, 5) : [];
+    return json({ ...data, similar, names, english, containing: await containing(data.word, data.language, data.entry_id) });
   }
   const results = [];
   for (const w of words) results.push(await lookupWord(w, await typedLanguage(w, deckLang)));

@@ -11,6 +11,7 @@ import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
 import type { Kind } from "#lib/conjugate.ts";
 import { toHiragana } from "#lib/romaji.ts";
+import { NOT_A_FORM, PLAIN_MEANING, pointsTo, USUAL_CLASS } from "./indonesian";
 
 const DICT_DB_PATH = process.env.DICT_DB_PATH ?? join(process.cwd(), "dictionaries.db");
 
@@ -101,6 +102,7 @@ export const PACKS: Pack[] = [
     sources: [{ format: "cedict", url: "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz" }],
   },
   wiktionary("Korean", 22),
+  wiktionary("Indonesian", 11),
   wiktionary("French", 59),
   wiktionary("Spanish", 103),
   wiktionary("Russian", 91),
@@ -393,6 +395,9 @@ class Writer {
   pending = 0;
   level = 0; // of the JLPT list being read
   levels = new Map<string, number>(); // JMdict id → JLPT level
+  get language() {
+    return this.pack.language;
+  }
   tags: Record<string, string> = {}; // JMdict's short codes → what they mean
   private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], readings: [], strokes: [], parts: [], synonyms: [], contrasts: [], links: [], names: [], "glosses(rowid, senses)": [] };
   constructor(
@@ -419,6 +424,7 @@ class Writer {
     for (const f of e.forms) this.push("forms", [language, f.form, f.rank, id, f.reading, pack]);
   }
   inflection(form: string, lemma: string) {
+    if (this.pack.language === "Indonesian" && NOT_A_FORM.has(form)) return;
     if (form !== lemma) this.push("inflections", [this.pack.language, form, lemma, this.pack.id]);
   }
   kanji(literal: string, grade: number | null, meanings: string[], readings: string[], strokes: number | null) {
@@ -632,7 +638,8 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
       const base = s.form_of?.[0]?.word;
       if (base) {
         w.inflection(word, plainForm(base));
-        continue;
+        // These differ in meaning from the word they come from: siswi is a female siswa
+        if (w.language !== "Indonesian" || !/^(female|equative|superlative)/.test(s.glosses?.at(-1) ?? "")) continue;
       }
       const gloss = s.glosses?.at(-1);
       if (!gloss) continue;
@@ -644,6 +651,10 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
       }
     }
     if (!senses.length) return;
+    if (w.language === "Indonesian" && PLAIN_MEANING[word]) {
+      senses.unshift(PLAIN_MEANING[word]);
+      labels.unshift("");
+    }
     let romanized: string | undefined;
     for (const f of e.forms ?? []) {
       const tags: string[] = f.tags ?? [];
@@ -653,9 +664,12 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
     }
     const reading = romanized ?? e.sounds?.find((s: any) => s.ipa)?.ipa ?? null;
     const wordClass = ({ noun: "noun", verb: "verb", adj: "adjective", adv: "adverb", phrase: "expression", proverb: "expression", intj: "expression" } as Record<string, string>)[e.pos] ?? "other";
-    w.entry({ word, wordClass, senses, labels, examples, forms: [{ form: word, reading, rank: dated ? 20 : 0 }] });
+    w.entry({ word, wordClass, senses, labels, examples, forms: [{ form: word, reading, rank: (dated ? 20 : 0) + (w.language === "Indonesian" ? indonesianRank(word, e.pos, senses) : 0) }] });
   },
 };
+
+// Entries that only point at another word come after the ones with a meaning of their own
+const indonesianRank = (word: string, pos: string, senses: string[]) => (USUAL_CLASS[word] === pos ? -3 : 0) + (senses.every((s) => pointsTo(s)) ? 5 : 0);
 
 // Records are array items: "{…},", or "{…}]" for the last one
 const trimRecord = (line: string) => line.slice(0, line.lastIndexOf("}") + 1);

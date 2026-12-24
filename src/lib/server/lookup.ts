@@ -5,6 +5,7 @@ import { getDictDB, installedLanguages, type Example } from "./dictionaries";
 import { analyzeJapanese } from "./reading";
 import { romajiToKana, toHiragana, toKatakana } from "#lib/romaji.ts";
 import { formMeans } from "./english-forms";
+import { pointsTo, possibleRoots } from "./indonesian";
 import { segmentChinese } from "./chinese";
 import { startingEase } from "#lib/srs.ts";
 
@@ -41,7 +42,7 @@ export async function detectLanguage(word: string, deckLang?: string | null): Pr
   if (/[\uAC00-\uD7AF]/.test(word)) return "Korean";
   if (/[\u0400-\u04FF]/.test(word)) return "Russian";
   for (const lang of await installedLanguages()) {
-    if (["French", "Spanish", "English"].includes(lang) && (await findBaseForm(word, lang))) return lang;
+    if (["French", "Spanish", "English", "Indonesian"].includes(lang) && (await findBaseForm(word, lang, false))) return lang;
   }
   if (/[ñ¡¿áíóú]/i.test(word)) return "Spanish";
   return /[^\x00-\x7F]/.test(word) ? "French" : "English";
@@ -97,8 +98,9 @@ export async function splitWords(text: string, lang: string): Promise<string[]> 
   return out;
 }
 
-// Dictionary form of a word (潤んだ → 潤む), or null if no installed dictionary has it
-export async function findBaseForm(word: string, lang: string): Promise<string | null> {
+// Dictionary form of a word (潤んだ → 潤む), or null if no installed dictionary has it.
+// With `guess`, Indonesian prefixes and endings are taken off when the dictionary doesn't list the form.
+export async function findBaseForm(word: string, lang: string, guess = true): Promise<string | null> {
   const lower = word.toLowerCase();
   for (const form of new Set([word, lower])) {
     if (!(await isForm(form, lang))) continue;
@@ -129,7 +131,35 @@ export async function findBaseForm(word: string, lang: string): Promise<string |
     const [base] = await baseWords(form, lang);
     if (base) return base;
   }
+  return guess && lang === "Indonesian" ? indonesianRoot(word) : null;
+}
+
+async function indonesianRoot(word: string): Promise<string | null> {
+  const roots = word.length > 40 ? [] : possibleRoots(word);
+  if (!roots.length) return null;
+  const known = await findEntries(roots, "Indonesian");
+  for (const root of roots) {
+    if (known.has(root)) return root;
+    const [base] = await baseWords(root, "Indonesian"); // dibukakannya: dibukakan is listed as a form
+    if (base) return base;
+  }
   return null;
+}
+
+// "active of baca" → "active of baca: to read"
+async function explain(senses: string[], lang: string): Promise<string[]> {
+  return Promise.all(senses.map(async (sense) => {
+    let target = pointsTo(sense);
+    for (let step = 0; target && step < 3; step++) {
+      const base: string | null = (await findEntries([target], lang)).has(target) ? target : (await baseWords(target, lang))[0] ?? null;
+      const entries = base ? (await findEntries([base], lang)).get(base)! : [];
+      const meanings: string[] = entries.flatMap((e) => JSON.parse(e.senses).slice(0, 1));
+      const own = meanings.find((m) => !pointsTo(m));
+      if (own) return `${sense.replace(/[.;]$/, "")}: ${own}`;
+      target = meanings.map(pointsTo).find((t) => t && t !== target) ?? null;
+    }
+    return sense;
+  }));
 }
 
 // The words a form comes from, the one with the most meanings first: went → go, wend.
@@ -168,7 +198,7 @@ export async function lookup(word: string, lang: string, entryId = 0): Promise<W
     args: [lang, base, entryId],
   })).rows as any[];
   const [top, ...rest] = rows;
-  const senses: string[] = JSON.parse(top.senses);
+  const senses: string[] = lang === "Indonesian" ? await explain(JSON.parse(top.senses).slice(0, 5), lang) : JSON.parse(top.senses);
   const examples = (JSON.parse(top.examples) as Example[]).slice(0, 2);
   return {
     entry_id: top.id,
@@ -248,8 +278,14 @@ export async function searchEnglish(query: string, lang: string): Promise<Englis
     .map((row) => ({ row, ...scoreSenses(JSON.parse(row.senses), q) }))
     .map((m) => ({ ...m, score: m.score + (m.row.common ? 30 : 0) + m.row.examples * 2 }))
     .sort((a, b) => b.score - a.score)
-    .slice(0, lang === "Chinese" ? 100 : 20);
+    .slice(0, ["Chinese", "Indonesian"].includes(lang) ? 100 : 20);
   if (!best.length) return [];
+  if (lang === "Indonesian") {
+    // This dictionary doesn't say which words are common either, but common ones are in many of its example sentences
+    const seen = await exampleWords(lang);
+    for (const m of best) m.score += Math.min(6, Math.log2(1 + (seen.get(m.row.word) ?? 0))) * 8;
+    best.sort((a, b) => b.score - a.score).splice(20);
+  }
   if (lang === "Chinese") {
     // The Chinese dictionary doesn't say which words are common, but common words start many others: 吃, 吃饭, 吃惊…
     for (const m of best) {
@@ -275,6 +311,23 @@ export async function searchEnglish(query: string, lang: string): Promise<Englis
     word_class: row.word_class,
     common: !!row.common,
   }));
+}
+
+// How often each word is used in a dictionary's example sentences
+let counted: { key: string; words: Map<string, number> } | null = null;
+async function exampleWords(lang: string): Promise<Map<string, number>> {
+  const db = await getDictDB();
+  const key = `${lang}/${(await db.execute({ sql: "SELECT MAX(installed_at) t FROM packs WHERE language=?", args: [lang] })).rows[0].t}`;
+  if (counted?.key === key) return counted.words;
+  const words = new Map<string, number>();
+  for (const r of (await db.execute({ sql: "SELECT examples FROM entries WHERE language=? AND examples<>'[]'", args: [lang] })).rows) {
+    for (const { text } of JSON.parse(String(r.examples)) as Example[]) for (const w of text.toLowerCase().match(/\p{L}+/gu) ?? []) {
+      const plain = w.replace(/(?<=.{3})nya$/, "");
+      words.set(plain, (words.get(plain) ?? 0) + 1);
+    }
+  }
+  counted = { key, words };
+  return words;
 }
 
 // A meaning that is exactly the query beats one that mentions it, and earlier meanings beat later ones

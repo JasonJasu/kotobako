@@ -2,7 +2,7 @@ import { record } from "./activity";
 
 // Pronunciation: the natural Japanese voice when its engine runs, then the device's own voice, then online audio.
 const TAGS: Record<string, string> = {
-  Japanese: "ja", Korean: "ko", Chinese: "zh", Russian: "ru", English: "en", French: "fr", Spanish: "es",
+  Japanese: "ja", Korean: "ko", Chinese: "zh", Russian: "ru", English: "en", French: "fr", Spanish: "es", Indonesian: "id",
 };
 let current: HTMLAudioElement | null = null;
 
