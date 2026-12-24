@@ -1,7 +1,8 @@
 import type { Language } from "..";
+import { writing } from "./writing";
 
 export const german: Language = {
-  name: "German", code: "de",
+  name: "German", code: "de", writing,
   latin: true,
   accents: /[äöß]/i,
   // The article may be typed too, and ä, ö, ü, ß may be ae, oe, ue, ss

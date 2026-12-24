@@ -10,10 +10,12 @@ import { japanese } from "./japanese";
 import { korean } from "./korean";
 import { russian } from "./russian";
 import { spanish } from "./spanish";
+import type { Writing } from "./writing";
 
 export interface Language {
   name: string;
   code: string; // picks the device's voice, and splits text into sentences and words
+  writing: Writing; // its letters and sounds
   onlineVoice?: string; // where the code of the online voice differs
   naturalVoice?: boolean; // the voice engine on this computer speaks it
   isTyped?: (text: string, deck: string) => boolean; // looked up in this language even while a deck in another one is chosen
@@ -26,6 +28,7 @@ export interface Language {
   readings?: boolean; // a word can be read in several ways: each is a card of its own, and is what the voice reads
   levels?: boolean; // its dictionary knows how hard words are
   characters?: string; // what its Han characters are called, if it is written with them
+  parts?: boolean; // an add-on knows which parts they are made of
   grammarLevels?: [level: number, name: string][]; // of its grammar points, easiest first
   grammarHint?: string; // what can be typed to search them
   searchHint?: string; // what can be typed in the search box

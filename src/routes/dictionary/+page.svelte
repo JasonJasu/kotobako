@@ -164,7 +164,7 @@
         {#if single.form_of?.length}<div>Also a form of {#each single.form_of as w, i}{i ? ' and ' : ''}<a href={address(w)}>{w}</a>{/each}</div>{/if}
       </div>
       <div class="actions tags">
-        {#each kanji as k}<a class="btn jp" href="/kanji/{k}" title="About {k}, its readings and other words" aria-label="About {k}">{k}</a>{/each}
+        {#each kanji as k}<a class="btn jp" href="/writing/{k}" title="About {k}, its readings and other words" aria-label="About {k}">{k}</a>{/each}
         <button class="btn" onclick={() => playWord(single.word, single.language, single.reading ?? '').catch(() => { saveError = 'No audio available'; })}><SpeakerIcon /> Listen</button>
         {#if single.jlpt}<span class="tag" title="JLPT level (unofficial)">N{single.jlpt}</span>{/if}
         {#if single.word_class && single.word_class !== 'other'}<span class="tag">{single.word_class}</span>{/if}

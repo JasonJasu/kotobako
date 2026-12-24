@@ -5,6 +5,7 @@
   import { page } from '$app/state';
   import { trackTime } from '#lib/activity.ts';
   import { api } from '#lib/api.ts';
+  import { language } from '#lib/languages/index.ts';
   import { applyTheme } from '#lib/theme.ts';
   let { children } = $props();
 
@@ -63,7 +64,7 @@
   });
 
   const path = $derived(page.url.pathname);
-  const counted = () => (path === '/' ? 'study' : ['dictionary', 'kanji', 'grammar'].find((p) => path.startsWith(`/${p}`)) ?? null);
+  const counted = () => (path === '/' ? 'study' : path.startsWith('/writing') ? 'kanji' : ['dictionary', 'grammar'].find((p) => path.startsWith(`/${p}`)) ?? null);
   onMount(() => trackTime(counted));
   const signingIn = $derived(path === '/login');
   $effect(() => {
@@ -85,7 +86,7 @@
   });
 
   // Phones show the first four; the rest are under More
-  const LINKS = [['/', 'Study'], ['/dictionary', 'Dictionary'], ['/decks', 'Decks'], ['/kanji', 'Kanji'], ['/grammar', 'Grammar'], ['/progress', 'Progress'], ['/settings', 'Settings']];
+  const LINKS = $derived([['/', 'Study'], ['/dictionary', 'Dictionary'], ['/decks', 'Decks'], ['/writing', language(deck?.language).writing?.menu ?? 'Writing'], ['/grammar', 'Grammar'], ['/progress', 'Progress'], ['/settings', 'Settings']]);
   const current = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
   const title = $derived((path === '/dictionary' && page.url.searchParams.get('q')) || LINKS.find(([href]) => href !== '/' && current(href))?.[1]);
   let more = $state(false);
@@ -100,19 +101,19 @@
 
 {#snippet icon(name: string)}
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    {#if name === 'Study'}<path d="M3 7h13v13H3zM7 7V4h14v13h-5" />
-    {:else if name === 'Dictionary'}<path d="M4 5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1-2-2zM4 17h16" />
-    {:else if name === 'Decks'}<path d="M4 6h16M4 12h16M4 18h10" />
-    {:else if name === 'Kanji'}<path d="M4 4h16v16H4zM12 4v16M4 12h16" />
-    {:else if name === 'Grammar'}<path d="M5 4h14v12H9l-4 4z" />
-    {:else if name === 'Progress'}<path d="M5 20v-9M12 20V4M19 20v-6" />
-    {:else if name === 'Settings'}<path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" />
+    {#if name === '/'}<path d="M3 7h13v13H3zM7 7V4h14v13h-5" />
+    {:else if name === '/dictionary'}<path d="M4 5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1-2-2zM4 17h16" />
+    {:else if name === '/decks'}<path d="M4 6h16M4 12h16M4 18h10" />
+    {:else if name === '/writing'}<path d="M4 4h16v16H4zM12 4v16M4 12h16" />
+    {:else if name === '/grammar'}<path d="M5 4h14v12H9l-4 4z" />
+    {:else if name === '/progress'}<path d="M5 20v-9M12 20V4M19 20v-6" />
+    {:else if name === '/settings'}<path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" />
     {:else}<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3" />{/if}
   </svg>
 {/snippet}
 {#snippet link(href: string, label: string)}
   <a href={href === '/dictionary' ? href + lastLookup : href} aria-current={current(href) ? 'page' : undefined}>
-    {@render icon(label)}{label}{#if href === '/' && stats.due > 0}<span class="count" title="{stats.due} cards due">{stats.due}</span>{/if}{#if href === '/settings' && backupLate}<span class="count" title="Your second backup folder needs a look">!</span>{/if}
+    {@render icon(href)}{label}{#if href === '/' && stats.due > 0}<span class="count" title="{stats.due} cards due">{stats.due}</span>{/if}{#if href === '/settings' && backupLate}<span class="count" title="Your second backup folder needs a look">!</span>{/if}
   </a>
 {/snippet}
 
@@ -124,7 +125,7 @@
       <div class="brand"><span class="jp">言葉</span>kotoba</div>
       {#each LINKS.slice(0, 4) as [href, label]}{@render link(href, label)}{/each}
       <div class="rest" bind:this={moreEl}>
-        <button class={['more', { on: LINKS.slice(4).some(([href]) => current(href)) }]} aria-expanded={more} onclick={() => more = !more}>{@render icon('More')}More</button>
+        <button class={['more', { on: LINKS.slice(4).some(([href]) => current(href)) }]} aria-expanded={more} onclick={() => more = !more}>{@render icon('more')}More</button>
         <div class={['menu', { open: more }]}>{#each LINKS.slice(4) as [href, label]}{@render link(href, label)}{/each}</div>
       </div>
     </nav>

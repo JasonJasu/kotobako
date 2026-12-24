@@ -27,7 +27,7 @@
     <section class="found" aria-live="polite">
       {#if chosen.length}
         <div class="actions"><span>{total} kanji{total > kanji.length ? `, first ${kanji.length} shown` : ''}</span><button class="btn" onclick={() => chosen = []}>Clear</button></div>
-        <div class="results">{#each kanji as k (k.literal)}<a class="jp" href="/kanji/{k.literal}" title={k.meanings}>{k.literal}</a>{/each}</div>
+        <div class="results">{#each kanji as k (k.literal)}<a class="jp" href="/writing/{k.literal}" title={k.meanings}>{k.literal}</a>{/each}</div>
       {:else}<p>The kanji show up here.</p>{/if}
     </section>
     {#each groups as g (g.n)}

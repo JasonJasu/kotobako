@@ -140,7 +140,7 @@
               {#if verdict !== null}<div class={['verdict', { ok: verdict }]} role="status">{verdict ? '✓ Correct' : '✗ You typed'}{#if !verdict}{' '}<span class="jp">{answer}</span>{#if ask === 'cloze'}, the sentence has <span class="jp">{card.cloze.answers[0]}</span>{/if}{/if}</div>{/if}
             </div>
             {#if about.characters && HAN.test(card.word)}
-              <div class="kanji-links jp">{#each new Set<string>(card.word.match(/\p{Script=Han}/gu)) as k}<a href="/kanji/{k}" title="About {k}">{k}</a>{/each}</div>
+              <div class="kanji-links jp">{#each new Set<string>(card.word.match(/\p{Script=Han}/gu)) as k}<a href="/writing/{k}" title="About {k}">{k}</a>{/each}</div>
             {/if}
           </div>
           <div class="cb-body">
