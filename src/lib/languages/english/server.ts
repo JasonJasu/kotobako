@@ -1,5 +1,5 @@
 // English forms: went → go, but building is also a word of its own (see ./forms).
-import { baseWords, findEntries, firstEntry, formOf, listed } from "#lib/server/entries.ts";
+import { baseWords, findEntries, firstEntry, formOf, listed, pointsTo } from "#lib/server/entries.ts";
 import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel, cells } from "../levels";
@@ -46,7 +46,7 @@ export const english: LanguageRules = {
   async alike(typed, word) {
     const tries = [...new Set([word, typed].flatMap((w) => [asName(w), w.toLowerCase()]))].filter((w) => w !== word && w.toLowerCase() === word.toLowerCase());
     const found = await findEntries(tries, LANG);
-    return tries.flatMap((w) => found.get(w)?.slice(0, 1) ?? []).map((e) => ({ entry_id: e.id, word: e.word, reading: e.reading, translation: JSON.parse(e.senses)[0] }));
+    return tries.flatMap((w) => found.get(w)?.slice(0, 1) ?? []).filter((e) => !pointsTo(JSON.parse(e.senses)[0])).map((e) => ({ entry_id: e.id, word: e.word, reading: e.reading, translation: JSON.parse(e.senses)[0] }));
   },
   wiktionary: { keepsName: (e) => e.pos === "name" && LEARNT_NAME.test(e.senses?.[0]?.glosses?.at(-1) ?? "") },
 };
