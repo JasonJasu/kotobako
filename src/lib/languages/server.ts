@@ -41,7 +41,7 @@ export interface LanguageRules {
   names?: { find(text: string): Promise<Name[]>; card(name: Name): Omit<WordData, "others"> };
 
   // Searching
-  searchTyped?(query: string): Promise<EnglishMatch[]>; // words typed in Latin letters: neko
+  searchTyped?(query: string, guess?: boolean): Promise<EnglishMatch[]>; // words typed in Latin letters: neko, privet. `guess` when it means nothing in English
   glossBreak?: string; // what separates the words of one meaning, if not also a comma
   commonness?(words: string[]): Promise<number[]>; // extra points for common words, if the dictionary doesn't mark them
 

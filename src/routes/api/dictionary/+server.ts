@@ -6,12 +6,20 @@ import { present } from "#lib/server/present.ts";
 import { getDB } from "#lib/server/db.ts";
 import { findCard } from "#lib/server/study.ts";
 import { toHiragana } from "#lib/languages/japanese/romaji.ts";
+import { findEntries, listed } from "#lib/server/entries.ts";
 import { containing, detectLanguage, findBaseForm, hasDictionary, lookup, saveCard, searchEnglish, splitWords, suggest, typedLanguage } from "#lib/server/lookup.ts";
 
 // Written like English, so what was typed may have been meant in either
 const likeEnglish = (lang: string) => language(lang).latin && !language(lang).explainsItself;
 // Typed in Latin letters, with the marks of romaji or pinyin: rāmen, nǐ hǎo. In a language with Latin letters, é and ö are its own.
-const inLatin = (text: string, lang: string) => /[a-z]/i.test(text) && (language(lang).latin ? /^[\x20-\x7Eāēōūâêôû]*$/i : /^[\x20-\x7E\p{Script=Latin}\p{M}’]*$/u).test(text);
+const inLatin = (text: string, lang: string) => /[a-z]/i.test(text) && (language(lang).latin ? /^[\x20-\x7Eāēōūâêôû]*$/i : /^[\x20-\x7E\p{Script=Latin}\p{M}’ʹʺ]*$/u).test(text);
+
+// A word that the language itself writes in Latin letters: DVD. Wiktionary also lists some words by how they sound, such as boda.
+async function ownInLatin(word: string, lang: string) {
+  const own = await listed(word, lang);
+  if (!own || !rules(lang).wiktionary) return own;
+  return (await findEntries([own], lang)).get(own)!.some((e) => e.word.toLowerCase() === word.toLowerCase()) ? own : null;
+}
 
 async function lookupWord(word: string, lang: string | null, entry?: number) {
   const found = await detectLanguage(word, lang);
@@ -45,21 +53,21 @@ export async function GET({ url }) {
   if (!words.length) return json({ error: "word required" }, { status: 400 });
   const query = text.trim().replace(/\s+/g, " ");
   if (lang && !language(lang).explainsItself && inLatin(query, lang) && (await hasDictionary(lang))) {
-    const direct = await Promise.all(words.map((w) => findBaseForm(w, lang, false)));
+    const direct = await Promise.all(words.map((w) => (language(lang).latin ? findBaseForm(w, lang, false) : ownInLatin(w, lang))));
     // "to eat" is English, even where "to" and "eat" are words too
     const phrase = words.length > 1 && likeEnglish(lang) && direct.some(Boolean) && (await searchEnglish(query, lang)).some((m) => m.exact);
     if (phrase || !direct.some(Boolean)) {
       const english = await searchEnglish(query, lang);
-      const typed = (await rules(lang).searchTyped?.(query)) ?? [];
+      const typed = (await rules(lang).searchTyped?.(query, !english.length)) ?? [];
       // "sake" is both: words that mean exactly that come first, then words read that way
       const all = [...english.filter((m) => m.exact).slice(0, typed.length ? 5 : 20), ...typed, ...english];
       const matches = all.filter((m, i) => all.findIndex((x) => x.entry_id === m.entry_id) === i).slice(0, 20);
       const names = (await rules(lang).names?.find(query)) ?? [];
       // makanannya is no English word, so what is left of it without its endings is a better answer than a loose match
-      const guessed = words.length === 1 && !matches.some((m) => m.exact) && (await findBaseForm(words[0], lang));
+      const guessed = language(lang).latin && words.length === 1 && !matches.some((m) => m.exact) && (await findBaseForm(words[0], lang));
       if (!guessed && (matches.length || names.length)) return json({ query, language: lang, matches, names });
       // wo ai ni: no word of its own, but each part is one
-      const each = words.length > 1 ? await Promise.all(words.map(async (w) => (await rules(lang).searchTyped?.(w))?.[0])) : [];
+      const each = words.length > 1 ? await Promise.all(words.map(async (w) => (await rules(lang).searchTyped?.(w, true))?.[0])) : [];
       if (each.length && each.every((m) => m)) return json({ query, language: lang, matches: each.filter((m, i) => each.findIndex((x) => x!.entry_id === m!.entry_id) === i), names });
     }
   }

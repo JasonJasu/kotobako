@@ -4,7 +4,9 @@ import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import type { LanguageRules } from "../server";
 import { everydayRank, isPlace, relatedForms } from "../shared";
+import { wordsSpelled } from "../typed";
 import { GRAMMAR } from "./grammar";
+import { hangul } from "./latin";
 
 const LANG = "Korean";
 
@@ -168,6 +170,7 @@ export const korean: LanguageRules = {
   parsers: { levels: levelList },
   textFiles: ["levels"],
   baseForm,
+  searchTyped: (typed, guess) => wordsSpelled(hangul(typed), LANG, baseForm, guess),
   related: (word, base) => relatedForms(word, base, LANG),
   explain: (senses) => explain(senses, LANG),
   grammar: GRAMMAR,

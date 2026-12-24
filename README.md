@@ -46,7 +46,7 @@ The deck you choose decides which dictionary is searched.
 
 ### Look up words
 
-- Search in the language itself, in English, in romaji (`tabeta` finds 食べる) or in pinyin (`pengyou` finds 朋友, with or without tones). Typos and unknown words get suggestions.
+- Search in the language itself, in English, or by how it sounds in Latin letters: romaji (`tabeta` finds 食べる), pinyin (`pengyou` finds 朋友), Korean (`hakgyo` finds 학교), Russian (`privet` finds привет) and Ukrainian (`dyakuyu` finds дякую). Typos and unknown words get suggestions.
 - See meanings, readings and usage labels such as "colloquial", with example sentences where the dictionary has them.
 - Go back over your search history by day, with suggestions for words you keep looking up but haven't saved.
 

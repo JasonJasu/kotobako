@@ -126,7 +126,8 @@ export async function usage(words: string[], lang: string, examples = true): Pro
   });
   // Lists have either counts, saved as -count to sort by, or places: 1 is the most used
   if (rows.length) return { listed: true, uses: new Map(rows.map((r) => [String(r.word), Number(r.place) < 0 ? -Number(r.place) : 1e5 / Number(r.place)])) };
-  if (!examples) return { listed: false, uses: new Map() };
+  const hasList = (await (await getDictDB()).execute({ sql: "SELECT 1 FROM levels WHERE language=? AND place IS NOT NULL LIMIT 1", args: [lang] })).rows.length > 0;
+  if (hasList || !examples) return { listed: hasList, uses: new Map() };
   const counted = await exampleWords(lang);
   return { listed: false, uses: new Map(words.map((w) => [w, counted.get(w.toLowerCase()) ?? 0])) };
 }

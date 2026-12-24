@@ -8,6 +8,7 @@ export const plain = (text: string) => unstressed(text).replace(/(?<=\p{L})[’�
 
 export const ukrainian: Language = {
   name: "Ukrainian", code: "uk", writing,
+  searchHint: "привіт, pryvit or hello",
   letters: /[іїєґ]/i, // the ones Russian doesn't have
   sharedLetters: /[\u0400-\u04FF]/,
   normalAnswer: plain,

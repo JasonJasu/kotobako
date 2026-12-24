@@ -102,3 +102,23 @@ test('Korean: endings of nouns and verbs', async () => {
 	const { makeCloze } = await load('/src/lib/server/cloze.ts');
 	assert.deepEqual(await makeCloze({ word: '집', reading: 'jip', language: 'Korean', examples: ['저는 집에 가요.\nI go home.'] }), { before: '저는 ', after: '에 가요.', en: 'I go home.', answers: ['집', 'jip'] });
 });
+
+test('words of other alphabets typed in Latin letters', async () => {
+	const { importPack } = await load('/src/lib/server/dictionaries.ts');
+	const add = (lang, rows) => importPack(`wiktionary-${lang.toLowerCase()}`, [{ format: 'wiktionary', path: dictFile(`${lang}-2.gz`, rows.map((r) => JSON.stringify(r)).join('\n')) }, ...(USED[lang] ? [{ format: 'usage', path: textFile(`${lang}-2.csv`, USED[lang]) }] : [])]);
+	const first = async (lang, expected) => {
+		const found = {};
+		for (const typed of Object.keys(expected)) { const d = await look(lang, typed); found[typed] = d.matches?.[0]?.word ?? null; }
+		assert.deepEqual(found, expected);
+	};
+	await add('Russian', [entry('приве́т', 'intj', ['hello']), entry('большо́й', 'adj', ['big']), entry('писа́ть', 'verb', ['to write']), entry('кни́га', 'noun', ['book'], ['кни́ги']), entry('хорошо́', 'adv', ['well']), entry('что', 'pron', ['what']), entry('ещё', 'adv', ['still']),
+		entry('счастье', 'noun', ['happiness']), entry('объект', 'noun', ['object']), entry('Москва', 'name', ['Moscow (the capital city of Russia)']), entry('вода', 'noun', ['water']), entry('красивый', 'adj', ['beautiful']), entry('я', 'pron', ['I']), entry('ты', 'pron', ['you'])]);
+	await first('Russian', { privet: 'привет', bolshoy: 'большой', "bol'šój": 'большой', pisat: 'писать', knigi: 'книга', khorosho: 'хорошо', horosho: 'хорошо', xorošó: 'хорошо', chto: 'что', shto: 'что', yeshchyo: 'ещё', eshche: 'ещё', schastye: 'счастье',
+		obyekt: 'объект', moskva: 'Москва', krasivyy: 'красивый', krasiviy: 'красивый', 'ya ty': 'я', water: 'вода', xyz: null });
+	await add('Ukrainian', [entry('дя́кую', 'intj', ['thank you']), entry("сім'я́", 'noun', ['family']), entry('хліб', 'noun', ['bread']), entry('га́рний', 'adj', ['beautiful']), entry('зна́ти', 'verb', ['to know'], ['зна́ю']), entry('Ки́їв', 'name', ['Kyiv (the capital city of Ukraine)']), entry('мі́сяць', 'noun', ['moon'])]);
+	await first('Ukrainian', { dyakuyu: 'дякую', diakuiu: 'дякую', simya: "сім'я", khlib: 'хліб', hlib: 'хліб', harnyi: 'гарний', garnyy: 'гарний', znaiu: 'знати', kyiv: 'Київ', misyats: 'місяць' });
+	await add('Korean', [entry('친구', 'noun', ['friend']), entry('안녕', 'intj', ['hello']), entry('학교', 'noun', ['school']), entry('없다', 'adj', ['to not exist'], ['없어요']), entry('좋다', 'adj', ['to be good'], ['좋아요']), entry('감사합니다', 'intj', ['thank you']), entry('독립', 'noun', ['independence']),
+		entry('같이', 'adv', ['together']), entry('먹다', 'verb', ['to eat'], ['먹었어요']), entry('많이', 'adv', ['a lot']), { ...entry('-나 보다', 'suffix', ['it seems']), forms: [{ form: 'boda', tags: ['alternative'] }] }, entry('보다', 'verb', ['to see'])]);
+	await first('Korean', { chingu: '친구', "chin'gu": '친구', annyeong: '안녕', anyong: '안녕', hakgyo: '학교', hakkyo: '학교', hakgyoeseo: '학교', eopseoyo: '없다', jota: '좋다', joayo: '좋다', gamsahamnida: '감사합니다', kamsahamnida: '감사합니다', dongnip: '독립', gachi: '같이',
+		meogeosseoyo: '먹다', manhi: '많이', mani: '많이', boda: '보다', friend: '친구', 'chingu annyeong': '친구', xyz: null });
+});
