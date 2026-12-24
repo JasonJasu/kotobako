@@ -105,7 +105,8 @@ export function pointsTo(sense: string): string | null {
 }
 
 // "female equivalent of Lehrer (“teacher”)", "female equivalent of Freund"
-export const FEMALE = /^fe(?:male|minine) equivalent of ([\p{L}\p{M}'’-]+)(?: \(“([^”]+)”\))?/u;
+// but not "feminine of le: the"
+export const FEMALE = /^fe(?:male|minine)(?: (?:equivalent|singular|form))? of ([\p{L}\p{M}'’-]+)(?: \(“([^”]+)”\))?(?=$|[ .])/u;
 
 // "active of baca" → "active of baca: to read"
 export async function explain(senses: string[], lang: string, bases = (form: string) => baseWords(form, lang)): Promise<string[]> {

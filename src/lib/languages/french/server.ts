@@ -1,5 +1,5 @@
 // French: l', d' and qu' in front of words, pronouns after verbs, and accents.
-import { commonInExamples, explain } from "#lib/server/entries.ts";
+import { commonInExamples, explain, FEMALE } from "#lib/server/entries.ts";
 import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel } from "../levels";
@@ -85,7 +85,7 @@ export const french: LanguageRules = {
   commonness: (words) => commonInExamples(words, LANG),
   wiktionary: {
     keepsName: (e) => isPlace(e) || e.word === "États-Unis",
-    formMeaning: saysMeaning,
+    formMeaning: (pos, gloss) => (pos === "noun" && FEMALE.test(gloss) ? gloss : saysMeaning(pos, gloss)), // profesora
     formsOfForms: true,
     onlyAnother: otherSpelling,
     reading: (e, ipa) => [withArticle(e), ipa].filter(Boolean).join(" · ") || null,

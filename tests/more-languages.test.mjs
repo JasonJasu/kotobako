@@ -144,3 +144,14 @@ test('old meanings come last', async () => {
 	assert.equal(first(everydayFirst({ Lift: 'lift; elevator' })('Lift', [e('(dated) lift', 'short for others')])), 'lift; elevator');
 	assert.deepEqual(everydayFirst()('nothing', []), []);
 });
+
+test('words for women are words of their own in Spanish and French', async () => {
+	const { importPack } = await load('/src/lib/server/dictionaries.ts');
+	const woman = (word, gloss, base, pos = 'noun') => ({ word, pos, senses: [{ glosses: [gloss], form_of: [{ word: base }] }] });
+	await importPack('wiktionary-spanish', [{ format: 'wiktionary', path: dictFile('es3.gz', [entry('profesor', 'noun', ['professor', 'teacher'], ['profesora']), woman('profesora', 'female equivalent of profesor (“teacher”)', 'profesor'), entry('amigo', 'noun', ['friend']), woman('amiga', 'female equivalent of amigo, friend', 'amigo'),
+		entry('goma', 'noun', ['rubber']), woman('goma', 'feminine singular of gomo', 'gomo'), entry('gomo', 'noun', ['segment']), entry('rojo', 'adj', ['red']), woman('roja', 'feminine singular of rojo', 'rojo', 'adj')].map((r) => JSON.stringify(r)).join('\n')) }]);
+	const found = {}; for (const w of ['profesora', 'amiga', 'goma', 'roja']) { const d = await look('Spanish', w); found[w] = [d.word, d.translation]; }
+	assert.deepEqual(found, { profesora: ['profesora', 'teacher (female)'], amiga: ['amiga', 'friend'], goma: ['goma', 'rubber'], roja: ['rojo', 'red'] });
+	await importPack('wiktionary-french', [{ format: 'wiktionary', path: dictFile('fr3.gz', [entry('avocat', 'noun', ['lawyer']), woman('avocate', 'female equivalent of avocat', 'avocat'), entry('étudiant', 'noun', ['student']), woman('étudiante', 'feminine singular of étudiant', 'étudiant')].map((r) => JSON.stringify(r)).join('\n')) }]);
+	assert.deepEqual([(await look('French', 'avocate')).translation, (await look('French', 'étudiante')).translation], ['lawyer (female)', 'student (female)']);
+});

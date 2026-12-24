@@ -3,7 +3,7 @@
 import type { Transaction } from "@libsql/client";
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { rm, statfs } from "node:fs/promises";
+import { readFile, rm, statfs } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { PassThrough, Readable, Transform } from "node:stream";
@@ -14,6 +14,7 @@ import { rules } from "#lib/languages/server.ts";
 import { DICT_DB_PATH, getDictDB } from "./dict-db";
 import { PackWriter } from "./pack-writer";
 import type { Pack, Source } from "./packs";
+import { unzip } from "./unzip";
 import { wiktionary } from "./wiktionary";
 
 // Every language lists its own in src/lib/languages
@@ -44,7 +45,7 @@ export async function installedLanguages(): Promise<string[]> {
   return [...new Set(rows.filter((r) => !extras.includes(String(r.id))).map((r) => String(r.language)))];
 }
 
-const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "conjugations", "readings", "strokes", "parts", "synonyms", "contrasts", "links", "names", "explanations", "levels"];
+const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "conjugations", "readings", "strokes", "parts", "synonyms", "contrasts", "links", "names", "explanations", "levels", "sentences"];
 
 // In small steps, so Kotoba keeps answering while a large dictionary is cleared
 async function clearPack(tx: Transaction, id: string) {
@@ -163,7 +164,7 @@ async function download({ url, sha256 }: Found, path: string, onProgress: Progre
   if (sha256 && hash.digest("hex") !== sha256) throw new Error("Download was corrupted, please try again");
 }
 
-type SourceFile = { format: string; path: string; level?: number; encoding?: string };
+type SourceFile = { format: string; path: string; level?: number; encoding?: string; zip?: string[] };
 
 // Replaces the pack in one transaction, so a failed import leaves the old data intact.
 export async function importPack(
@@ -182,10 +183,18 @@ export async function importPack(
     await clearPack(tx, id);
     const maxId = (await tx.execute("SELECT COALESCE(MAX(id),0) n FROM entries")).rows[0].n;
     const w = new PackWriter(tx, pack, Number(maxId), onEntries);
-    for (const { format, path, level, encoding } of files) {
+    for (const { format, path, level, encoding, zip } of files) {
       w.level = level ?? 0;
       w.line = 0;
       const read = (line: string) => { w.line++; parse(line, w); };
+      if (zip) {
+        const [first, ...others] = unzip(await readFile(path), zip).map((file) => new TextDecoder(encoding).decode(file).split("\n"));
+        for (const [i, line] of first.entries()) {
+          (parsers[format] ?? wiktionary)([line, ...others.map((o) => o[i] ?? "")].join("\t"), w);
+          if (w.pending >= 5000) await w.flush();
+        }
+        continue;
+      }
       const gunzip = textFiles.includes(format) ? new PassThrough() : createGunzip();
       const parse = parsers[format] ?? wiktionary;
       createReadStream(path).on("error", (e) => gunzip.destroy(e)).pipe(gunzip);

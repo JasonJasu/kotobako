@@ -17,5 +17,6 @@ export const japanese: Language = {
   characters: "kanji", strokes: true, parts: true,
   grammarLevels: [[5, "N5"], [4, "N4"], [3, "N3"]], grammarHint: "tekara, must, なら…",
   searchHint: "Japanese, romaji or English", answerHint: "kana or romaji",
+  cardLabels: { meaning: "意味", explanation: "説明", examples: "例文" },
   otherAnswers: (typed) => [romajiToKana(typed), romajiToKana(typed, "お")],
 };

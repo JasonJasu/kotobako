@@ -2,6 +2,7 @@
 // What only one language needs is in its `wiktionary` rules.
 import { rules } from "#lib/languages/server.ts";
 import type { Example } from "./dict-db";
+import { FEMALE } from "./entries";
 import type { Parser } from "./pack-writer";
 
 const NOT_FORMS = new Set(["table-tags", "inflection-template", "class", "romanization"]);
@@ -93,7 +94,7 @@ export const wiktionary: Parser = (line, w) => {
   }
   const ipa = e.sounds?.find((s: any) => s.ipa)?.ipa ?? null;
   const reading = romanized ?? (own.reading ? own.reading(e, ipa) : ipa);
-  const rank = (dated && !plain ? 20 : 0) + (onlyMade ? 0.5 : 0) + (own.rank?.(word, e.pos, senses, { form, name }) ?? 0);
+  const rank = (dated && !plain ? 20 : 0) + (onlyMade || senses.every((s) => FEMALE.test(s)) ? 0.5 : 0) + (own.rank?.(word, e.pos, senses, { form, name }) ?? 0);
   w.entry({ word, wordClass: CLASSES[e.pos] ?? "other", senses, labels, examples, forms: [{ form: word, reading, rank }] });
 };
 

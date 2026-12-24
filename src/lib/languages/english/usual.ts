@@ -3,7 +3,7 @@ import type { Arranged } from "../server";
 import { oldLast } from "../shared";
 
 // Small words, whose definitions are hard to understand, and words that start with a technical meaning: the word, how a meaning of the right entry starts, and what it means
-const SMALL = new Map(`
+export const SMALL = new Map(`
 a|An unspecified|one thing or person, but not a particular one: a book
 an|Used before a vowel|the same as "a", before a vowel sound: an apple
 the|...because|says that a particular one is meant: the book on the table
@@ -92,6 +92,66 @@ panic|Overwhelming fear|sudden, very strong fear
 sentence|(dated) The decision|words that belong together, from a capital letter to a full stop; a punishment given by a court
 physical|(obsolete) Pertaining|of the body; that can be seen and touched
 hazard|Chance|something dangerous
+address|(obsolete) Guidance|where someone lives, or where a message goes: a street and a number, an email address
+account|(accounting)|an arrangement with a bank or a website; a description of what happened
+actor|(obsolete, law)|a person who plays a part in a film or a play
+AM|Initialism of anno|in the morning: 9 AM
+PM|Initialism of post|in the afternoon or evening: 3 PM
+PC|Initialism of politically|a personal computer
+area|(mathematics)|a part of a place; the size of a surface
+arm|(anatomy)|the part of the body between the shoulder and the hand
+average|(statistics)|the usual amount; all numbers added up and divided by how many there are
+award|(law)|a prize
+bike|Clipping of|a bicycle
+bug|(entomology)|a small insect; a mistake in a computer program
+bury|(figurative|to put someone or something under the ground
+cafe|Alternative form|a place to drink coffee and eat something small
+circle|(geometry)|a round shape
+college|(education)|a school for students after secondary school
+deal|(obsolete) A division|an agreement, often in business; also in "a great deal", a lot
+debate|(reciprocal)|to discuss a subject, with arguments for and against
+develop|(transitive or|to grow, or to make something grow, over time
+disco|(now UK|a place or a party where people dance to pop music
+door|(architecture)|what is opened to go into a room or a building
+face|(anatomy)|the front of the head
+fast|(dated) Firmly|quick; moving or happening at high speed
+fix|(obsolete) To pierce|to repair; to make something stay in its place
+focus|(optics)|what gets the most attention
+globe|(medicine)|a ball with a map of the world on it; the world
+gold|(chemistry)|a yellow metal that costs a lot
+ham|(anatomy)|salted or smoked meat from the leg of a pig
+heart|(anatomy)|the organ that pumps blood; where feelings are said to come from
+ill|(obsolete) Evil|not healthy; sick
+issue|(military|a subject or a problem that people talk about; one copy of a magazine
+knee|(anatomy)|the middle joint of the leg
+lady|(historical)|a polite word for a woman
+leg|(anatomy)|the part of the body used to stand and walk
+mail|(now regional)|letters and parcels; messages sent by email
+mark|(heading, obsolete)|a spot or a line on something; a number or letter that says how good work is
+mouth|(anatomy)|the part of the face used to eat and speak
+neck|(anatomy)|the part of the body between the head and the shoulders
+plant|(botany)|a living thing with leaves and roots, such as a flower or a tree
+pray|(religion)|to speak to a god
+prince|(now archaic|the son of a king or a queen
+rate|(obsolete) The worth|how fast or how often something happens; a price for one unit
+relaxed|(obsolete, physiology)|calm; not worried
+romantic|(chiefly historical)|about love
+seed|(agriculture)|the small part of a plant that a new one grows from
+ship|(nautical)|a large boat
+soap|(chemistry)|used with water to wash
+square|(geometry)|a shape with four equal sides; an open place in a town
+style|(historical)|the way something is done, made or worn
+sun|(astronomy)|the star that gives the earth its light and warmth
+telephone|(telephony)|a device to talk with someone who is far away
+turkey|(originally|a large bird that is kept for its meat
+unit|(mathematics)|one thing, or one part of a whole; an amount used to measure, such as a metre
+whatever|(interrogative) What ever|anything; no matter what
+win|(obsolete) To conquer|to be the best in a game or a contest; to get as a prize
+word|(semantics)|letters or sounds that mean something together
+worst|(for non-slang|worse than all the others
+China|A cultural region|a large country in East Asia; its capital is Beijing
+America|A supercontinent|the United States, a country; also North and South America together
+Korea|A geographic region|South Korea and North Korea, two countries in East Asia
 consist|(obsolete) To be|to be made up: a week consists of seven days
 `.trim().split("\n").map((line) => { const [word, start, meaning] = line.split("|"); return [word, { start, meaning }]; }));
 

@@ -98,7 +98,7 @@ export async function lookup(word: string, lang: string, entryId = 0, typed = fa
   const asked = entryId && (await db.execute({ sql: "SELECT 1 FROM forms WHERE language=? AND form=? AND entry_id=?", args: [lang, word, entryId] })).rows.length;
   const base = asked ? word : await findBaseForm(word, lang, true, typed);
   if (!base) return null;
-  const { arrange, explain, heading, marksCommon, related } = rules(lang);
+  const { arrange, explain, heading, marksCommon, related, sentences } = rules(lang);
   const all = (await db.execute({
     sql: "SELECT e.*, f.reading, f.rank FROM forms f JOIN entries e ON e.id=f.entry_id WHERE f.language=? AND f.form=? ORDER BY f.rank, e.id", args: [lang, base],
   })).rows as any[];
@@ -107,7 +107,8 @@ export async function lookup(word: string, lang: string, entryId = 0, typed = fa
   const shown = (typed && heading?.(base, top.word)) || base;
   const listedSenses: string[] = JSON.parse(top.senses).slice(0, 5);
   const senses = (await explain?.(listedSenses)) ?? listedSenses;
-  const examples = (JSON.parse(top.examples) as Example[]).filter((x) => !NO_SENTENCE.test(x.text)).slice(0, 2); // older installs have some
+  const own = (JSON.parse(top.examples) as Example[]).filter((x) => !NO_SENTENCE.test(x.text)); // older installs have some
+  const examples = (own.length ? own : (await sentences?.(base)) ?? []).slice(0, 2);
   const level = await levelOf(base, lang, top.jlpt);
   return {
     entry_id: top.id,

@@ -22,6 +22,14 @@ const levelList: Parser = (line, w) => {
 // April, Germany, Paris. Other names, mostly surnames, are left out.
 const LEARNT_NAME = /^(?:An? |The )[^.:;]{0,60}\b(?:month of|country|nation|continent|capital)\b/;
 
+// Places, languages and planets that people talk about everywhere have many translations: Ireland, Texas, Arabic
+const PLACE = /\b(?:countr(?:y|ies)|continent(?:al)?|state|cit(?:y|ies)|sea|ocean|language|planet|island|region|peninsula)\b/i;
+function isLearnt(e: any): boolean {
+  const [first = "", ...others]: string[] = (e.senses ?? []).slice(0, 3).map((s: any) => s.glosses?.at(-1) ?? "");
+  // China is a region in its first meaning, and a country in the second
+  return LEARNT_NAME.test(first) || (!/\b(?:surname|given name)\b/.test(first) && ((e.translations?.length ?? 0) > 60 ? PLACE.test(first) || others.some((g) => LEARNT_NAME.test(g)) : false));
+}
+
 // Names are often typed in small letters: ukraine, united states of america
 const asName = (text: string) => text.toLowerCase().replace(/(?<![\p{L}'’])\p{L}/gu, (c) => c.toUpperCase()).replace(/ (Of|The|And)(?= )/g, (w) => w.toLowerCase());
 
@@ -51,5 +59,5 @@ export const english: LanguageRules = {
     const found = await findEntries(tries, LANG);
     return tries.flatMap((w) => found.get(w)?.slice(0, 1) ?? []).filter((e) => !pointsTo(JSON.parse(e.senses)[0])).map((e) => ({ entry_id: e.id, word: e.word, reading: e.reading, translation: JSON.parse(e.senses)[0] }));
   },
-  wiktionary: { keepsName: (e) => e.pos === "name" && LEARNT_NAME.test(e.senses?.[0]?.glosses?.at(-1) ?? "") },
+  wiktionary: { keepsName: (e) => e.pos === "name" && isLearnt(e) },
 };

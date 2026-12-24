@@ -1,5 +1,6 @@
 // What the server does differently for each language. Everything but `packs` is optional: without rules, a language is read
 // as words with spaces between them, which are looked up as they are and in the forms its dictionary lists.
+import type { Example } from "#lib/server/dict-db.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import type { Pack } from "#lib/server/packs.ts";
 import type { EnglishMatch, Entry, FoundWord, Hit, WordPart } from "#lib/server/entries.ts";
@@ -32,6 +33,7 @@ export interface LanguageRules {
 
   // Looking up
   baseForm?(word: string, guess: boolean, typed?: boolean): Promise<string | null>; // the word to look up: 潤んだ → 潤む. Only with `guess` may it be uncertain. `typed` when someone looks it up, and not when it comes from a list
+  sentences?(word: string): Promise<Example[]>; // example sentences, if its dictionary has none
   arrange?<T extends Arranged>(form: string, entries: T[]): T[]; // the entries of a form, the likeliest and its everyday meaning first
   heading?(base: string, word: string): string; // how to show the word someone typed: つち as 土
   isPhrase?(text: string): Promise<boolean>; // several words in a list that belong together, though the dictionary lists them otherwise

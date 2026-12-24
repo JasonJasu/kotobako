@@ -24,6 +24,7 @@
     return { en, tokens: card.sentences?.[i] ?? tokenize(text, card.language, card.word, card.words) };
   }));
   const about = $derived(language(card.language));
+  const labels = $derived(about.cardLabels ?? { meaning: 'Meaning', explanation: 'Explanation', examples: 'Examples' });
   // Definitions are in English, so only text in the card's own script can be looked up
   const meaning = $derived(!about.pieces && !about.explainsItself
     ? [{ t: card.meaning ?? '', click: false }] : tokenize(card.meaning ?? '', card.language, card.word, card.words));
@@ -145,13 +146,13 @@
           </div>
           <div class="cb-body">
             <div class="meaning-sect">
-              <div class="sect-lbl" style="color:var(--ctp-mauve)">意味</div>
+              <div class="sect-lbl" style="color:var(--ctp-mauve)">{labels.meaning}</div>
               <div class="meaning-text jp"><Sentence tokens={meaning} lang={card.language} {furigana} onword={onlookup} /></div>
               {#if card.translation && !card.meaning?.includes(card.translation)}<div class="ex-en">{card.translation}</div>{/if}
             </div>
             {#if explain && card.explanations?.length}
               <div class="meaning-sect">
-                <div class="sect-lbl" style="color:var(--ctp-teal)">説明</div>
+                <div class="sect-lbl" style="color:var(--ctp-teal)">{labels.explanation}</div>
                 {#each card.explanations.slice(0, 2) as e}
                   <div class="ex-text jp">{#if e.label}<small class="explain-lbl">{e.label}</small>{/if}<Sentence tokens={e.tokens} lang={card.language} {furigana} onword={onlookup} /></div>
                 {/each}
@@ -161,7 +162,7 @@
             {#if card.notes}<div class="mnem-sect note"><span class="mnem-ic" aria-hidden="true">✎</span><span class="mnem-txt jp"><span class="sr-only">My note: </span>{card.notes}</span></div>{/if}
             {#if examples.length}
               <div class="ex-sect">
-                <div class="sect-lbl" style="color:var(--ctp-blue)">例文</div>
+                <div class="sect-lbl" style="color:var(--ctp-blue)">{labels.examples}</div>
                 {#each examples as ex}
                   <div class="ex-line"><span class="ex-dash">—</span>
                     <span class="ex-text jp"><Sentence tokens={ex.tokens} lang={card.language} {furigana} onword={onlookup} />{#if ex.en}<span class="ex-en">{ex.en}</span>{/if}</span>

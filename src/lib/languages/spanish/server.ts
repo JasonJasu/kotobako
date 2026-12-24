@@ -1,5 +1,5 @@
 // Spanish: accents, and small words that are also something else.
-import { commonInExamples, explain } from "#lib/server/entries.ts";
+import { commonInExamples, explain, FEMALE } from "#lib/server/entries.ts";
 import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cells } from "../levels";
@@ -70,7 +70,7 @@ export const spanish: LanguageRules = {
   commonness: (words) => commonInExamples(words, LANG),
   wiktionary: {
     keepsName: isPlace,
-    formMeaning: saysMeaning,
+    formMeaning: (pos, gloss) => (pos === "noun" && FEMALE.test(gloss) ? gloss : saysMeaning(pos, gloss)), // profesora
     formsOfForms: true,
     onlyAnother: otherSpelling,
     reading: (e, ipa) => [withArticle(e), ipa].filter(Boolean).join(" · ") || null,

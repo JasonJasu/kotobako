@@ -66,15 +66,22 @@ test('everyday words and meanings come before rare ones', async () => {
 	await importPack('wiktionary-english', [{ format: 'wiktionary', path: dictFile('en2.gz', [
 		entry('apple', 'noun', 'The fruit of the tree Malus.', 'The wood of the apple tree.', 'A ball.'), entry('Apple', 'noun', 'A computer produced by the company Apple Inc.'), entry('friend', 'noun', 'A person whose company one enjoys.', 'A helper.', 'A supporter.'),
 		entry('Friend', 'noun', 'A Quaker.'), entry('we', 'pron', 'Excluding the person(s) being addressed.'), entry('We', 'pron', 'Honorific alternative letter-case form of we.'), entry('turkey', 'noun', 'A bird.', 'The meat of it.', 'A failure.'),
-		JSON.stringify({ word: 'Turkey', pos: 'name', senses: [{ glosses: ['A country located in Eastern Thrace.'] }] }), entry('address', 'noun', '(obsolete) Guidance; help.', 'Where someone lives.'), entry('listen', 'verb', '(intransitive except in archaic usage) To use one\'s hearing.', 'To obey.'),
+		JSON.stringify({ word: 'Turkey', pos: 'name', senses: [{ glosses: ['A country located in Eastern Thrace.'] }] }), entry('vegetable', 'noun', '(archaic) Any plant.', 'A plant raised for food.'), entry('listen', 'verb', '(intransitive except in archaic usage) To use one\'s hearing.', 'To obey.'),
 		entry('robot', 'noun', '(now historical) A system of serfdom.'), entry('robot', 'noun', 'A machine built to do a task.'), entry('for', 'conj', '(formal, literary) Because.'), entry('for', 'prep', 'Towards; in the direction of.')
 	].join('\n')) }]);
 	const found = {}; for (const w of ['Apple', 'Friend', 'We', 'Turkey', 'apple']) found[w] = (await look(w)).word;
 	assert.deepEqual(found, { Apple: 'apple', Friend: 'friend', We: 'we', Turkey: 'Turkey', apple: 'apple' });
-	const first = {}; for (const w of ['address', 'listen', 'robot', 'for', 'we']) first[w] = (await look(w)).translation;
-	assert.deepEqual(first, { address: 'Where someone lives.', listen: "(intransitive except in archaic usage) To use one's hearing.", robot: 'A machine built to do a task.', for: 'meant for someone or something; because of; during: a gift for you, for two hours', we: 'I and one or more other people' });
+	const first = {}; for (const w of ['vegetable', 'listen', 'robot', 'for', 'we']) first[w] = (await look(w)).translation;
+	assert.deepEqual(first, { vegetable: 'A plant raised for food.', listen: "(intransitive except in archaic usage) To use one's hearing.", robot: 'A machine built to do a task.', for: 'meant for someone or something; because of; during: a gift for you, for two hours', we: 'I and one or more other people' });
 	const { extractWords } = await load('/src/lib/server/article.ts');
 	assert.deepEqual((await extractWords('We like it. Friend, listen.', 'English')).map((w) => w.word), ['we', 'friend', 'listen']);
 	await db.execute({ sql: 'INSERT INTO decks (id,name,language) VALUES (?,?,?)', args: ['caps', 'Caps', 'English'] });
 	assert.equal((await call('dictionary', 'POST', { body: { word: 'Apple', deck_id: 'caps' } })).body.word, 'apple');
+});
+
+test('names of well-known places are kept', async () => {
+	const { rules } = await load('/src/lib/languages/server.ts');
+	const keeps = (translations, ...glosses) => rules('English').wiktionary.keepsName({ pos: 'name', senses: glosses.map((g) => ({ glosses: [g] })), translations: Array(translations).fill({}) });
+	assert.ok(keeps(3, 'A country in East Asia.') && keeps(200, 'A cultural region in East Asia.', 'A large country in East Asia.') && keeps(90, 'A state of the United States.') && keeps(150, 'A major Semitic language.'));
+	assert.ok(!keeps(3, 'A town in Kagoshima Prefecture.') && !keeps(3, 'A city in Texas.') && !keeps(100, 'An English surname originating as an occupation.', 'A city in Australia.') && !keeps(0));
 });

@@ -6,6 +6,7 @@ import { levels } from "#lib/server/packs.ts";
 import type { Character, CharacterWord, LanguageRules } from "../server";
 import { GRAMMAR } from "./grammar";
 import { commonness, searchPinyin } from "./search";
+import { sentencePairs, sentencesWith } from "./sentences";
 import { strokeOrder, traditionalStrokes } from "./strokes";
 import { toneMark } from "./tones";
 import { USUAL } from "./usual";
@@ -15,7 +16,7 @@ const MAX_JOIN = 3;
 const segmenter = new Intl.Segmenter("zh", { granularity: "word" });
 
 // Splits text into dictionary words
-async function segmentChinese(texts: string[]): Promise<string[][]> {
+export async function segmentChinese(texts: string[]): Promise<string[][]> {
   const segments = texts.map((t) => (t.match(/\p{Script=Han}+/gu) ?? []).flatMap((run) => [...segmenter.segment(run)].map((s) => s.segment)));
   // Segments the dictionary doesn't have (很好) are split into the longest words it does have
   const candidates = new Set<string>();
@@ -151,6 +152,14 @@ export const chinese: LanguageRules = {
     credit: "CC-CEDICT via MDBG, CC BY-SA 4.0",
     sources: [{ format: "cedict", url: "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz" }],
   }, levels("Chinese", "Word levels HSK 1–9", "HSK word lists: Complete HSK Vocabulary by Yanis Zafirópulos, MIT", [1, 2, 3, 4, 5, 6, 7].map((level) => ({ url: `${HSK}/${level}.min.json`, level })), 3), {
+    id: "chinese-sentences",
+    language: "Chinese",
+    name: "Example sentences",
+    downloadMB: 2,
+    credit: "Tatoeba, through OPUS, CC BY 2.0",
+    extra: true,
+    sources: [{ format: "sentences", url: "https://object.pouta.csc.fi/OPUS-Tatoeba/v2023-04-12/moses/cmn-en.txt.zip", zip: ["Tatoeba.cmn-en.cmn", "Tatoeba.cmn-en.en"] }],
+  }, {
     id: "chinese-strokes",
     language: "Chinese",
     name: "Stroke order",
@@ -164,9 +173,10 @@ export const chinese: LanguageRules = {
       { format: "brush", url: "https://raw.githubusercontent.com/skishore/makemeahanzi/master/graphics.txt" }, // more traditional characters
     ],
   }],
-  parsers: { cedict, levels: levelList, brush: strokeOrder, "brush-traditional": traditionalStrokes },
+  parsers: { cedict, levels: levelList, sentences: sentencePairs, brush: strokeOrder, "brush-traditional": traditionalStrokes },
   textFiles: ["levels", "brush", "brush-traditional"],
   searchTyped: searchPinyin,
+  sentences: sentencesWith,
   explain,
   grammar: GRAMMAR,
   segment: segmentChinese,

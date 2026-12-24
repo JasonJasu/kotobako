@@ -27,7 +27,7 @@ export class PackWriter {
   }
   plain = new Set<string>(); // words that were given their everyday meaning
   tags: Record<string, string> = {}; // JMdict's short codes → what they mean
-  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], readings: [], strokes: [], parts: [], synonyms: [], contrasts: [], links: [], names: [], explanations: [], levels: [], "glosses(rowid, senses)": [] };
+  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], readings: [], strokes: [], parts: [], synonyms: [], contrasts: [], links: [], names: [], explanations: [], levels: [], sentences: [], "glosses(rowid, senses)": [] };
   constructor(
     private tx: Transaction,
     private pack: Pack,
@@ -115,6 +115,13 @@ export class PackWriter {
       this.push("strokes", [this.pack.language, this.drawing.literal, JSON.stringify(this.drawing.paths), this.pack.id]);
     }
     this.drawing = { literal: "", paths: [] };
+  }
+  private said = new Set<string>();
+  sentence(text: string, en: string) {
+    if (this.said.has(text)) return; // with another translation
+    this.said.add(text);
+    this.entries++;
+    this.push("sentences", [this.pack.language, text, en, this.pack.id]);
   }
   parts(literal: string, parts: string[]) {
     for (const part of new Set(parts)) this.push("parts", [literal, part, this.pack.id]);

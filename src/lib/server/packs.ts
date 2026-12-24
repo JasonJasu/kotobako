@@ -1,6 +1,7 @@
 // What a dictionary add-on is. Each language lists its own in src/lib/languages.
 // `format` names the parser: "wiktionary", or one of the language's own
-export type Source = { format: string; url: string; level?: number; encoding?: string } | { format: string; repo: string; asset: RegExp };
+// `zip` names the files to read in a .zip: their lines belong together, and are read with a tab between them
+export type Source = { format: string; url: string; level?: number; encoding?: string; zip?: string[] } | { format: string; repo: string; asset: RegExp };
 export interface Pack {
   id: string;
   language: string;

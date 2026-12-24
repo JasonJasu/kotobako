@@ -38,6 +38,7 @@ export interface Language {
   grammarHint?: string; // what can be typed to search them
   searchHint?: string; // what can be typed in the search box
   answerHint?: string; // how an answer can be typed
+  cardLabels?: { meaning: string; explanation: string; examples: string }; // on the back of a card, if not in English
   normalAnswer?: (typed: string) => string; // makes spellings that count as the same the same
   otherAnswers?: (typed: string) => (string | null)[]; // what else the typed text may stand for
   sameAnswer?: (typed: string, accepted: string) => boolean; // whether it counts, though it's written differently: pengyou for péng you

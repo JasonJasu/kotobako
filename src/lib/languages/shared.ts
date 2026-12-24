@@ -1,10 +1,11 @@
 // Rules that several languages share. Each language picks the ones it needs in its server.ts.
+// They are functions, and not constants, because this file and those import each other.
 import { baseWords, contentSize, findEntries, firstEntry, inLists, isForm, pointsTo, usage, type BaseRow, type FoundWord, type Prefer } from "#lib/server/entries.ts";
 import type { Arranged } from "./server";
 
 // ── Looking up ──────────────────────────────────────────────────────────
 
-export const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+export function capital(word: string): string { return word.charAt(0).toUpperCase() + word.slice(1); }
 
 // The word itself, or the one it is a form of. Words in `asForm` are listed on their own too, but are better known as a form: est isn't "east".
 export async function formOrWord(word: string, lang: string, asForm: Set<string>, prefer?: Prefer): Promise<string | null> {
@@ -42,7 +43,7 @@ export async function smallLetters(word: string, lang: string): Promise<string> 
 
 // Of the words with this form, the one people use: casas are houses, though it's also a form of casar.
 // `rarer` says how much rarer this form of a verb is than that of a noun. `formOf` has the exceptions.
-export const mostUsed = (lang: string, rarer: (form: string, verb: string) => number, formOf: Record<string, string> = {}): Prefer => async (all, form) => {
+export function mostUsed(lang: string, rarer: (form: string, verb: string) => number, formOf: Record<string, string> = {}): Prefer { return async (all, form) => {
   if (formOf[form]) return all.find((r) => r.lemma === formOf[form]);
   const bare = (word: string) => word.normalize("NFD").replace(/\u0301/g, ""); // ocasión, ocasiones
   const isPlural = (r: BaseRow) => { const w = bare(r.lemma); return [w + "s", w + "es", w + "x", w.replace(/z$/, "ces")].includes(bare(form)); };
@@ -63,7 +64,7 @@ export const mostUsed = (lang: string, rarer: (form: string, verb: string) => nu
   }
   if (!nouns.includes(first)) return first; // моя is of мой, never of мыть
   return verb && kind(first) === "noun" && rarer(form, verb.lemma) <= 2 && used(verb) > used(noun) * 10 ? verb : noun;
-};
+}; }
 
 // The first of these spellings that the dictionary has, or that is a form of a word it has
 export async function firstKnown(spellings: string[], lang: string, prefer?: Prefer): Promise<string | null> {
@@ -124,23 +125,25 @@ export function oldLast<T extends Arranged>(entries: T[]): T[] {
 }
 
 // The same, with meanings written by hand for words where that isn't enough
-export const everydayFirst = (meanings: Record<string, string> = {}) => <T extends Arranged>(form: string, entries: T[]): T[] => {
+export function everydayFirst(meanings: Record<string, string> = {}) { return <T extends Arranged>(form: string, entries: T[]): T[] => {
   const [first, ...rest] = oldLast(entries), meaning = Object.hasOwn(meanings, form) && meanings[form];
   return meaning && first ? [{ ...first, senses: JSON.stringify([meaning, ...JSON.parse(first.senses)]) }, ...rest] : [first, ...rest].filter(Boolean);
-};
+}; }
 
 // ── Reading Wiktionary ──────────────────────────────────────────────────
 
 // Countries, cities and rivers: "Germany (a country in Central Europe)". Surnames and first names have no meaning to learn.
-export const isPlace = (e: any): boolean =>
-  e.pos === "name" && (e.senses ?? []).some((s: any) => /^\p{Lu}[\p{L} ,-]+ \((?:an? |the |[^)]*(?:country|city|river|state|capital|continent))/u.test(s.glosses?.at(-1) ?? "") && !/surname|given name/.test(s.glosses.at(-1)));
+export function isPlace(e: any): boolean {
+  return e.pos === "name" && (e.senses ?? []).some((s: any) => /^\p{Lu}[\p{L} ,-]+ \((?:an? |the |[^)]*(?:country|city|river|state|capital|continent))/u.test(s.glosses?.at(-1) ?? "") && !/surname|given name/.test(s.glosses.at(-1)));
+}
 
 // "misspelling of día", "alternative spelling of ещё (ješčó)": the word this is only another spelling of
-export const otherSpelling = (gloss: string): string | null =>
-  gloss.match(/^[\p{L}\d' ,-]*?\b(?:mis)?spelling of [“"]?(\p{L}[\p{L}\p{M}'’-]*)(?=$|[”".:;,]| \()/iu)?.[1] ?? null;
+export function otherSpelling(gloss: string): string | null {
+  return gloss.match(/^[\p{L}\d' ,-]*?\b(?:mis)?spelling of [“"]?(\p{L}[\p{L}\p{M}'’-]*)(?=$|[”".:;,]| \()/iu)?.[1] ?? null;
+}
 
 // Forms of pronouns that say what they mean: "accusative of yo: me", "feminine of le: the"
-export const saysMeaning = (pos: string, gloss: string): string | null => (["pron", "article"].includes(pos) && / of [^:;]+[:;] \S/.test(gloss) ? gloss : null);
+export function saysMeaning(pos: string, gloss: string): string | null { return (["pron", "article"].includes(pos) && / of [^:;]+[:;] \S/.test(gloss) ? gloss : null); }
 
 // The gender of a noun, from the line above its meanings: "gens m pl (plural only)", "élève m or f by sense"
 export interface Gender { m: boolean; f: boolean; plural: boolean; people: boolean } // `people`: it depends on who is meant

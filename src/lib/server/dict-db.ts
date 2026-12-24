@@ -78,6 +78,8 @@ async function openDB() {
     // How hard words are, for languages whose dictionary doesn't say. The lowest place is the most useful word of its level.
     `CREATE TABLE IF NOT EXISTS levels (language TEXT, word TEXT, level INTEGER, place REAL, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS levels_word ON levels(language, word)`,
+    `CREATE TABLE IF NOT EXISTS sentences (language TEXT, text TEXT, en TEXT, pack TEXT)`,
+    `CREATE INDEX IF NOT EXISTS sentences_language ON sentences(language)`,
     STROKES,
     `CREATE TABLE IF NOT EXISTS parts (literal TEXT, part TEXT, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS parts_lookup ON parts(part, literal)`,
