@@ -3,6 +3,7 @@ import { getDictDB } from "#lib/server/dict-db.ts";
 import { baseWords, commonInExamples, contentSize, explain, findEntries, firstEntry, isForm, pointsTo, type BaseRow, type Entry, type FoundWord, type WordPart } from "#lib/server/entries.ts";
 import { wiktionary } from "#lib/server/packs.ts";
 import type { LanguageRules } from "../server";
+import { GRAMMAR } from "./grammar";
 
 const LANG = "German";
 
@@ -243,6 +244,7 @@ async function lookAlikes(typed: string, word: string): Promise<FoundWord[]> {
 
 export const german: LanguageRules = {
   packs: [wiktionary(LANG, 99)],
+  grammar: GRAMMAR,
   baseForm,
   isPhrase: async (text) => (await bases(text)).length > 0, // steht auf
   async related(word, base) {

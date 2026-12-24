@@ -1,7 +1,8 @@
 // Chinese: words without spaces between them, and pinyin.
 import { getDictDB } from "#lib/server/dict-db.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
-import type { LanguageRules } from "../server";
+import { findEntries } from "#lib/server/entries.ts";
+import type { Character, CharacterWord, LanguageRules } from "../server";
 
 const MAX_WORD = 8;
 const MAX_JOIN = 3;
@@ -57,6 +58,42 @@ async function existing(forms: string[]): Promise<Set<string>> {
   return found;
 }
 
+// What single characters mean and how they are read
+async function characters(text: string): Promise<Character[]> {
+  const list = [...new Set(text.match(/\p{Script=Han}/gu) ?? [])], found = await findEntries(list, "Chinese");
+  return list.flatMap((literal) => {
+    const entries = (found.get(literal) ?? []).slice(0, 3);
+    if (!entries.length) return [];
+    return [{ literal, meanings: entries.flatMap((e) => JSON.parse(e.senses).slice(0, 3)).join(", "), readings: [...new Set(entries.map((e) => e.reading))].join("、") }];
+  });
+}
+
+// Words with a character in them. Those that many longer words start with are the common ones.
+async function wordsWith(literal: string): Promise<CharacterWord[]> {
+  const { rows } = await (await getDictDB()).execute({
+    sql: "SELECT DISTINCT word FROM entries WHERE pack='cc-cedict' AND word LIKE ? AND length(word) BETWEEN 2 AND 3 LIMIT 400", args: [`%${literal}%`],
+  });
+  const words = rows.map((r) => String(r.word)), points = await commonness(words), found = await findEntries(words, "Chinese");
+  return words.map((word, i) => ({ word, points: points[i] })).sort((a, b) => b.points - a.points).slice(0, 24).map(({ word }) => {
+    const e = found.get(word)![0];
+    return { id: e.id, word, reading: e.reading, translation: JSON.parse(e.senses)[0] };
+  });
+}
+
+// The dictionary doesn't say which words are common, but common words start many others: 吃, 吃饭, 吃惊…
+async function commonness(words: string[]): Promise<number[]> {
+  const db = await getDictDB();
+  const points = [];
+  for (const word of words) {
+    const { n } = (await db.execute({
+      sql: "SELECT COUNT(*) n FROM (SELECT 1 FROM forms WHERE language=? AND form>=? AND form<? LIMIT 200)",
+      args: ["Chinese", word, word + "\uFFFF"],
+    })).rows[0];
+    points.push(Math.log2(Number(n) + 1) * 4);
+  }
+  return points;
+}
+
 const cedict: Parser = (line, w) => {
   const m = line.match(/^(\S+) (\S+) \[([^\]]*)\] \/(.*)\/\s*$/);
   if (!m) return;
@@ -99,17 +136,6 @@ export const chinese: LanguageRules = {
   parsers: { cedict },
   segment: segmentChinese,
   glossBreak: "; ",
-  // The Chinese dictionary doesn't say which words are common, but common words start many others: 吃, 吃饭, 吃惊…
-  async commonness(words) {
-    const db = await getDictDB();
-    const points = [];
-    for (const word of words) {
-      const { n } = (await db.execute({
-        sql: "SELECT COUNT(*) n FROM (SELECT 1 FROM forms WHERE language=? AND form>=? AND form<? LIMIT 200)",
-        args: ["Chinese", word, word + "\uFFFF"],
-      })).rows[0];
-      points.push(Math.log2(Number(n) + 1) * 4);
-    }
-    return points;
-  },
+  commonness,
+  characters: { info: characters, words: wordsWith },
 };

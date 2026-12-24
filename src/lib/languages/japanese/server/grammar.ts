@@ -1,8 +1,7 @@
 // Grammar points for N5 to N3. Levels are estimates, like all JLPT lists.
-// Each line: pattern | meaning | how to form it | example | example. Brackets mark the pattern: 食べ[ています]。=translation
-export interface GrammarPoint { pattern: string; level: number; meaning: string; form: string; examples: { text: string; key: string; at: number; en: string }[] }
+import { grammarPoints } from "../../grammar";
 
-const POINTS: Record<number, string> = {
+export const GRAMMAR = grammarPoints({
   5: `
 〜です|to be; is, am, are (polite)|noun or adjective + です|私は学生[です]。=I am a student.|この本は面白い[です]。=This book is interesting.
 〜は〜です（主題）|as for ...; marks the topic|topic + は + comment|今日[は]月曜日です。=Today is Monday.|兄[は]背が高いです。=My older brother is tall.
@@ -99,23 +98,4 @@ const POINTS: Record<number, string> = {
 〜さえ〜ば|if only; as long as|noun + さえ + ば-form|時間[さえ]あれば、旅行に行きたい。=If only I had time, I would like to travel.|君[さえ]よければ、一緒に行こう。=As long as it is all right with you, let's go together.
 〜ば〜ほど|the more ..., the more ...|ば-form + dictionary form + ほど|考えれば考える[ほど]分からなくなる。=The more I think about it, the less I understand.|練習すればする[ほど]上手になる。=The more you practise, the better you get.
 `,
-};
-
-export const GRAMMAR: GrammarPoint[] = Object.entries(POINTS).flatMap(([level, lines]) => lines.trim().split("\n").map((line) => {
-  const [pattern, meaning, form, ...examples] = line.split("|");
-  return {
-    pattern, meaning, form, level: Number(level),
-    examples: examples.map((e) => {
-      const [marked, en] = e.split("=");
-      const [, before, key, after] = marked.match(/^(.*)\[(.+)\](.*)$/)!;
-      return { text: before + key + after, key, at: before.length, en };
-    }),
-  };
-})).sort((a, b) => b.level - a.level);
-
-export const grammarCard = (p: GrammarPoint) => ({
-  word: p.pattern, language: "Japanese", reading: null,
-  meaning: `${p.meaning}\n${p.form}`, translation: p.meaning,
-  examples: p.examples.map((e) => `${e.text}\n${e.en}`), words: [],
-  difficulty_hint: p.level === 5 ? "beginner" : "intermediate", frequency_hint: "common", word_class: "grammar",
-});
+}).sort((a, b) => b.level - a.level); // N5 is the easiest

@@ -61,17 +61,22 @@
     busy = false;
   }
 
-  // Ready-made JLPT decks
-  let starters: { level: number; words: number }[] = $state([]);
+  // Ready-made decks
+  let starters: { level: number; name: string; label: string }[] = $state([]);
   let making = $state('');
-  $effect(() => { if (form && !form.id) api('/api/starter').then((s) => { starters = s; }).catch(() => {}); });
-  async function makeStarter(level: number) {
-    error = ''; making = `Making JLPT N${level}…`;
+  const newLanguage = $derived.by(() => (form && !form.id ? form.language : null));
+  $effect(() => {
+    const lang = newLanguage;
+    starters = [];
+    if (lang) api(`/api/starter?language=${encodeURIComponent(lang)}`).then((s) => { if (lang === newLanguage) starters = s; }).catch(() => {});
+  });
+  async function makeStarter({ level, name }: { level: number; name: string }, lang: string) {
+    error = ''; making = `Making ${name}…`;
     try {
-      const res = await fetch('/api/starter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level }) });
+      const res = await fetch('/api/starter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level, language: lang }) });
       if (!res.ok) throw new Error((await res.json()).error);
       for await (const d of sse(res)) {
-        if (d.status === 'progress') making = `Making JLPT N${level}: ${d.done} of ${d.total}`;
+        if (d.status === 'progress') making = `Making ${name}: ${d.done} of ${d.total}`;
         else if (d.status === 'error') throw new Error(d.error);
         else { await app.loadDecks(); app.setDeck(d.id); form = null; }
       }
@@ -110,12 +115,12 @@
         <button class="btn primary" disabled={busy || !form.name.trim()}>{form.id ? 'Save changes' : 'Create deck'}</button>
         <button type="button" class="btn" onclick={() => form = null}>Cancel</button>
       </form>
-      {#if !form.id && form.language === 'Japanese'}
+      {#if !form.id}
         {#if making}<p class="starter" role="status">{making}</p>
         {:else if starters.length}
-          <p class="starter">Or start with a ready-made JLPT deck, easiest first:</p>
-          <div class="actions">{#each starters as s}<button class="btn" onclick={() => makeStarter(s.level)}>N{s.level} · {s.words} words</button>{/each}</div>
-        {:else if app.hasPack('Japanese')}<p class="starter"><a href="/dictionary#dictionaries">Update the Japanese dictionary</a> to get ready-made JLPT decks.</p>{/if}
+          <p class="starter">Or start with a ready-made deck{form.language === 'Japanese' ? ' for the JLPT, easiest first' : ' of the words used most'}:</p>
+          <div class="actions">{#each starters as s}<button class="btn" onclick={() => makeStarter(s, form!.language)}>{s.label}</button>{/each}</div>
+        {:else if form.language === 'Japanese' && app.hasPack('Japanese')}<p class="starter"><a href="/dictionary#dictionaries">Update the Japanese dictionary</a> to get ready-made JLPT decks.</p>{/if}
       {/if}
     </section>
   {/if}

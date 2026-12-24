@@ -15,6 +15,16 @@ export async function kanjiInfo(word: string) {
   return chars.map((c) => found.get(c)).filter(Boolean);
 }
 
+// Common words with a kanji in them, the easiest first
+export async function kanjiWords(literal: string) {
+  const { rows } = await (await getDictDB()).execute({
+    sql: `SELECT e.id, e.word, e.senses, e.jlpt, (SELECT reading FROM forms f WHERE f.language='Japanese' AND f.form=e.word AND f.entry_id=e.id LIMIT 1) reading
+          FROM entries e WHERE pack='jmdict' AND common=1 AND word LIKE ? ORDER BY jlpt IS NULL, jlpt DESC, json_array_length(examples) DESC LIMIT 24`,
+    args: [`%${literal}%`],
+  });
+  return rows.map((w: any) => ({ id: w.id, word: w.word, reading: w.reading, jlpt: w.jlpt, translation: JSON.parse(w.senses)[0] }));
+}
+
 // Memory aid: what each kanji in the word means
 export async function kanjiHint(word: string): Promise<string | null> {
   const info = await kanjiInfo(word);

@@ -1,31 +1,24 @@
 import { json } from "@sveltejs/kit";
+import { rules } from "#lib/languages/server.ts";
 import { getDB } from "#lib/server/db.ts";
-import { getDictDB } from "#lib/server/dict-db.ts";
-import { kanjiInfo } from "#lib/languages/japanese/server/kanji.ts";
 
-// ?char=食&deck_id= → one kanji, the words that use it and which of them the deck has; ?deck_id= → every kanji in a deck
+// ?char=食&deck_id= → one character, the words that use it and which of them the deck has; ?deck_id= → every character in a deck
 export async function GET({ url }) {
-  const char = url.searchParams.get("char");
+  const db = getDB(), deckId = url.searchParams.get("deck_id") ?? "", char = url.searchParams.get("char");
+  const deck = (await db.execute({ sql: "SELECT language FROM decks WHERE id=?", args: [deckId] })).rows[0];
+  const own = String(deck?.language), language = rules(own).characters ? own : "Japanese";
+  const { info, words } = rules(language).characters!;
   if (!char) {
-    const { rows } = await getDB().execute({
-      sql: "SELECT word FROM cards WHERE deck_id=? AND language='Japanese' ORDER BY created_at, rowid", args: [url.searchParams.get("deck_id") ?? ""],
-    });
+    const { rows } = await db.execute({ sql: "SELECT word FROM cards WHERE deck_id=? AND language=? ORDER BY created_at, rowid", args: [deckId, language] });
     const counts = new Map<string, number>();
     for (const r of rows) for (const c of new Set(String(r.word).match(/\p{Script=Han}/gu) ?? [])) counts.set(c, (counts.get(c) ?? 0) + 1);
-    const info = await kanjiInfo([...counts.keys()].join(""));
-    return json(info.map((k) => ({ literal: k.literal, meanings: k.meanings, words: counts.get(k.literal) })));
+    return json((await info([...counts.keys()].join(""))).map((k) => ({ literal: k.literal, meanings: k.meanings, words: counts.get(k.literal) })));
   }
 
-  const [kanji] = await kanjiInfo(char);
-  if (!kanji) return json({ error: "Not in the kanji dictionary" }, { status: 404 });
-  const like = `%${kanji.literal}%`;
-  const words = (await (await getDictDB()).execute({
-    sql: `SELECT e.id, e.word, e.senses, e.jlpt, (SELECT reading FROM forms f WHERE f.language='Japanese' AND f.form=e.word AND f.entry_id=e.id LIMIT 1) reading
-          FROM entries e WHERE pack='jmdict' AND common=1 AND word LIKE ? ORDER BY jlpt IS NULL, jlpt DESC, json_array_length(examples) DESC LIMIT 24`,
-    args: [like],
-  })).rows.map((w) => ({ id: w.id, word: w.word, reading: w.reading, jlpt: w.jlpt, translation: JSON.parse(String(w.senses))[0] }));
-  const cards = (await getDB().execute({
-    sql: "SELECT word FROM cards WHERE deck_id=? AND language='Japanese' AND word LIKE ?", args: [url.searchParams.get("deck_id") ?? "", like],
+  const [found] = await info(char);
+  if (!found) return json({ error: `Not in the ${language} dictionary` }, { status: 404 });
+  const cards = (await db.execute({
+    sql: "SELECT word FROM cards WHERE deck_id=? AND language=? AND word LIKE ?", args: [deckId, language, `%${found.literal}%`],
   })).rows.map((r) => r.word);
-  return json({ ...kanji, words: words.map((w) => ({ ...w, in_deck: cards.includes(w.word) })) });
+  return json({ ...found, language, words: (await words(found.literal)).map((w) => ({ ...w, in_deck: cards.includes(w.word) })) });
 }

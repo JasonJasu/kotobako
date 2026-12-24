@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
-import { cleanup, dictFile, load, openDatabase } from './setup.mjs';
+import { call, cleanup, dictFile, load, openDatabase } from './setup.mjs';
 
 before(openDatabase);
 after(cleanup);
@@ -32,6 +32,47 @@ test('text is recognised by its letters', async () => {
 	const { byAccents, byLetters } = await load('/src/lib/languages/index.ts');
 	assert.deepEqual(['ねこ', '猫', '고양이', 'кот', 'cat'].map(byLetters), ['Japanese', 'Japanese', 'Korean', 'Russian', undefined]);
 	assert.deepEqual(['niño', 'schön', 'cat'].map(byAccents), ['Spanish', 'German', undefined]);
+});
+
+test('grammar follows the language of the deck', async () => {
+	const make = async (language) => (await call('decks', 'POST', { body: { name: `G ${language}`, language } })).body.id;
+	const german = await make('German'), korean = await make('Korean');
+	const points = async (deck_id) => (await call('grammar', 'GET', { query: { deck_id } })).body;
+	assert.deepEqual([(await points(german))[0].pattern, (await points(korean))[0].pattern], ['der / die / das', '〜です'], 'Japanese where there is none');
+	assert.equal((await call('grammar', 'POST', { body: { pattern: 'weil …', deck_id: german } })).status, 200);
+	assert.equal((await call('grammar', 'POST', { body: { pattern: 'weil …', deck_id: korean } })).status, 400);
+	assert.deepEqual((await points(german)).filter((p) => p.in_deck).map((p) => p.pattern), ['weil …']);
+	const because = (await points(german)).find((p) => p.pattern === 'weil …').examples[0];
+	assert.deepEqual(because.tokens.map((t) => [t.t, t.key]), [['Ich bleibe zu Hause, ', false], ['weil', true], [' ich krank bin.', false]]);
+	const { body } = await call('grammar', 'POST', { body: { level: 1, language: 'Indonesian' } });
+	const cards = (await call('cards', 'GET', { query: { deck_id: body.id } })).body;
+	assert.deepEqual([cards.length, cards[0].language], [body.added, 'Indonesian']);
+	assert.equal((await call('grammar', 'POST', { body: { level: 5, language: 'Indonesian' } })).status, 400);
+});
+
+test('makes a deck of the words used most', async () => {
+	const text = (s) => ({ text: s, english: 'x' });
+	const rows = [{ word: 'и', pos: 'conj', senses: [{ glosses: ['and'], examples: [text('кот и дом'), text('дом и сад')] }] }, { word: 'кот', pos: 'noun', senses: [{ glosses: ['tomcat'], examples: [text('кот спит')] }] },
+		{ word: 'дом', pos: 'noun', senses: [{ glosses: ['house'], examples: [text('в до́ме кот'), text('дома стоят')] }], forms: ['доме', 'дома'].map((form) => ({ form, tags: ['x'] })) }, { word: 'сад', pos: 'noun', senses: [{ glosses: ['garden'] }] }, { word: 'х', pos: 'noun', senses: [{ glosses: ['(vulgar) x'] }] }];
+	const lines = [...rows, ...Array.from({ length: 1000 }, (_, i) => ({ word: `ы${i}`, pos: 'noun', senses: [{ glosses: ['filler'], examples: [text(`${i}`)] }] }))].map((r) => JSON.stringify(r)).join('\n');
+	await (await load('/src/lib/server/dictionaries.ts')).importPack('wiktionary-russian', [{ format: 'wiktionary', path: dictFile('ru-many.gz', lines) }]);
+	const { body: offered } = await call('starter', 'GET', { query: { language: 'Russian' } });
+	assert.deepEqual(offered.map((s) => s.label), ['Words 1–250', 'Words 251–500'], 'more only with more examples');
+	assert.deepEqual((await call('starter', 'GET', { query: { language: 'French' } })).body, []);
+	const { body } = await call('starter', 'POST', { body: { language: 'Russian', level: 1 } });
+	const { id } = JSON.parse(body.trim().split('\n\n').at(-1).slice(6));
+	assert.deepEqual((await call('cards', 'GET', { query: { deck_id: id } })).body.map((c) => c.word).sort(), ['дом', 'и', 'кот'], 'only words in more than one sentence');
+	assert.equal((await call('starter', 'POST', { body: { language: 'Russian', level: 3 } })).status, 404);
+});
+
+test('Chinese decks have character pages, other languages none', async () => {
+	const lines = '好 好 [hao3] /good/well/\n好 好 [hao4] /to be fond of/\n你好 你好 [ni3 hao3] /hello/\n好人 好人 [hao3 ren2] /good person/';
+	await (await load('/src/lib/server/dictionaries.ts')).importPack('cc-cedict', [{ format: 'cedict', path: dictFile('zh.gz', lines) }]);
+	const { body: { id } } = await call('decks', 'POST', { body: { name: 'Z', language: 'Chinese' } });
+	await call('dictionary', 'POST', { body: { word: '你好', deck_id: id } });
+	assert.deepEqual((await call('kanji', 'GET', { query: { deck_id: id } })).body, [{ literal: '好', meanings: 'good, well, to be fond of', words: 1 }]);
+	const { body } = await call('kanji', 'GET', { query: { deck_id: id, char: '好' } });
+	assert.deepEqual([body.language, body.readings, body.words.map((w) => [w.word, w.in_deck]).sort()], ['Chinese', 'hǎo、hào', [['你好', true], ['好人', false]]]);
 });
 
 test('Russian words are found without their stress marks', async () => {

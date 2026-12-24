@@ -49,14 +49,20 @@ test('pitch accent is optional and matches the reading', async () => {
 });
 
 test('every grammar point is complete and can be asked as a blank', async () => {
-	const { GRAMMAR, grammarCard } = await load('/src/lib/languages/japanese/server/grammar.ts');
+	const { grammarCard } = await load('/src/lib/languages/grammar.ts');
+	const { LANGUAGES, language } = await load('/src/lib/languages/index.ts');
+	const { rules } = await load('/src/lib/languages/server.ts');
 	const { makeCloze } = await load('/src/lib/server/cloze.ts');
-	assert.equal(new Set(GRAMMAR.map((p) => p.pattern)).size, GRAMMAR.length, 'no duplicates');
-	assert.equal(GRAMMAR.length, 90);
-	for (const p of GRAMMAR) {
-		assert.ok(p.meaning && p.form && p.examples.length === 2 && p.examples.every((e) => e.en && /[。]$/.test(e.text)), p.pattern);
-		const cloze = await makeCloze(grammarCard(p));
-		assert.equal(cloze.before + cloze.answers[0] + cloze.after, p.examples[0].text);
+	assert.equal(rules('Japanese').grammar.length, 90);
+	for (const lang of LANGUAGES) {
+		const points = rules(lang).grammar ?? [];
+		assert.equal(new Set(points.map((p) => p.pattern)).size, points.length, 'no duplicates');
+		assert.deepEqual([...new Set(points.map((p) => p.level))], (language(lang).grammarLevels ?? []).map(([l]) => l), `every level of ${lang} has a name`);
+		for (const p of points) {
+			assert.ok(p.meaning && p.form && p.examples.length === 2 && p.examples.every((e) => e.en && /[。.!?]$/.test(e.text) && /[.!?]$/.test(e.en)), p.pattern);
+			const cloze = await makeCloze(grammarCard(p, lang, true));
+			assert.equal(cloze.before + cloze.answers[0] + cloze.after, p.examples[0].text);
+		}
 	}
 });
 

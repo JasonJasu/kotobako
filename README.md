@@ -35,7 +35,7 @@ Then open http://localhost:3456. The first start takes a little longer because t
 ## Your first deck
 
 1. Open **Dictionary → Dictionaries** and install the dictionary for your language.
-2. Open **Decks → New deck**, name it and choose the language. For Japanese you can start with a ready-made JLPT deck instead.
+2. Open **Decks → New deck**, name it and choose the language. You can also start with a ready-made deck: JLPT words for Japanese, and the words used most for other languages.
 3. Open **Dictionary**, choose the deck under **Save words to**, look up a word and press **Save**.
 4. Open **Study** to review your cards.
 
@@ -54,7 +54,8 @@ The deck you choose decides which dictionary is searched.
 ### Collect words
 
 - Save words one at a time, paste a list, or paste a whole article and pick the words you want.
-- Open an Anki text file, or start from a ready-made JLPT N5–N1 deck.
+- Open an Anki text file, or start from a ready-made deck: JLPT N5–N1, or the 2,000 words used most in another language (500 for Indonesian).
+- Study grammar as cards: Japanese, English, German and Indonesian.
 - Write notes on your cards: a memory aid, where you saw the word, or how it differs from another.
 
 ### Study
@@ -74,7 +75,7 @@ The deck you choose decides which dictionary is searched.
 - Furigana on example sentences. It is automatic, so it is occasionally wrong.
 - All conjugations of verbs and adjectives, and opposites.
 - 90 grammar points from N5 to N3, which can be studied as cards.
-- Kanji pages with readings and common words, and kana tables for practice.
+- Kanji pages with readings and common words, and kana tables for practice. Chinese decks have character pages too.
 - With add-ons from **Dictionary → Dictionaries**: pitch accent, stroke order, finding a kanji by its parts, similar words, names of people and places, and meanings explained in Japanese.
 
 ![The kanji page for 食: meaning, readings, an animation of how to write it, and common words](docs/screenshots/kanji.png)

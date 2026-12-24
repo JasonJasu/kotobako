@@ -2,11 +2,11 @@
 import type { LanguageRules } from "../../server";
 import { GRAMMAR } from "./grammar";
 import { explanations, jawiktionary } from "./explanations";
-import { difficulty, kanjiHint, neighbours } from "./kanji";
+import { difficulty, kanjiHint, kanjiInfo, kanjiWords, neighbours } from "./kanji";
 import { findNames, nameCard } from "./names";
 import { packs } from "./packs";
 import { parsers, textFiles } from "./parsers";
-import { conjugation, present } from "./present";
+import { annotate, conjugation, present } from "./present";
 import { getJapaneseReading } from "./reading";
 import { baseForm, searchRomaji, soundsLike } from "./search";
 import { similarWords } from "./similar";
@@ -30,7 +30,8 @@ export const japanese: LanguageRules = {
   hint: kanjiHint,
   marksCommon: true,
   difficulty,
-  grammar: GRAMMAR,
+  grammar: GRAMMAR, annotate,
+  characters: { info: kanjiInfo, words: kanjiWords },
   speak,
   findWords, contentWords, findInSentence,
   // 辛い（からい） asks for one of the word's readings

@@ -4,11 +4,17 @@
   import { api } from '#lib/api.ts';
   import DeckPicker from '#lib/components/DeckPicker.svelte';
   import Sentence from '#lib/components/Sentence.svelte';
+  import { language, LANGUAGES } from '#lib/languages/index.ts';
   import { romajiToKana } from '#lib/languages/japanese/romaji.ts';
 
   const app: any = getContext('app');
   let points: any[] = $state([]);
-  let level = $state(5);
+  // The language of the deck, or Japanese when there is no grammar for it
+  const lang = $derived(language(app.deck?.language).grammarLevels ? app.deck.language : 'Japanese');
+  const levels = $derived(language(lang).grammarLevels!);
+  let chosen = $state(0);
+  const level = $derived(levels.some(([l]) => l === chosen) ? chosen : levels[0][0]);
+  const levelName = (l: number) => levels.find(([n]) => n === l)?.[1] ?? '';
   let search = $state('');
   let message = $state('');
   let busy = $state(false);
@@ -32,7 +38,7 @@
   async function makeDeck() {
     busy = true; message = '';
     try {
-      const { id } = await api('/api/grammar', 'POST', { level });
+      const { id } = await api('/api/grammar', 'POST', { level, language: lang });
       await app.loadDecks();
       app.setDeck(id);
       goto('/');
@@ -42,21 +48,22 @@
 </script>
 
 <div class="panel-page">
-  <div class="title"><h1>Japanese grammar</h1><div>Add to <DeckPicker label="Add to" /></div></div>
+  <div class="title"><h1>{lang} grammar</h1><div>Add to <DeckPicker label="Add to" /></div></div>
   <div class="actions top">
-    {#each [5, 4, 3] as l}<button class={['btn', { primary: level === l && !search }]} aria-pressed={level === l && !search} onclick={() => { level = l; search = ''; }}>N{l}</button>{/each}
-    <input bind:value={search} placeholder="Search: tekara, must, なら…" aria-label="Search grammar" />
-    {#if !search}<button class="btn" onclick={makeDeck} disabled={busy}>Study all of N{level} as a deck</button>{/if}
+    {#each levels as [l, name]}<button class={['btn', { primary: level === l && !search }]} aria-pressed={level === l && !search} onclick={() => { chosen = l; search = ''; }}>{name}</button>{/each}
+    <input bind:value={search} placeholder="Search: {language(lang).grammarHint}" aria-label="Search grammar" />
+    {#if !search}<button class="btn" onclick={makeDeck} disabled={busy}>Study all of {levelName(level)} as a deck</button>{/if}
   </div>
   {#if message}<p class="notice bad" role="alert">{message}</p>{/if}
+  {#if app.deck && app.deck.language !== lang}<p class="notice">There is no grammar for {app.deck.language} yet, so this is {lang}. Kotoba has grammar for {new Intl.ListFormat('en').format(LANGUAGES.filter((l) => language(l).grammarLevels))}.</p>{/if}
   {#each shown as p (p.pattern)}
     <section>
       <div class="head">
-        <div><h2 class="jp">{p.pattern} <small>N{p.level}</small></h2><div>{p.meaning}</div><small>{p.form}</small></div>
-        <button class="btn" disabled={p.in_deck || app.deck?.language !== 'Japanese'} title="Add to {app.deck?.name}" onclick={() => add(p)}>{p.in_deck ? '✓ Card' : '＋ Add'}</button>
+        <div><h2 class="jp">{p.pattern} <small>{levelName(p.level)}</small></h2><div>{p.meaning}</div><small>{p.form}</small></div>
+        <button class="btn" disabled={p.in_deck || app.deck?.language !== lang} title="Add to {app.deck?.name}" onclick={() => add(p)}>{p.in_deck ? '✓ Card' : '＋ Add'}</button>
       </div>
       {#each p.examples as e}
-        <div class="ex"><div class="jp"><Sentence tokens={e.tokens} lang="Japanese" furigana={app.settings.furigana} /></div><small>{e.en}</small></div>
+        <div class="ex"><div class="jp"><Sentence tokens={e.tokens} {lang} furigana={app.settings.furigana} /></div><small>{e.en}</small></div>
       {/each}
     </section>
   {:else}{#if points.length}<p>No grammar points match.</p>{/if}{/each}

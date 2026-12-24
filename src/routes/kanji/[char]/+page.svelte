@@ -21,7 +21,7 @@
     api(`/api/kanji?char=${encodeURIComponent(char)}&deck_id=${deckId}`)
       .then((k) => {
         if (char !== page.params.char || deckId !== app.deckId) return;
-        if (kanji?.literal !== k.literal) record({ kind: 'kanji', detail: k.literal, language: 'Japanese' });
+        if (kanji?.literal !== k.literal) record({ kind: 'kanji', detail: k.literal, language: k.language });
         kanji = k;
       }).catch((e) => { error = e.message; });
   });
@@ -44,26 +44,28 @@
       <div class="big jp">{kanji.literal}</div>
       <dl>
         <dt>Meaning</dt><dd>{kanji.meanings}</dd>
-        {#if readings(true)}<dt>On</dt><dd class="jp">{readings(true)}</dd>{/if}
-        {#if readings(false)}<dt>Kun</dt><dd class="jp">{readings(false)}</dd>{/if}
+        {#if kanji.language !== 'Japanese'}<dt>Reading</dt><dd>{kanji.readings}</dd>
+        {:else}{#if readings(true)}<dt>On</dt><dd class="jp">{readings(true)}</dd>{/if}
+        {#if readings(false)}<dt>Kun</dt><dd class="jp">{readings(false)}</dd>{/if}{/if}
         {#if kanji.strokes}<dt>Strokes</dt><dd>{kanji.strokes}</dd>{/if}
         {#if kanji.grade}<dt>Taught</dt><dd>{kanji.grade <= 6 ? `Grade ${kanji.grade}` : 'Secondary school or later'}</dd>{/if}
       </dl>
     </section>
-    <section>
+    <!-- The drawings show how it is written in Japan, which can differ -->
+    {#if kanji.language === 'Japanese'}<section>
       <h2>How to write it</h2>
       <Strokes char={kanji.literal} />
-    </section>
+    </section>{/if}
     <section>
       <div class="title"><h2>Common words</h2><div>Add to <DeckPicker label="Add words to" /></div></div>
       {#each kanji.words as w (w.id)}
         <div class="row"><span class="text"><span class="jp word">{w.word}</span> <span class="jp">{w.reading ?? ''}</span>
             {#if w.jlpt}<small>N{w.jlpt}</small>{/if}<br><small>{w.translation}</small></span>
           <span class="actions">
-            <button class="btn" aria-label="Play {w.word}" onclick={() => playWord(w.word, 'Japanese', w.reading ?? '').catch(() => {})}><SpeakerIcon /></button>
-            <button class="btn" disabled={w.in_deck || added[w.id] || app.deck?.language !== 'Japanese'} onclick={() => add(w)}>{w.in_deck || added[w.id] ? '✓ Card' : '＋ Add'}</button>
+            <button class="btn" aria-label="Play {w.word}" onclick={() => playWord(w.word, kanji.language, w.reading ?? '').catch(() => {})}><SpeakerIcon /></button>
+            <button class="btn" disabled={w.in_deck || added[w.id] || app.deck?.language !== kanji.language} onclick={() => add(w)}>{w.in_deck || added[w.id] ? '✓ Card' : '＋ Add'}</button>
           </span></div>
-      {:else}<p>No common words use this kanji.</p>{/each}
+      {:else}<p>No common words use it.</p>{/each}
     </section>
   {/if}
 </div>

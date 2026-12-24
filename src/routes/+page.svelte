@@ -287,7 +287,7 @@
       <div class="done">
         <div class="done-mark jp">{stats.total ? '完' : '始'}</div>
         {#if !stats.total}
-          <p>This deck is empty. Look up a word in the <a href="/dictionary">dictionary</a> and save it, or import words and make a JLPT starter deck under <a href="/decks">Decks</a>.</p>
+          <p>This deck is empty. Look up a word in the <a href="/dictionary">dictionary</a> and save it, or import words and make a ready-made deck under <a href="/decks">Decks</a>.</p>
         {:else}
           <p>{practice ? 'You practised every card.' : 'All done for now.'}{#if stats.reviewedToday}{' '}You reviewed {stats.reviewedToday} card{stats.reviewedToday === 1 ? '' : 's'} today.{/if}
             {#if goal}<br>{stats.goalDone >= goal ? `You reached your daily goal of ${goal}.` : `${goal - stats.goalDone} more to reach your daily goal of ${goal}.`}{/if}</p>

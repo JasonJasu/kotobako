@@ -25,6 +25,9 @@ export interface Language {
   explainsItself?: boolean; // its dictionary explains words in the same language
   readings?: boolean; // a word can be read in several ways: each is a card of its own, and is what the voice reads
   levels?: boolean; // its dictionary knows how hard words are
+  characters?: string; // what its Han characters are called, if it is written with them
+  grammarLevels?: [level: number, name: string][]; // of its grammar points, easiest first
+  grammarHint?: string; // what can be typed to search them
   searchHint?: string; // what can be typed in the search box
   answerHint?: string; // how an answer can be typed
   normalAnswer?: (typed: string) => string; // makes spellings that count as the same the same

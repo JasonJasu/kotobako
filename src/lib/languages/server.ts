@@ -4,7 +4,7 @@ import type { Parser } from "#lib/server/pack-writer.ts";
 import type { Pack } from "#lib/server/packs.ts";
 import type { EnglishMatch, FoundWord, Hit, WordPart } from "#lib/server/entries.ts";
 import type { WordData } from "#lib/server/lookup.ts";
-import type { GrammarPoint } from "./japanese/server/grammar";
+import type { GrammarPoint } from "./grammar";
 import type { Name } from "./japanese/server/names";
 import type { Similar } from "./japanese/server/similar";
 import { chinese } from "./chinese/server";
@@ -18,6 +18,9 @@ import { russian } from "./russian/server";
 import { spanish } from "./spanish/server";
 
 type Card = { word: string; reading: string | null; language: string; translation: string; word_class: string; examples: string[]; id?: string; deck_id?: string; entry_id?: number };
+
+export interface Character { literal: string; meanings: string; readings: string; grade?: number | null; strokes?: number | null }
+export interface CharacterWord { id: number; word: string; reading: string | null; jlpt?: number | null; translation: string }
 
 export interface LanguageRules {
   packs: Pack[]; // its dictionaries
@@ -48,6 +51,8 @@ export interface LanguageRules {
   marksCommon?: boolean; // its dictionary says which words are common
   difficulty?(word: string, common: boolean, jlpt: number | null): Promise<string>;
   grammar?: GrammarPoint[];
+  annotate?(text: string): Promise<{ t: string; click: boolean }[]>; // a sentence in words, with the readings above them
+  characters?: { info(text: string): Promise<Character[]>; words(literal: string): Promise<CharacterWord[]> }; // the Han characters in a text, and common words with one
   speak?(word: string, reading: string | null): Promise<ArrayBuffer | null>; // a natural voice, if this computer has one
 
   // Reading text

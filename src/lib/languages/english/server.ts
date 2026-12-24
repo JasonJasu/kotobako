@@ -2,12 +2,14 @@
 import { baseWords, firstEntry, formOf, listed } from "#lib/server/entries.ts";
 import { wiktionary } from "#lib/server/packs.ts";
 import type { LanguageRules } from "../server";
+import { GRAMMAR } from "./grammar";
 import { formMeans } from "./forms";
 
 const LANG = "English";
 
 export const english: LanguageRules = {
   packs: [wiktionary(LANG, 534)],
+  grammar: GRAMMAR,
   async baseForm(word) {
     const form = await listed(word, LANG);
     if (!form) return formOf(word, LANG);

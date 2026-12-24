@@ -31,7 +31,7 @@ test('blanks the word as it is used in the sentence', async () => {
 });
 
 test('makes a JLPT starter deck', async () => {
-	assert.deepEqual((await call('starter', 'GET')).body, [{ level: 5, words: 3 }]);
+	assert.deepEqual((await call('starter', 'GET')).body, [{ level: 5, words: 3, name: 'JLPT N5', label: 'N5 · 3 words' }]);
 	const { body } = await call('starter', 'POST', { body: { level: 5 } });
 	const { id, added } = JSON.parse(body.trim().split('\n\n').at(-1).slice(6));
 	assert.equal(added, 3);

@@ -2,9 +2,11 @@
   import { getContext } from 'svelte';
   import { api } from '#lib/api.ts';
   import DeckPicker from '#lib/components/DeckPicker.svelte';
+  import { language } from '#lib/languages/index.ts';
 
   const app: any = getContext('app');
   let kanji: any[] | null = $state(null);
+  const name = $derived(app.deck ? language(app.deck.language).characters : 'kanji');
   $effect(() => {
     app.refresh;
     if (app.deckId) api(`/api/kanji?deck_id=${app.deckId}`).then((k) => { kanji = k; }).catch(() => { kanji = []; });
@@ -12,12 +14,12 @@
 </script>
 
 <div class="panel-page">
-  <div class="top"><h1>Kanji in your deck</h1><DeckPicker /></div>
+  <div class="top"><h1>{name === 'characters' ? 'Characters' : 'Kanji'} in your deck</h1><DeckPicker /></div>
   {#if kanji}
     <div class="grid">
       {#each kanji as k (k.literal)}
         <a href="/kanji/{k.literal}"><span class="jp">{k.literal}</span><small>{k.meanings.split(', ')[0]}</small></a>
-      {:else}<p>No kanji in this deck yet.</p>{/each}
+      {:else}<p>{name ? `No ${name} in this deck yet.` : `${app.deck.language} isn't written with kanji. Choose a Japanese or Chinese deck to see the ones in it.`}</p>{/each}
     </div>
   {/if}
 </div>
