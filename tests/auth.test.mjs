@@ -54,3 +54,9 @@ test('blocks changes sent by other websites', () => {
 	assert.equal(from('POST'), false);
 	assert.equal(from('GET', 'https://evil.example'), false);
 });
+
+test('names the address a phone can reach first', async () => {
+	const { networkAddresses } = await load('/src/lib/server/network.js');
+	const list = await networkAddresses();
+	assert.ok(list.every((a) => /^(192\.168|10|172)\./.test(a)) && new Set(list).size === list.length);
+});

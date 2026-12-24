@@ -1,15 +1,16 @@
 import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
 import { isThisComputer } from "#lib/server/auth.ts";
+import { readValue } from "#lib/server/settings.ts";
 import { chooseSecondFolder, saveSecondBackup, secondBackup } from "#lib/server/second-backup.ts";
 
 // Where the folder is only matters, and is only shown, on the computer Kotoba runs on
-const status = (local: boolean) => {
+const status = async (local: boolean) => {
   const { folder, ...rest } = secondBackup();
-  return { ...rest, on: !!folder, local, folder: local ? folder : null };
+  return { ...rest, on: !!folder, local, folder: local ? folder : null, downloaded: (await readValue("backup_downloaded")) ?? null };
 };
 
-export const GET = (event) => json(status(isThisComputer(event)));
+export const GET = async (event) => json(await status(isThisComputer(event)));
 
 export async function POST(event) {
   if (!isThisComputer(event)) return json({ error: "Choose the folder on the computer Kotoba runs on" }, { status: 403 });
@@ -20,11 +21,11 @@ export async function POST(event) {
   } catch (e: any) {
     return json({ error: e.message }, { status: 400 });
   }
-  return json(status(true));
+  return json(await status(true));
 }
 
 // Saves a copy now
 export async function PUT(event) {
   await saveSecondBackup();
-  return json(status(isThisComputer(event)));
+  return json(await status(isThisComputer(event)));
 }

@@ -87,3 +87,13 @@ test('keeps up-to-date copies in a second folder', async () => {
 	assert.equal(s.secondBackup().folder, null);
 	assert.ok(files().length > 20, 'the copies are kept');
 });
+
+test('remembers when a backup was downloaded, on this computer only', async () => {
+	assert.equal((await call('backup/folder', 'GET')).body.downloaded, null);
+	const { body } = await call('backup', 'GET');
+	const { downloaded } = (await call('backup/folder', 'GET')).body;
+	assert.ok(Date.now() - downloaded < 60_000);
+	assert.ok(!(await call('backup', 'GET')).body.tables.settings.some((s) => s.key === 'backup_downloaded'), 'not in the file');
+	await call('backup', 'POST', { body });
+	assert.ok((await call('backup/folder', 'GET')).body.downloaded, 'restoring keeps it');
+});

@@ -5,7 +5,7 @@ import { BACKUP_DIR, backupDatabase, getDB, listBackups } from "./db";
 
 const FORMAT = 1;
 const TABLES = ["decks", "cards", "deleted_cards", "known_words", "reviews", "searches", "activity", "settings"];
-const PRIVATE_SETTINGS = ["password", "sessions"]; // never leave this computer
+const PRIVATE_SETTINGS = ["password", "sessions", "backup_downloaded"]; // never leave this computer
 
 export async function exportAll(db = getDB()) {
   const existing = (await db.execute("SELECT name FROM sqlite_master WHERE type='table'")).rows.map((r) => r.name); // old copies have fewer

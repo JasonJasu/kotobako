@@ -2,9 +2,9 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { connect } from 'node:net';
-import { networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { networkAddresses } from '../src/lib/server/network.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(root);
@@ -53,9 +53,9 @@ await import(pathToFileURL(entry).href);
 
 console.log(`\nKotoba is running. On this computer, open ${address}`);
 if (process.env.HOST === '0.0.0.0') {
-	const addresses = Object.values(networkInterfaces()).flat().filter((a) => a.family === 'IPv4' && !a.internal);
-	console.log('On your phone (same Wi-Fi), after choosing a password in Settings:');
-	for (const a of addresses) console.log(`  http://${a.address}:${process.env.PORT}`);
+	const [main, ...others] = (await networkAddresses()).map((a) => `http://${a}:${process.env.PORT}`);
+	if (main) console.log(`On your phone (same Wi-Fi), after choosing a password in Settings: ${main}`);
+	if (others.length) console.log(`If that doesn't load, try ${others.join(' or ')}`);
 }
 console.log('Close this window to stop Kotoba.\n');
 

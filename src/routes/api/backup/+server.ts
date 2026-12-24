@@ -1,9 +1,12 @@
 import { json } from "@sveltejs/kit";
 import { exportAll, restoreAll } from "#lib/server/backup.ts";
+import { writeValue } from "#lib/server/settings.ts";
 
 export async function GET() {
   const name = `kotoba-backup-${new Date().toLocaleDateString("sv")}.json`;
-  return new Response(JSON.stringify(await exportAll()), {
+  const text = JSON.stringify(await exportAll());
+  await writeValue("backup_downloaded", Date.now());
+  return new Response(text, {
     headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${name}"` },
   });
 }

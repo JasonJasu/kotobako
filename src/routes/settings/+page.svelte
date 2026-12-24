@@ -215,8 +215,8 @@
         </form>
         {#if phone.set}
           {#if phone.listening}
-            <p>On your phone, connected to the same Wi-Fi, open: {#each phone.addresses as a}<br><strong>{a}</strong>{/each}</p>
-            <p><small>If it doesn't load, allow Kotoba (Node.js) on private networks in Windows Firewall. Traffic isn't encrypted, so use this only on Wi-Fi you trust.</small></p>
+            <p>On your phone, connected to the same Wi-Fi, open:<br><strong>{phone.addresses[0] ?? 'this computer isn\'t on a network'}</strong></p>
+            <p><small>If it doesn't load, {#if phone.addresses.length > 1}try {new Intl.ListFormat('en', { type: 'disjunction' }).format(phone.addresses.slice(1))}, or {/if}allow Kotoba (Node.js) on private networks in Windows Firewall. Traffic isn't encrypted, so use this only on Wi-Fi you trust.</small></p>
           {:else}<p>Start Kotoba with <strong>npm start</strong> or <strong>Start Kotoba.cmd</strong> to reach it from your phone.</p>{/if}
         {/if}
       {/if}
@@ -240,10 +240,11 @@
     <h2>Backup</h2>
     <p>Saves your decks, cards, review history, known words and settings in one file. Dictionaries aren't included, because you can download them again. To save a single deck, go to <a href="/decks">Decks</a>.</p>
     <div class="actions">
-      <a class="btn" href="/api/backup" download>Download backup</a>
+      <a class="btn" href="/api/backup" download onclick={() => { if (second) second.downloaded = Date.now(); }}>Download backup</a>
       <label class="btn">Restore a backup<input type="file" accept=".json,application/json" onchange={restore} disabled={busy} /></label>
     </div>
     {@render result('backup')}
+    {#if second && !second.on}<p>{second.downloaded ? `Last downloaded: ${new Date(second.downloaded).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'Not downloaded yet.'} To have your cards somewhere else than on this computer, press Download backup on your phone, or copy the file to a USB stick.</p>{/if}
     <p>Kotoba also saves a copy every day you use it, in the <code>backups</code> folder, and keeps the last 20.</p>
     {#if copies.length}
       <details><summary>Automatic copies ({copies.length})</summary>
@@ -323,6 +324,7 @@
 <style>
   p a { color:var(--ctp-blue); }
   h3 { margin:20px 0 6px; padding-top:16px; border-top:1px solid var(--ctp-surface0); font-size:15px; font-weight:600; color:var(--ctp-text); }
+  .actions + p { margin-top:10px; }
   .folder { flex:1; min-width:200px; }
   .path { align-self:center; overflow-wrap:anywhere; }
   p.path { color:var(--ctp-text); }
