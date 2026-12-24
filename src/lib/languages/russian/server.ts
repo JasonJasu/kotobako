@@ -5,6 +5,7 @@ import type { Parser } from "#lib/server/pack-writer.ts";
 import type { LanguageRules } from "../server";
 import { capital, everydayRank, firstKnown, formOrWord, isPlace, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
 import { unstressed } from "../writing";
+import { GRAMMAR } from "./grammar";
 
 const LANG = "Russian";
 
@@ -43,6 +44,7 @@ export const russian: LanguageRules = {
   baseForm,
   related: (word, base) => relatedForms(unstressed(word), base, LANG),
   explain: (senses) => explain(senses, LANG),
+  grammar: GRAMMAR,
   commonness: (words) => commonInExamples(words, LANG, unstressed),
   wiktionary: {
     spelling: unstressed,
