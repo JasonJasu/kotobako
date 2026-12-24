@@ -92,6 +92,17 @@ export async function difficulty(word: string, lang: string, common: boolean, le
   return levelDifficulty(lang, level) ?? (await rules(lang).difficulty?.(word, common)) ?? "intermediate";
 }
 
+// The examples of an entry: short sentences, long ones, which are often from old books, and what isn't a sentence to learn from:
+// pieces such as "в Росси́и", lines of a poem, quotes with an editor's notes, and those in Latin letters where the language has its own
+function byEase(examples: Example[], lang: string): { short: Example[]; long: Example[]; pieces: Example[] } {
+  const { explainsItself, latin, unspaced } = language(lang), short: Example[] = [], long: Example[] = [], pieces: Example[] = [];
+  for (const x of examples) {
+    const text = x.text.trim(), whole = (x.en || explainsItself) && (unspaced || text.split(/\s+/).length > 2) && !/^\p{Ll}|[[\]\n]| \/ /u.test(text) && (latin || /[^\x00-\x7F]/.test(text));
+    (!whole ? pieces : text.length > 80 ? long : short).push(x);
+  }
+  return { short, long, pieces };
+}
+
 // entryId picks one entry when several share the same spelling. `typed` when someone looks the word up, and not when it comes from a list.
 export async function lookup(word: string, lang: string, entryId = 0, typed = false): Promise<WordData | null> {
   const db = await getDictDB();
@@ -109,10 +120,8 @@ export async function lookup(word: string, lang: string, entryId = 0, typed = fa
   const listedSenses: string[] = JSON.parse(top.senses).slice(0, 5);
   const senses = (await explain?.(listedSenses)) ?? listedSenses;
   const own = (JSON.parse(top.examples) as Example[]).filter((x) => !NO_SENTENCE.test(x.text)); // older installs have some
-  // Whole sentences with a translation come first, and pieces such as "в Росси́и" only when there is nothing else
-  const { explainsItself, unspaced } = language(lang);
-  const whole = own.filter((x) => (x.en || explainsItself) && (unspaced || x.text.trim().split(/\s+/).length > 2));
-  const examples = (whole.length > 1 ? whole : [...new Map([...whole, ...(await sentences(base, lang)), ...own].map((x) => [x.text, x])).values()]).slice(0, 2);
+  const { short, long, pieces } = byEase(own, lang);
+  const examples = (short.length > 1 ? short : [...new Map([...short, ...(await sentences(base, lang)), ...long, ...pieces].map((x) => [x.text, x])).values()]).slice(0, 2);
   const level = await levelOf(base, lang, top.jlpt);
   return {
     entry_id: top.id,

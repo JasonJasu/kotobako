@@ -181,3 +181,13 @@ test('Korean verbs made from nouns, and words made of two, are taken apart', asy
 	assert.deepEqual(await parts('물질적'), ['물질: matter', '-적: -ic, -al: having to do with it'], 'and not an enemy');
 	assert.deepEqual(await rules('Korean').parts('가나다라', []), []);
 });
+
+test('Korean words that share their spelling start with the one people look for', async () => {
+	const { importPack } = await load('/src/lib/server/dictionaries.ts');
+	await importPack('wiktionary-korean', [{ format: 'wiktionary', path: dictFile('ko5.gz', [entry('취소', 'noun', ['bromine (Br)']), entry('취소', 'noun', ['cancellation']), entry('분', 'noun', ['unit of length', '(time) minute']), entry('별로', 'adv', ['very (in a negative context)']), entry('현', 'noun', ['string on a bow']), entry('물', 'noun', ['water'])].map((r) => JSON.stringify(r)).join('\n')) }]);
+	const meanings = async (word) => { const d = await look('Korean', word); return [...d.meaning.split('\n').map((m) => m.replace(/^\d+\. /, '')), ...d.others.map((o) => o.translation)]; };
+	assert.deepEqual(await meanings('취소'), ['cancellation', 'bromine (Br)']);
+	assert.deepEqual(await meanings('분'), ['(time) minute', 'unit of length']);
+	assert.equal((await meanings('별로'))[0], 'not very; not particularly (with a negative: 별로 안 좋아요)');
+	assert.deepEqual([await meanings('현'), await meanings('물')], [['string on a bow'], ['water']], 'nothing changes without the right entry');
+});

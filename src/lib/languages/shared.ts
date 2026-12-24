@@ -130,6 +130,22 @@ export function everydayFirst(meanings: Record<string, string> = {}) { return <T
   return meaning && first ? [{ ...first, senses: JSON.stringify([meaning, ...JSON.parse(first.senses)]) }, ...rest] : [first, ...rest].filter(Boolean);
 }; }
 
+// Lines of a word, how the meaning to start with begins, and what to say instead of it: "address|(obsolete) Guidance|where someone lives"
+export type UsualMeanings = Map<string, { start: string; meaning?: string }>;
+export function usualMeanings(lines: string): UsualMeanings {
+  return new Map(lines.trim().split("\n").map((line) => { const [word, start, meaning] = line.split("|"); return [word, { start, meaning }]; }));
+}
+// The entry with that meaning first, and the meaning first in it. Null for other words.
+export function usualFirst<T extends Arranged>(usual: UsualMeanings, form: string, entries: T[]): T[] | null {
+  const wanted = usual.get(form);
+  if (!wanted) return null;
+  const { start, meaning } = wanted, fits = (s: string) => s.startsWith(start) || s.replace(/^(?:\((?:[^()]|\([^()]*\))*\) )+/, "").startsWith(start); // (time) minute
+  const at = entries.findIndex((e) => (JSON.parse(e.senses) as string[]).some(fits));
+  if (at < 0) return null;
+  const [first] = oldLast([entries[at]]), senses: string[] = JSON.parse(first.senses), sense = senses.findIndex(fits);
+  return [{ ...first, senses: JSON.stringify(meaning ? [meaning, ...senses] : [senses[sense], ...senses.filter((_, i) => i !== sense)]) }, ...oldLast(entries.filter((_, i) => i !== at))];
+}
+
 // ── Reading Wiktionary ──────────────────────────────────────────────────
 
 // Countries, cities and rivers: "Germany (a country in Central Europe)". Surnames and first names have no meaning to learn.

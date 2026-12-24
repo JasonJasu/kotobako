@@ -1,9 +1,9 @@
 // What people look for in an English entry. Wiktionary starts with the oldest meaning, which is often one nobody uses any more.
 import type { Arranged } from "../server";
-import { oldLast } from "../shared";
+import { oldLast, usualFirst, usualMeanings } from "../shared";
 
 // Small words, whose definitions are hard to understand, and words that start with a technical meaning: the word, how a meaning of the right entry starts, and what it means
-export const SMALL = new Map(`
+export const SMALL = usualMeanings(`
 a|An unspecified|one thing or person, but not a particular one: a book
 an|Used before a vowel|the same as "a", before a vowel sound: an apple
 the|...because|says that a particular one is meant: the book on the table
@@ -154,7 +154,7 @@ China|A cultural region|a large country in East Asia; its capital is Beijing
 America|A supercontinent|the United States, a country; also North and South America together
 Korea|A geographic region|South Korea and North Korea, two countries in East Asia
 consist|(obsolete) To be|to be made up: a week consists of seven days
-`.trim().split("\n").map((line) => { const [word, start, meaning] = line.split("|"); return [word, { start, meaning }]; }));
+`);
 
 // Australia is an island in its first meaning, and a country in its second
 function countryFirst<T extends Arranged>(entries: T[]): T[] {
@@ -165,8 +165,5 @@ function countryFirst<T extends Arranged>(entries: T[]): T[] {
 }
 
 export function arrange<T extends Arranged>(form: string, entries: T[]): T[] {
-  const small = SMALL.get(form), at = small ? entries.findIndex((e) => (JSON.parse(e.senses) as string[]).some((s) => s.startsWith(small.start))) : -1;
-  if (at < 0) return countryFirst(oldLast(entries));
-  const [first] = oldLast([entries[at]]);
-  return [{ ...first, senses: JSON.stringify([small!.meaning, ...JSON.parse(first.senses)]) }, ...oldLast(entries.filter((_, i) => i !== at))];
+  return usualFirst(SMALL, form, entries) ?? countryFirst(oldLast(entries));
 }

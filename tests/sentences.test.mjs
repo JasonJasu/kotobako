@@ -58,15 +58,17 @@ test('languages with spaces between words find sentences by every form of a word
 	};
 	const { lookup } = await load('/src/lib/server/lookup.ts'), { makeCloze } = await load('/src/lib/server/cloze.ts');
 	const examples = async (word, language) => (await lookup(word, language)).examples.map((e) => e.split('\n')[0]);
+	const LONG = 'Das Buch, das er mir vor vielen Jahren an einem kalten Abend im Winter geschenkt hatte, lag noch dort.';
 	await d.importPack('wiktionary-german', [{ format: 'wiktionary', path: dictFile('de.gz', [word('gehen', 'verb', 'to go', ['geht', 'ging', 'haben']), word('Haus', 'noun', 'house', ['Häuser']), word('essen', 'verb', 'to eat', ['isst']), word('Essen', 'noun', 'food'),
-		word('haben', 'verb', 'to have'), word('Hund', 'noun', 'dog', [], 'Der Hund bellt.'), word('Brot', 'noun', 'bread', [], 'frisches Brot'), word('Ei', 'noun', 'egg', [], 'ein Ei'), word('Tag', 'noun', 'day')].join('\n')) }]);
+		word('haben', 'verb', 'to have'), word('Hund', 'noun', 'dog', [], 'Der Hund bellt.'), word('Brot', 'noun', 'bread', [], 'frisches Brot'), word('Ei', 'noun', 'egg', [], 'ein Ei'), word('Buch', 'noun', 'book', [], LONG), word('Tag', 'noun', 'day')].join('\n')) }]);
 	assert.deepEqual(await examples('gehen', 'German'), [], 'nothing without the add-on');
 	const many = Array.from({ length: 20 }, (_, i) => [`Heute ist Tag ${'abcdefghijklmnopqrst'[i]}.`, 'Today is a day.']);
-	assert.equal(await add('german', [['Er geht heute nach Hause.', 'He goes home today.'], ['Die Häuser sind alt.', 'The houses are old.'], ['Wir essen heute.', 'We eat today.'], ['Das Essen ist gut.', 'The food is good.'], ['Wir haben einen Hund.', 'We have a dog.'], ['Das Brot ist alt.', 'The bread is old.'], ['Ja.', 'Yes.'], ['Er geht heute nach Hause.', 'He is going home.'], ...many]), 26, 'each sentence once, and not single words');
+	assert.equal(await add('german', [['Er geht heute nach Hause.', 'He goes home today.'], ['Die Häuser sind alt.', 'The houses are old.'], ['Wir essen heute.', 'We eat today.'], ['Das Essen ist gut.', 'The food is good.'], ['Wir haben einen Hund.', 'We have a dog.'], ['Das Brot ist alt.', 'The bread is old.'], ['Das Buch ist gut.', 'The book is good.'], ['Ja.', 'Yes.'], ['Er geht heute nach Hause.', 'He is going home.'], ...many]), 27, 'each sentence once, and not single words');
 	assert.deepEqual(await examples('gehen', 'German'), ['Er geht heute nach Hause.'], 'and not the one with haben');
 	assert.deepEqual([await examples('Haus', 'German'), await examples('Essen', 'German'), await examples('essen', 'German')], [['Die Häuser sind alt.'], ['Das Essen ist gut.'], ['Wir essen heute.']]);
 	assert.deepEqual(await examples('Hund', 'German'), ['Der Hund bellt.', 'Wir haben einen Hund.'], 'an example of its own comes first');
 	assert.deepEqual([await examples('Brot', 'German'), await examples('Ei', 'German')], [['Das Brot ist alt.', 'frisches Brot'], ['ein Ei']], 'and pieces of a sentence last');
+	assert.deepEqual(await examples('Buch', 'German'), ['Das Buch ist gut.', LONG], 'an easy one before a long quote');
 	assert.equal((await examples('Tag', 'German')).length, 2);
 	const cloze = await makeCloze({ word: 'gehen', reading: null, language: 'German', examples: ['Er geht heute nach Hause.\nHe goes home today.'] });
 	assert.deepEqual([cloze.before, cloze.answers[0]], ['Er ', 'geht']);
