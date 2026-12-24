@@ -5,6 +5,7 @@ import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel, cells } from "../levels";
 import type { LanguageRules } from "../server";
 import { accentTwins, capital, everydayRank, firstKnown, formOrWord, isPlace, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
+import { GRAMMAR } from "./grammar";
 import { plain } from "./index";
 import { AS_FORM, ENTRY, FORM_OF, PLAIN } from "./usual";
 
@@ -48,12 +49,22 @@ async function baseForm(word: string, guess: boolean): Promise<string | null> {
 const OTHER_WORD = /^([\p{L}\d\/–, -]+? of) (\p{L}[\p{L}\p{M}'’-]*)((?: (?:m|f|n|pl|impf|pf)(?![\p{L}\p{M}]))*)(?: \(([^()“”]*?)(?:, “([^”]+)”)?\))?(?:: (.+))?(.*)$/u;
 function gloss(text: string): string {
   const [, kind, word, , , inside, after, rest] = plain(text).match(OTHER_WORD) ?? [];
-  if (!word) return text;
+  if (!word) return text.replace(/^(?:To|An?|Any|Barely|Denotes|Relating|Used|With) /, (w) => w.toLowerCase()).replace(/^([^.]+)\.$/, "$1");
   const meaning = after ?? rest.match(/^ (to .+)/)?.[1] ?? (/noun/.test(kind) && /^to /.test(inside ?? "") ? undefined : inside); // "alternative form of умерти to die"; "verbal noun of … (“to poison”)"
   return meaning ? `${meaning.replace(/[.;]$/, "")} (${kind} ${word})` : `${kind} ${word}${rest}`;
 }
 // "third-person singular synthetic future indicative imperfective of мати", "1928–1933 spelling of міністр"
 const FORM_ONLY = /^[\p{L}\d\/–, -]*\b(?:singular|plural|indicative|imperative|imperfective|perfective|infinitive form|nominative|genitive|dative|accusative|instrumental|locative|vocative|spelling) of (\p{L}[\p{L}'-]*)$/u;
+// The headword line knows better than the label: катер is a noun, вказаний an adjective, треба an adverb
+const TEMPLATES: Record<string, string> = { "uk-noun": "noun", "uk-verb": "verb", "uk-adj": "adj", "uk-adv": "adv" };
+const MISLABELLED: Record<string, string> = { бодай: "particle", "все-таки": "adv" };
+function kind({ word, pos, head_templates }: any): string {
+  const template = head_templates?.[0]?.name;
+  if (MISLABELLED[word]) return MISLABELLED[word];
+  if (!["noun", "verb", "adj", "adv"].includes(pos)) return pos;
+  if (template !== "head") return TEMPLATES[template] ?? pos;
+  return pos === "verb" && /ий$/.test(word) ? "adj" : pos === "adj" && /[оа]$/.test(word) ? "adv" : pos;
+}
 // Forms that are words of their own once they have a meaning: "British (female equivalent of британець)"
 const OWN_WORD = /\((?:[^()]*\b(?:equivalent|noun|participle|degree|diminutive|augmentative|endearing form|singulative)) of [^()]+\)$/;
 
@@ -97,9 +108,12 @@ export const ukrainian: LanguageRules = {
   explain: async (senses) => (await explain(senses, LANG)).map(gloss), // the meaning before "alternative form of іти"
   alike: (typed, word) => accentTwins(plain(typed), word, LANG, { г: "ґ" }),
   commonness,
+  grammar: GRAMMAR,
   soundsLike: async (word, forms) => new Set(forms.filter((f) => rough(f) === rough(word))),
   wiktionary: {
     spelling: plain,
+    kind,
+    rareLast: true,
     keepsName: isPlace,
     gloss,
     formMeaning: (pos, text) => (OWN_WORD.test(text) ? text : saysMeaning(pos, text)),

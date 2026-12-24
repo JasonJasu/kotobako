@@ -13,12 +13,14 @@ const MADE_FROM = /^(?:agent noun|gerund|verbal noun|female equivalent|feminine|
 // Listed among the examples: "Synonyms: …", and how words are made: "ку́рка + -ячий → ку́рячий"
 const NO_SENTENCE = /^[\p{L} -]+(?:nym|term)s?:|^\([^)]*\)$|\S \+ .*→/u;
 
+const RARE = ["archaic", "obsolete", "dated", "rare", "dialectal", "historical"];
 const parts = (sense: string) => sense.replace(/\((?:[^()]|\([^()]*\))*\)/g, "").split(/[,;]/).map((p) => p.trim().replace(/^(?:to|an?|the) /, "").toLowerCase()).filter(Boolean);
 
 export const wiktionary: Parser = (line, w) => {
   if (!line.startsWith("{")) return;
   const e = JSON.parse(line);
   const own = rules(w.language).wiktionary ?? {};
+  if (own.kind) e.pos = own.kind(e);
   const spelling = own.spelling ?? ((s: string) => s);
   const name = !!own.keepsName?.(e);
   if (!e.word || (["name", "character", "symbol", "syllable", "romanization"].includes(e.pos) && !name)) return;
@@ -34,7 +36,8 @@ export const wiktionary: Parser = (line, w) => {
   let form = false; // it is a form with a meaning of its own: mich, dem, seine
   // Essen is a meal first, then "eating": what follows from the other word comes last
   const madeFrom = (s: any): string | undefined => (e.pos === "noun" ? s.glosses?.at(-1)?.match(MADE_FROM)?.[1].replace(/["“”]/g, "") : undefined);
-  const listed: any[] = e.senses ?? [], onlyMade = listed.length > 0 && listed.every(madeFrom);
+  const isRare = (s: any) => !!s.tags?.some((tag: string) => RARE.includes(tag));
+  const all: any[] = e.senses ?? [], listed = own.rareLast ? [...all.filter((s) => !isRare(s)), ...all.filter(isRare)] : all, onlyMade = listed.length > 0 && listed.every(madeFrom);
   for (const s of [...listed.filter((s) => !madeFrom(s)), ...listed.filter(madeFrom)]) {
     const made = madeFrom(s), written = s.glosses?.at(-1), gloss = made ?? (written && own.gloss ? own.gloss(written) : written);
     const base = made ? null : s.form_of?.[0]?.word;
@@ -49,7 +52,7 @@ export const wiktionary: Parser = (line, w) => {
       }
       if (!own.ownMeaning?.test(gloss ?? "")) continue;
     }
-    if (!gloss || (name && /\b(?:surname|given name)\b/.test(gloss))) continue;
+    if (!gloss || /^\[[^\]]*\]$/.test(gloss) || (name && /\b(?:surname|given name)\b/.test(gloss))) continue;
     const other = plain ? null : own.onlyAnother?.(gloss);
     if (other) {
       if (other.toLowerCase() !== word.toLowerCase()) inflection(word, spelling(other));
@@ -90,7 +93,7 @@ export const wiktionary: Parser = (line, w) => {
   }
   const ipa = e.sounds?.find((s: any) => s.ipa)?.ipa ?? null;
   const reading = romanized ?? (own.reading ? own.reading(e, ipa) : ipa);
-  const rank = (dated ? 20 : 0) + (onlyMade ? 0.5 : 0) + (own.rank?.(word, e.pos, senses, { form, name }) ?? 0);
+  const rank = (dated && !plain ? 20 : 0) + (onlyMade ? 0.5 : 0) + (own.rank?.(word, e.pos, senses, { form, name }) ?? 0);
   w.entry({ word, wordClass: CLASSES[e.pos] ?? "other", senses, labels, examples, forms: [{ form: word, reading, rank }] });
 };
 

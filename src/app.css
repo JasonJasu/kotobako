@@ -1,6 +1,10 @@
 @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600&family=Noto+Sans+JP:wght@300;400;500&family=Inter:wght@300;400;500;600&display=swap');
 @import "tailwindcss";
 
+/* The Japanese font lacks some Cyrillic letters (і, ї, є, ґ) and stress marks, so all of them come from a font of the device */
+@font-face{font-family:"Cyrillic Serif";font-weight:300 500;src:local("Cambria"),local("Noto Serif"),local("Georgia"),local("Times New Roman");unicode-range:U+0300-0301,U+0400-04FF;}
+@font-face{font-family:"Cyrillic Serif";font-weight:600 700;src:local("Cambria Bold"),local("Noto Serif Bold"),local("Georgia Bold"),local("Times New Roman Bold");unicode-range:U+0300-0301,U+0400-04FF;}
+
 @theme {
   --ctp-rosewater:#f5e0dc; --ctp-flamingo:#f2cdcd; --ctp-pink:#f5c2e7;
   --ctp-mauve:#cba6f7; --ctp-red:#f38ba8; --ctp-maroon:#eba0ac;
@@ -11,7 +15,7 @@
   --ctp-overlay2:#9399b2; --ctp-overlay1:#7f849c; --ctp-overlay0:#6c7086;
   --ctp-surface2:#585b70; --ctp-surface1:#45475a; --ctp-surface0:#313244;
   --ctp-base:#1e1e2e; --ctp-mantle:#181825; --ctp-crust:#11111b;
-  --font-jp:"Noto Serif JP","Noto Sans JP",serif;
+  --font-jp:"Cyrillic Serif","Noto Serif JP","Noto Sans JP",serif;
   --font-ui:"Inter",system-ui,sans-serif;
 }
 

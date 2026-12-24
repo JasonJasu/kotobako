@@ -11,5 +11,6 @@ export const ukrainian: Language = {
   letters: /[іїєґ]/i, // the ones Russian doesn't have
   sharedLetters: /[\u0400-\u04FF]/,
   normalAnswer: plain,
+  grammarLevels: [[1, "A1"], [2, "A2"], [3, "B1"]], grammarHint: "щоб, because, -ся…",
   levels: cefr("Ukrainian", "C1", "From the Ukrainian Vocabulary Profile (PULS)."),
 };

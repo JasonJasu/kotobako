@@ -74,6 +74,8 @@ export interface LanguageRules {
 
 export interface WiktionaryRules {
   spelling?(word: string): string; // as people type it
+  kind?(e: any): string; // its part of speech, where the dictionary's label is wrong
+  rareLast?: boolean; // rare, old and dialect meanings come after the others
   keepsName?(e: any): boolean; // names are left out, except these
   formMeaning?(pos: string, gloss: string, base: string): string | null; // what a form means itself. Others only lead to the word they come from
   ownMeaning?: RegExp; // forms whose description is a meaning worth showing: "female equivalent of siswa"
