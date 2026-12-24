@@ -1,11 +1,12 @@
 import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
 import { conjugation, present } from "#lib/server/present.ts";
+import { wordParts } from "#lib/server/article.ts";
 import { similarWords } from "#lib/server/similar.ts";
 import { getDB } from "#lib/server/db.ts";
 import { findCard } from "#lib/server/study.ts";
 import { toHiragana } from "#lib/romaji.ts";
-import { detectLanguage, findBaseForm, hasDictionary, lookup, saveCard, searchEnglish, searchRomaji, splitWords, suggest } from "#lib/server/lookup.ts";
+import { detectLanguage, findBaseForm, hasDictionary, lookup, saveCard, searchEnglish, searchRomaji, splitWords, suggest, typedLanguage } from "#lib/server/lookup.ts";
 
 async function lookupWord(word: string, lang: string | null, entry?: number) {
   const language = await detectLanguage(word, lang);
@@ -20,14 +21,19 @@ async function lookupWord(word: string, lang: string | null, entry?: number) {
   if (!(await hasDictionary(language))) {
     return { word, language, code: "no_dictionary", error: `No ${language} dictionary installed` };
   }
-  return { word, language, code: "not_found", error: "Not in the dictionary", suggestions: await suggest(word, language) };
+  const suggestions = await suggest(word, language);
+  // A short kana word that resembles another is a typo, and splitting it gives nonsense
+  const typo = suggestions.length > 0 && /^[\u3040-\u30FF]{1,7}$/.test(word);
+  return { word, language, code: "not_found", error: "Not in the dictionary", suggestions, parts: language === "Japanese" && !typo ? await wordParts(word) : [] };
 }
 
 // One word → its data; several → an array in the same order. Misses carry an `error`.
+// A Japanese miss lists the words inside it as `parts`.
 // Latin text that isn't a word in the language is searched as English and romaji → { matches }.
 export async function GET({ url }) {
-  const text = url.searchParams.get("word") ?? "";
-  const lang = url.searchParams.get("lang");
+  const text = (url.searchParams.get("word") ?? "").replace(/[\uFF61-\uFF9F]+/g, (kana) => kana.normalize("NFKC")); // half-width: ｷﾘｽﾄ
+  const deckLang = url.searchParams.get("lang");
+  const lang = await typedLanguage(text, deckLang);
   const words = await splitWords(text, lang ?? "Japanese");
   if (!words.length) return json({ error: "word required" }, { status: 400 });
   const query = text.trim().replace(/\s+/g, " ");
@@ -49,7 +55,7 @@ export async function GET({ url }) {
     return json({ ...data, similar });
   }
   const results = [];
-  for (const w of words) results.push(await lookupWord(w, lang));
+  for (const w of words) results.push(await lookupWord(w, await typedLanguage(w, deckLang)));
   return json(results);
 }
 

@@ -46,6 +46,13 @@ export async function detectLanguage(word: string, deckLang?: string | null): Pr
   return /[^\x00-\x7F]/.test(word) ? "French" : "English";
 }
 
+// Japanese typed while a deck in another language is chosen is still looked up as Japanese. Chinese shares the kanji, but not the kana.
+export async function typedLanguage(text: string, deckLang: string | null): Promise<string | null> {
+  if (!deckLang || deckLang === "Japanese") return deckLang;
+  const japanese = /[\u3041-\u30FA]/.test(text) || (deckLang !== "Chinese" && /\p{Script=Han}/u.test(text));
+  return japanese && (await hasDictionary("Japanese")) ? "Japanese" : deckLang;
+}
+
 async function isForm(form: string, lang: string) {
   const r = await (await getDictDB()).execute({ sql: "SELECT 1 FROM forms WHERE language=? AND form=? LIMIT 1", args: [lang, form] });
   return r.rows.length > 0;
@@ -334,14 +341,76 @@ export async function kanjiHint(word: string): Promise<string | null> {
 // Closest spellings for a word that isn't in the dictionary
 export async function suggest(word: string, lang: string): Promise<string[]> {
   const w = word.toLowerCase();
-  const prefix = [...w].slice(0, Math.ceil([...w].length / 2)).join("");
-  const rows = (await (await getDictDB()).execute({
+  const chars = [...w];
+  const db = await getDictDB();
+  // Kanji typos are mostly in a later character (日本吾 → 日本語), and few words share the first one
+  const prefix = chars.slice(0, /\p{Script=Han}/u.test(w) ? 1 : Math.ceil(chars.length / 2)).join("");
+  const rows = (await db.execute({
     sql: "SELECT DISTINCT form, rank FROM forms WHERE language=? AND form>=? AND form<? ORDER BY rank LIMIT 5000",
     args: [lang, prefix, prefix + "\uFFFF"],
   })).rows;
-  const limit = Math.max(1, Math.floor([...w].length / 3));
-  const scored = rows.map((r) => ({ form: String(r.form), d: distance(w, String(r.form).toLowerCase()) }));
-  return [...new Set(scored.filter((s) => s.d <= limit).sort((a, b) => a.d - b.d).map((s) => s.form))].slice(0, 4);
+  const near = chars.length > 2 ? await oneAway(chars, lang) : [];
+  const limit = Math.max(1, Math.floor(chars.length / 3));
+  const scored = [
+    ...near.map((r) => ({ form: String(r.form), rank: Number(r.rank), d: 1 })),
+    ...rows.map((r) => ({ form: String(r.form), rank: Number(r.rank), d: distance(w, String(r.form).toLowerCase()) })),
+  ].filter((x) => x.d <= limit);
+  const alike = lang === "Japanese" ? await soundsLike(w, scored.map((x) => x.form)) : new Set<string>();
+  scored.sort((x, y) => x.d - y.d || Number(alike.has(y.form)) - Number(alike.has(x.form)) || x.rank - y.rank);
+  return [...new Set(scored.map((x) => x.form))].slice(0, 6);
+}
+
+// Which of these are easily typed for the word: the same but for a long or voiced sound (べんきょ, べんきょう), or for one kanji with the same reading (日本吾, 日本語)
+async function soundsLike(word: string, forms: string[]): Promise<Set<string>> {
+  const plain = (kana: string) => toHiragana(kana).normalize("NFD").replace(/[\u3099\u309Aうーっ]/g, "").replace(/[ぁぃぅぇぉゃゅょゎ]/g, (c) => String.fromCodePoint(c.codePointAt(0)! + 1));
+  const chars = [...word];
+  const swapped = new Map<string, [string, string]>();
+  for (const form of forms) {
+    const other = [...form];
+    const at = other.length === chars.length ? chars.flatMap((c, i) => (c === other[i] ? [] : [i])) : [];
+    if (at.length === 1 && /^\p{Script=Han}{2}$/u.test(chars[at[0]] + other[at[0]])) swapped.set(form, [chars[at[0]], other[at[0]]]);
+  }
+  const readings = new Map<string, string[]>();
+  const kanji = [...new Set([...swapped.values()].flat())].slice(0, 500);
+  if (kanji.length) {
+    const { rows } = await (await getDictDB()).execute({ sql: `SELECT literal, readings FROM kanji WHERE literal IN (${kanji.map(() => "?").join(",")})`, args: kanji });
+    // Only the Chinese-derived readings, which are written in katakana
+    for (const r of rows) readings.set(String(r.literal), String(r.readings).split("、").filter((x) => /^[\u30A1-\u30FA]/.test(x)));
+  }
+  return new Set(forms.filter((form) => {
+    const pair = swapped.get(form);
+    return pair ? readings.get(pair[0])?.some((r) => readings.get(pair[1])?.includes(r)) : plain(form) === plain(word);
+  }));
+}
+
+const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => String.fromCodePoint(from + i));
+const HIRAGANA = range(0x3041, 0x3096), KATAKANA = [...range(0x30A1, 0x30FA), "ー"], LATIN = range(97, 122);
+
+// Words one wrong, missing, extra or swapped character away, wherever it is: コンピョーター → コンピューター, クリスト教 → キリスト教
+async function oneAway(chars: string[], lang: string) {
+  const db = await getDictDB();
+  const word = chars.join(""), rest = chars.slice(1).join("");
+  if (chars.length > 20) return [];
+  const letters = [...(/[\u3041-\u3096]/.test(word) ? HIRAGANA : []), ...(/[\u30A1-\u30FA]/.test(word) ? KATAKANA : []), ...(/[a-z]/.test(word) ? LATIN : [])];
+  const tries = new Set<string>();
+  for (let i = 0; i <= chars.length; i++) {
+    const before = chars.slice(0, i).join(""), after = chars.slice(i + 1).join("");
+    if (i < chars.length) tries.add(before + after);
+    if (i < chars.length - 1) tries.add(before + chars[i + 1] + chars[i] + chars.slice(i + 2).join(""));
+    for (const c of letters) { tries.add(before + c + after); tries.add(before + c + chars.slice(i).join("")); }
+  }
+  tries.delete(word);
+  const rows = [];
+  const all = [...tries];
+  for (let i = 0; i < all.length; i += 1000) {
+    const some = all.slice(i, i + 1000);
+    rows.push(...(await db.execute({ sql: `SELECT form, MIN(rank) rank FROM forms WHERE language=? AND form IN (${some.map(() => "?").join(",")}) GROUP BY form`, args: [lang, ...some] })).rows);
+  }
+  // There are too many kanji to try each one, so a wrong first kanji is found by the rest of the word
+  if (/^\p{Script=Han}/u.test(word)) {
+    rows.push(...(await db.execute({ sql: "SELECT form, MIN(rank) rank FROM forms WHERE language=? AND substr(form,2) IN (?,?) GROUP BY form ORDER BY rank LIMIT 50", args: [lang, rest, word] })).rows);
+  }
+  return rows;
 }
 
 function distance(a: string, b: string): number {

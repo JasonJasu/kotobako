@@ -80,3 +80,34 @@ test('a corrupt download leaves the installed dictionary intact', async () => {
 	await assert.rejects(dicts.importPack('jmdict', [{ format: 'jmdict', path }]));
 	assert.ok(await lookup.lookup('猫', 'Japanese'));
 });
+
+test('a word the dictionary lacks is split into the words inside it', async () => {
+	const { status, body } = await call('dictionary', 'GET', { query: { word: '図書館猫', lang: 'Japanese' } });
+	assert.equal(status, 404);
+	assert.deepEqual(body.parts.map((p) => p.word), ['図書館', '猫']);
+	assert.ok(body.parts.every((p) => p.entry_id && p.translation));
+	const { wordParts } = await load('/src/lib/server/article.ts');
+	assert.deepEqual((await wordParts('図書館で昼食を食べた')).map((p) => p.word), ['図書館', '昼食', '食べる']);
+	assert.deepEqual((await wordParts('食べて行く')).map((p) => p.word), ['食べる', '行く']);
+	assert.deepEqual(await wordParts('ぬぬぬ'), []);
+	assert.deepEqual(await wordParts('レスタラン'), []);
+});
+
+test('suggests words when any one character is wrong, missing or extra', async () => {
+	assert.ok((await lookup.suggest('国書館', 'Japanese')).includes('図書館'));
+	assert.ok((await lookup.suggest('図書感', 'Japanese')).includes('図書館'));
+	assert.ok((await lookup.suggest('としゅかん', 'Japanese')).includes('としょかん'));
+	assert.ok((await lookup.suggest('とょしかん', 'Japanese')).includes('としょかん'), 'swapped');
+	assert.equal((await lookup.suggest('べんきょ', 'Japanese'))[0], 'べんきょう');
+	assert.ok((await lookup.suggest('をてあらい', 'Japanese')).includes('おてあらい'));
+	assert.ok((await lookup.suggest('てあらい', 'Japanese')).includes('おてあらい'));
+	assert.ok((await lookup.suggest('ととしょかん', 'Japanese')).includes('としょかん'));
+});
+
+test('Japanese is looked up as Japanese whatever the deck is', async () => {
+	const find = async (word, lang) => (await call('dictionary', 'GET', { query: { word, lang } })).body;
+	assert.deepEqual([(await find('食べました', 'English')).word, (await find('猫', 'English')).language], ['食べる', 'Japanese']);
+	assert.equal(await lookup.typedLanguage('猫', 'Chinese'), 'Chinese');
+	assert.equal(await lookup.typedLanguage('ねこ', 'Chinese'), 'Japanese');
+	assert.equal(await lookup.typedLanguage('cat', 'English'), 'English');
+});

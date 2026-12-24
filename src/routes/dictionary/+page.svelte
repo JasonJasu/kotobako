@@ -101,7 +101,11 @@
 
 {#snippet saveButton(d: any, edits?: Edits | null)}
   {const state = $derived(saved[key(d)])}
-  <button class="btn primary" disabled={!!state || !app.deckId} onclick={() => save(d, edits)}>{state === 'saved' ? '✓ Saved' : state ? 'Saving…' : 'Save'}</button>
+  {#if d.language !== lang}<span class="other">To save it, choose a {d.language} deck above</span>
+  {:else}<button class="btn primary" disabled={!!state || !app.deckId} onclick={() => save(d, edits)}>{state === 'saved' ? '✓ Saved' : state ? 'Saving…' : 'Save'}</button>{/if}
+{/snippet}
+{#snippet match(m: any)}
+  <a href={address(m.word, m.entry_id)}><span class="jp word">{m.word}</span>{#if m.reading && m.reading !== m.word}<span class="jp reading">{m.reading}</span>{/if}{#if m.common}<span class="common">common</span>{/if}<span class="gloss">{m.translation}</span></a>
 {/snippet}
 {#snippet meaningList(text: string)}
   {const list = $derived(meanings(text))}
@@ -122,12 +126,21 @@
 
   {#if error}
     <section>
-      <p>{error.code === 'not_found' ? `Not in the ${error.language} dictionary.${app.decks.some((d: any) => d.language !== error.language) ? ' To look it up in another language, choose a deck in that language above.' : ''}` : error.error}</p>
+      <p>{error.code === 'not_found' ? `Not in the ${error.language} dictionary.${error.language === lang && app.decks.some((d: any) => d.language !== error.language) ? ' To look it up in another language, choose a deck in that language above.' : ''}` : error.error}</p>
       <div class="actions">
         {#if error.code === 'no_dictionary'}<button class="btn" onclick={() => packsOpen = true}>Install it below</button>{/if}
+        {#if error.suggestions?.length}<span>Did you mean</span>{/if}
         {#each error.suggestions ?? [] as s}<button class="btn jp" onclick={() => open(s)}>{s}</button>{/each}
       </div>
     </section>
+    {#if error.parts?.length}
+      <h2>Words inside <span class="jp">{error.word}</span></h2>
+      <div class="matches">
+        {#each error.parts as p (p.word)}
+          {#if p.entry_id}{@render match(p)}{:else}<p><span class="jp">{p.word}</span>: not in the dictionary</p>{/if}
+        {/each}
+      </div>
+    {/if}
   {/if}
 
   {#if single}
@@ -146,7 +159,7 @@
         {#if single.word_class && single.word_class !== 'other'}<span class="tag">{single.word_class}</span>{/if}
       </div>
       <div class="actions save">
-        <button class="btn" onclick={() => draft = draft ? null : { meaning: single.meaning, translation: single.translation }}>{draft ? 'Cancel' : 'Edit'}</button>
+        {#if single.language === lang}<button class="btn" onclick={() => draft = draft ? null : { meaning: single.meaning, translation: single.translation }}>{draft ? 'Cancel' : 'Edit'}</button>{/if}
         {#if !draft}{@render saveButton(single, edited)}{/if}
       </div>
     </div>
@@ -207,9 +220,7 @@
   {#if found}
     <h2>“{found.query}” in {found.language}</h2>
     <div class="matches">
-      {#each found.matches as m (m.entry_id)}
-        <a href={address(m.word, m.entry_id)}><span class="jp word">{m.word}</span>{#if m.reading && m.reading !== m.word}<span class="jp reading">{m.reading}</span>{/if}{#if m.common}<span class="common">common</span>{/if}<span class="gloss">{m.translation}</span></a>
-      {/each}
+      {#each found.matches as m (m.entry_id)}{@render match(m)}{/each}
     </div>
   {/if}
 
@@ -218,6 +229,7 @@
     {#each several as r, i (i)}
       <section>
         {#if r.error}<p><span class="jp">{r.word}</span>: {r.error}</p>
+          {#if r.parts?.length}<div class="matches">{#each r.parts.filter((p: any) => p.entry_id) as p (p.word)}{@render match(p)}{/each}</div>{/if}
         {:else}
           <div class="row"><a class="jp word" href={address(r.word, r.entry_id)}>{r.word}</a>{#if r.reading}<span class="jp reading">{r.reading}</span>{/if}{#if r.word_class && r.word_class !== 'other'}<span class="tag">{r.word_class}</span>{/if}<span class="push">{@render saveButton(r)}</span></div>
           {@render meaningList(r.meaning)}
@@ -287,6 +299,7 @@
   .gloss { flex-basis:100%; font-size:15px; }
   section .row { justify-content:flex-start; align-items:baseline; padding-top:0; }
   .push { margin-left:auto; }
+  .other { font-size:14px; color:var(--ctp-subtext0); }
   @media (max-width: 768px) {
     h1 { font-size:46px !important; }
     .columns { grid-template-columns:minmax(0,1fr); }

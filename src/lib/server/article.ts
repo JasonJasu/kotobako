@@ -1,7 +1,7 @@
 // Finds the dictionary words used in a piece of text.
 import { segmentChinese } from "./chinese";
 import { difficulty, findBaseForm, findEntries, type Entry } from "./lookup";
-import { analyzeJapanese, type JapaneseToken } from "./reading";
+import { analyzeJapanese, isEnding, type JapaneseToken } from "./reading";
 import { toHiragana } from "#lib/romaji.ts";
 
 export interface ArticleWord {
@@ -47,6 +47,68 @@ export async function extractWords(text: string, lang: string): Promise<ArticleW
   return [...found.values()];
 }
 
+export interface WordPart { word: string; entry_id?: number; reading?: string | null; translation?: string; common?: boolean }
+
+// The words inside Japanese text that isn't one word itself: クリスト教 → クリスト, 教. Parts the dictionary lacks have no entry_id.
+export async function wordParts(text: string): Promise<WordPart[]> {
+  const tokens = await analyzeJapanese(text);
+  const skip = (t: JapaneseToken) => ["助詞", "助動詞", "記号"].includes(t.pos) || (isEnding(t) && !/\p{Script=Han}/u.test(t.surface_form)); // 歩いて行く: 行く counts
+  const spellings = (at: number, n: number) => {
+    const surface = tokens.slice(at, at + n).map((t) => t.surface_form).join("");
+    const inflected = surface.slice(0, surface.length - tokens[at + n - 1].surface_form.length) + base(tokens[at + n - 1]);
+    return n > 1 ? [surface, inflected] : [inflected, surface];
+  };
+  const lengths = (at: number) => {
+    let n = 1;
+    while (n < MAX_COMPOUND && at + n < tokens.length && !skip(tokens[at + n])) n++;
+    return Array.from({ length: n }, (_, i) => n - i);
+  };
+  const entries = await findEntries(tokens.flatMap((t, i) => (skip(t) ? [] : lengths(i).flatMap((n) => spellings(i, n)))), "Japanese");
+
+  const parts: WordPart[] = [];
+  const add = (word: string, options: Entry[] = [], reading: string | null = null) => {
+    if (/^[\u3040-\u30FF]$/.test(word) && options.length) return;
+    const entry = bestEntry(options, reading);
+    parts.push(entry ? { word, entry_id: entry.id, reading: entry.reading, translation: JSON.parse(entry.senses)[0], common: !!entry.common } : { word });
+  };
+  for (let i = 0; i < tokens.length; i++) {
+    if (skip(tokens[i])) continue;
+    const n = lengths(i).find((n) => spellings(i, n).some((s) => entries.has(s)));
+    if (n) {
+      const word = spellings(i, n).find((s) => entries.has(s))!;
+      add(word, entries.get(word), nounReading(tokens.slice(i, i + n)));
+      i += n - 1;
+    } else if (tokens[i].pos_detail_1 === "固有名詞" && base(tokens[i]) === tokens[i].basic_form) add(tokens[i].surface_form); // a name, not its kanji
+    else for (const [word, options] of await cutUnknown(tokens[i].surface_form)) add(word, options);
+  }
+  const unique = parts.filter((p, i) => parts.findIndex((x) => x.word === p.word) === i);
+  return unique.some((p) => p.entry_id && p.word !== text) ? unique.slice(0, 30) : [];
+}
+
+// Cuts a run the analyzer doesn't know into as few dictionary words as possible: スマホケース → スマホ, ケース
+async function cutUnknown(run: string): Promise<[string, Entry[]?][]> {
+  const chars = [...run].slice(0, 40);
+  const piece = (from: number, to: number) => chars.slice(from, to).join("");
+  const entries = await findEntries(chars.flatMap((_, i) => Array.from({ length: Math.min(12, chars.length - i) }, (_, n) => piece(i, i + n + 1))), "Japanese");
+  const best: { cost: number; from: number }[] = [{ cost: 0, from: 0 }];
+  for (let to = 1; to <= chars.length; to++) {
+    best[to] = { cost: best[to - 1].cost + 4, from: to - 1 };
+    for (let from = Math.max(0, to - 12); from < to - 1; from++) {
+      const cost = best[from].cost + (to - from === 2 ? 2 : 1);
+      if (cost < best[to].cost && entries.has(piece(from, to))) best[to] = { cost, from };
+    }
+  }
+  const out: [string, Entry[]][] = [];
+  for (let to = chars.length; to > 0; to = best[to].from) {
+    const word = piece(best[to].from, to);
+    // Single characters are too short to be sure of, except kanji
+    const options = /^[\u3040-\u30FF]$/.test(word) ? undefined : entries.get(word);
+    if (!options) return [[run]]; // more likely a typo than a compound: レスタラン isn't レス, タラ, ン
+    out.unshift([word, options]);
+  }
+  return out;
+}
+
 type Hit = { entry: Entry; word: string; sentence: string };
 
 // ── Japanese ────────────────────────────────────────────────────────────
@@ -57,6 +119,11 @@ function isContent(t: JapaneseToken) {
   if (["名詞", "動詞", "形容詞"].includes(t.pos)) return !["非自立", "接尾", "代名詞", "数"].includes(t.pos_detail_1);
   return ["副詞", "接頭詞"].includes(t.pos);
 }
+// How a word is read here, which is only certain for uninflected words
+const nounReading = (part: JapaneseToken[]) => (part.every((t) => t.pos === "名詞" && t.reading) ? toHiragana(part.map((t) => t.reading).join("")) : null);
+// 上手: prefer the entry that is read the way it is read here
+const bestEntry = (options: Entry[], reading: string | null) => options.find((o) => o.reading && toHiragana(o.reading) === reading) ?? options[0];
+
 // Tokens that may continue a compound: 図書+館, 可能+性, 食べ+始める
 function canJoin(t: JapaneseToken) {
   if (t.pos === "名詞") return !["非自立", "代名詞", "数"].includes(t.pos_detail_1);
@@ -99,9 +166,7 @@ async function japaneseWords(sentences: string[]): Promise<Hit[]> {
         const options = entries.get(word);
         if (!options) continue;
         const part = tokens.slice(i, i + n);
-        // 上手: prefer the entry that is read the way it is read here (only certain for uninflected words)
-        const reading = part.every((t) => t.pos === "名詞" && t.reading) ? toHiragana(part.map((t) => t.reading).join("")) : null;
-        const entry = options.find((o) => o.reading && toHiragana(o.reading) === reading) ?? options[0];
+        const entry = bestEntry(options, nounReading(part));
         const isName = part.every((t) => t.pos_detail_1 === "固有名詞") && !entry.common;
         if (word !== "する" && !/^[\u3040-\u30FF]$/.test(word) && !isName) hits.push({ entry, word, sentence });
         // The words inside a phrase are worth learning too: 雨が降る, 雨, 降る
