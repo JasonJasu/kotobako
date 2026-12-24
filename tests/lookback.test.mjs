@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { call, cleanup, installJapanese, load, openDatabase } from './setup.mjs';
+import { call, cleanup, installJapanese, openDatabase } from './setup.mjs';
 
 let db, deck;
 const now = Math.floor(Date.now() / 1000);

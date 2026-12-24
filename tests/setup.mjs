@@ -2,6 +2,8 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { gzipSync } from 'node:zlib';
 
 export const dir = mkdtempSync(join(tmpdir(), 'kotoba-test-'));
@@ -153,7 +155,18 @@ export async function call(route, method, { body, query = {}, params = {} } = {}
 }
 
 export async function cleanup() {
+	(await load('/src/lib/server/db.ts')).getDB().close();
+	(await (await load('/src/lib/server/dict-db.ts')).getDictDB()).close();
 	await vite.close();
-	try { rmSync(dir, { recursive: true, force: true }); } catch { /* Windows may still hold the database files */ }
+	// Windows can't delete open databases, and one used by a transaction is only closed when Node clears its memory
+	setFlagsFromString('--expose_gc');
+	const clearMemory = runInNewContext('gc');
+	let gone = false;
+	for (let i = 0; i < 40 && !gone; i++) {
+		clearMemory();
+		await new Promise((r) => setTimeout(r, 25));
+		try { rmSync(dir, { recursive: true, force: true }); gone = true; } catch { /* still open */ }
+	}
+	if (!gone) console.error('Left behind:', dir);
 	setTimeout(() => process.exit(), 50).unref();
 }

@@ -1,7 +1,6 @@
 // Accurate Japanese reading using kuroshiro + kuromoji.
 // Uses createRequire to bypass Vite's ESM transform of CJS modules.
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 
