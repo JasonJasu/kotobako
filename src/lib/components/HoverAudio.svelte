@@ -40,16 +40,14 @@
 </script>
 
 <span class="wrap" role="presentation" onpointerenter={start} onpointerleave={stop}>
-  {@render children()}
-  {#if progress > 0 || playing}
+  {@render children()}{#if progress > 0 || playing}
     <svg class={['audio-circle', { playing }]} viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="10" class="arc-bg" />
       {#if playing}<circle cx="12" cy="12" r="4" class="arc-dot" />
       {:else}<path d={arc(progress)} class="arc-fill" fill="none" stroke-width="2" stroke-linecap="round" />{/if}
     </svg>
   {/if}
-</span>
-{#if button}
+</span>{#if button}
   <button class="speak" type="button" title={failed ? 'No audio available' : 'Play'} aria-label="Play {word}"
     onclick={(e) => { e.stopPropagation(); play(); }}><SpeakerIcon off={failed} /></button>
 {/if}
