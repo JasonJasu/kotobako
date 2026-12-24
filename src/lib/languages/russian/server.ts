@@ -3,11 +3,11 @@ import { commonInExamples, explain } from "#lib/server/entries.ts";
 import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import type { LanguageRules } from "../server";
-import { cyrillic, rule, type Rules } from "../cyrillic";
-import { capital, everydayRank, firstKnown, formOrWord, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, smallLetters, withAccents } from "../shared";
+import { capital, everydayFirst, everydayRank, firstKnown, formOrWord, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, smallLetters, withAccents } from "../shared";
 import { wordsSpelled } from "../typed";
 import { unstressed } from "../writing";
 import { GRAMMAR } from "./grammar";
+import { inCyrillic } from "./latin";
 
 const LANG = "Russian";
 
@@ -34,16 +34,6 @@ async function baseForm(word: string, guess: boolean): Promise<string | null> {
   return firstKnown([capital(lower), ...withAccents(lower, { е: "ё" })], LANG, prefer);
 }
 
-// How Russian is typed in Latin letters: what is before the first space is the likeliest
-const VOWEL = "(?<=[aeiouy])", END = "(?![a-z'])";
-const LATIN: Rules = [
-  rule("shch", "щ сч", 0.5), rule("sch", "сч щ", 0.2), rule("sh(?=t)", "ш ч"), rule("sh", "ш щ"), rule("ch", "ч"), rule("zh", "ж"), rule("kh", "х"), rule("ts", "ц тс тьс", 0.4),
-  rule(`(?:yy|iy|ii)${END}`, "ый ий", 0.2), rule("(?<=[^aeiouy ])ya", "я ья ъя", 0.7), rule("(?<=[^aeiouy ])yu", "ю ью ъю", 0.7), rule("(?<=[^aeiouy ])ye", "е ье ъе", 0.7), rule("(?<=[^aeiouy ])yo", "ё ьё ъё йо", 0.7),
-  rule("ya", "я"), rule("yu", "ю"), rule("ye", "е"), rule("yo", "ё йо", 0.7), rule("ia", "ия я ья иа", 0.5), rule("iu", "ию ю ью", 0.5), rule("ie", "ие ье е", 0.5), rule("io", "ио ё", 0.5),
-  rule(`${VOWEL}y`, "й"), rule(`y${END}`, "ы ый ий", 0.5), rule("y", "ы"), rule(`${VOWEL}i`, "и й", 0.4), rule("i", "и ы"),
-  rule("(?<![a-z'])e", "э е", 0.1), rule("e", "е ё э", 0.7), rule("(?<=[scz]h)o", "о ё", 0.3), rule("a", "а"), rule("o", "о"), rule("u", "у"), rule("h", "х г"), rule("(?<=[eo])v(?=o)", "в г", 0.7),
-];
-
 // The list has a word on each line, sorted by level: the lines where the levels start
 const STARTS = [2, 940, 2000, 3562, 6985, 8378];
 const levelList: Parser = (line, w) => {
@@ -57,7 +47,8 @@ export const russian: LanguageRules = {
   textFiles: ["levels"],
   levelSpelling: (word) => word.replaceAll("ё", "е"),
   baseForm,
-  searchTyped: (typed, guess) => wordsSpelled(cyrillic(typed, LATIN, "бвдзлмнпрстфжчшщ"), LANG, baseForm, guess),
+  arrange: everydayFirst(),
+  searchTyped: (typed, guess) => wordsSpelled(inCyrillic(typed), LANG, baseForm, guess),
   related: (word, base) => relatedForms(unstressed(word), base, LANG, prefer),
   explain: (senses) => explain(senses, LANG),
   grammar: GRAMMAR,

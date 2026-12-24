@@ -4,7 +4,7 @@ import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel } from "../levels";
 import type { LanguageRules } from "../server";
-import { accentTwins, capital, everydayRank, firstKnown, formOrWord, gender, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, smallLetters, withAccents } from "../shared";
+import { accentTwins, capital, everydayFirst, everydayRank, firstKnown, formOrWord, gender, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, smallLetters, withAccents } from "../shared";
 import { GRAMMAR } from "./grammar";
 
 const LANG = "French";
@@ -77,6 +77,7 @@ export const french: LanguageRules = {
   parsers: { levels: levelList },
   textFiles: ["levels"],
   baseForm,
+  arrange: everydayFirst({ assiette: "plate", boisson: "drink; beverage", banal: "ordinary; commonplace", stade: "stadium; stage (of something that develops)", case: "box (on a form); square (on a board)" }),
   related: (word, base) => relatedForms(word, base, LANG, prefer),
   explain: (senses) => explain(senses, LANG),
   grammar: GRAMMAR,

@@ -4,7 +4,7 @@ import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cells } from "../levels";
 import type { LanguageRules } from "../server";
-import { accentTwins, capital, everydayRank, firstKnown, formOrWord, gender, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, smallLetters, withAccents } from "../shared";
+import { accentTwins, capital, everydayFirst, everydayRank, firstKnown, formOrWord, gender, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, smallLetters, withAccents } from "../shared";
 import { GRAMMAR } from "./grammar";
 
 const LANG = "Spanish";
@@ -62,6 +62,7 @@ export const spanish: LanguageRules = {
   parsers: { levels: levelList },
   textFiles: ["levels"],
   baseForm,
+  arrange: everydayFirst(),
   related: (word, base) => relatedForms(word, base, LANG, prefer),
   explain: (senses) => explain(senses, LANG),
   grammar: GRAMMAR,

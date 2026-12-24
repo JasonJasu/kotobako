@@ -11,7 +11,7 @@ const CLASSES: Record<string, string> = { noun: "noun", name: "noun", verb: "ver
 const MADE_FROM = /^(?:agent noun|gerund|verbal noun|female equivalent|feminine|(?:endearing )?diminutive|augmentative|singulative) of \S+(?: \((?:[^()]|\([^()]*\))*\))?[;:,] ["“]?(\p{L}.*?)["”]?\.?$/iu;
 
 // Listed among the examples: "Synonyms: …", and how words are made: "ку́рка + -ячий → ку́рячий"
-const NO_SENTENCE = /^[\p{L} -]+(?:nym|term)s?:|^\([^)]*\)$|\S \+ .*→/u;
+export const NO_SENTENCE = /^(?:[\p{L} -]+(?:nym|term)|Alternative form|Troponym|Usage note)s?:|^\([^)]*\)$|\S \+ .*→/u;
 
 const RARE = ["archaic", "obsolete", "dated", "rare", "dialectal", "historical"];
 const parts = (sense: string) => sense.replace(/\((?:[^()]|\([^()]*\))*\)/g, "").split(/[,;]/).map((p) => p.trim().replace(/^(?:to|an?|the) /, "").toLowerCase()).filter(Boolean);

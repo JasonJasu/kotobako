@@ -1,5 +1,5 @@
 // Russian and Ukrainian typed in Latin letters, in any of the usual ways: zdravstvuyte, zdravstvujte, zdravstvuĭte
-import { combine, type Option } from "./typed";
+import { combine, type Option } from "./spellings";
 
 // What can be written for Latin letters. The first rule that fits counts, with what stands before and after it.
 export type Rules = [latin: RegExp, ...options: Option[]][];

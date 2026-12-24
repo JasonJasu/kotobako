@@ -35,7 +35,7 @@ export async function extractWords(text: string, lang: string): Promise<ArticleW
       entry_id: entry.id,
       word,
       reading: entry.reading,
-      translation: JSON.parse(entry.senses)[0],
+      translation: (await rules(lang).explain?.([JSON.parse(entry.senses)[0]]))?.[0] ?? JSON.parse(entry.senses)[0],
       difficulty_hint: await difficulty(word, lang, !!entry.common, await levelOf(word, lang, entry.jlpt)),
       count: 1,
       sentence: usable,

@@ -1,6 +1,6 @@
 // Korean typed in Latin letters: chingu, saranghaeyo. Letters change where two syllables meet (합니다 is hamnida), so for every
 // pair of a final and a first consonant it is worked out how they are written together, and that is turned around.
-import { combine, type Option } from "../typed";
+import { combine, type Option } from "../spellings";
 
 const FIRST = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"; // in the order of Unicode, like the next ones
 const VOWELS = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ";

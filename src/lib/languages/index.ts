@@ -40,6 +40,7 @@ export interface Language {
   answerHint?: string; // how an answer can be typed
   normalAnswer?: (typed: string) => string; // makes spellings that count as the same the same
   otherAnswers?: (typed: string) => (string | null)[]; // what else the typed text may stand for
+  sameAnswer?: (typed: string, accepted: string) => boolean; // whether it counts, though it's written differently: pengyou for péng you
 }
 
 const ALL: Language[] = [japanese, chinese, korean, indonesian, german, french, spanish, ukrainian, russian, english];

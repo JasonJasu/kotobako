@@ -1,5 +1,6 @@
 // Rules that several languages share. Each language picks the ones it needs in its server.ts.
 import { baseWords, contentSize, findEntries, firstEntry, inLists, isForm, pointsTo, usage, type BaseRow, type FoundWord, type Prefer } from "#lib/server/entries.ts";
+import type { Arranged } from "./server";
 
 // ── Looking up ──────────────────────────────────────────────────────────
 
@@ -107,6 +108,26 @@ export async function accentTwins(typed: string, word: string, lang: string, acc
   return tries.flatMap((w) => (entries.has(w) ? [entries.get(w)![0]] : [])).filter((e) => !pointsTo(JSON.parse(e.senses)[0])).slice(0, 4)
     .map((e) => ({ entry_id: e.id, word: e.word, reading: e.reading, translation: JSON.parse(e.senses)[0] }));
 }
+
+// Wiktionary starts with the oldest meaning, which is often one nobody uses any more: "(obsolete) To conquer", "(archaic) noble"
+const OLD = /^\((?!for non-|the general meaning|[^)]*except in archaic)(?:vulgar\b(?! in)|offensive\b|[^)]*\b(?:obsolete|archaic|dated|rare|historical|historically|slang|dialectal)\b)[^)]*\)/;
+const isOld = (e: Arranged) => OLD.test(JSON.parse(e.senses)[0]);
+
+// Meanings and entries that people use first, the others last
+export function oldLast<T extends Arranged>(entries: T[]): T[] {
+  const sorted = entries.map((e) => {
+    if (!e.senses.includes('"(')) return e;
+    const all = (JSON.parse(e.senses) as string[]).map((s) => s.replace(/^\(heading(?:, [^)]*)?\) (?=.)/, "")), old = all.filter((s) => OLD.test(s));
+    return { ...e, senses: JSON.stringify(old.length < all.length ? [...all.filter((s) => !OLD.test(s)), ...old] : all) };
+  });
+  return [...sorted.filter((e) => !isOld(e)), ...sorted.filter(isOld)];
+}
+
+// The same, with meanings written by hand for words where that isn't enough
+export const everydayFirst = (meanings: Record<string, string> = {}) => <T extends Arranged>(form: string, entries: T[]): T[] => {
+  const [first, ...rest] = oldLast(entries), meaning = Object.hasOwn(meanings, form) && meanings[form];
+  return meaning && first ? [{ ...first, senses: JSON.stringify([meaning, ...JSON.parse(first.senses)]) }, ...rest] : [first, ...rest].filter(Boolean);
+};
 
 // ── Reading Wiktionary ──────────────────────────────────────────────────
 

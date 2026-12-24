@@ -123,3 +123,24 @@ test('words of other alphabets typed in Latin letters', async () => {
 		meogeosseoyo: '먹다', manhi: '많이', mani: '많이', boda: '보다', friend: '친구', 'chingu annyeong': '친구', saram: '사람', 'hanguk saram': '한국', xyz: null });
 	assert.equal((await look('Korean', 'OK')).word, 'OK', 'a word that Korean writes like that');
 });
+
+test('answers may be typed in Latin letters', async () => {
+	const { isCorrect } = await load('/src/lib/answer.ts');
+	const judge = (lang, card, answers) => Object.fromEntries(answers.map((a) => [a, isCorrect(a, card, lang)]));
+	assert.deepEqual(judge('Chinese', ['朋友', 'péng you'], ['pengyou', 'peng you', 'peng2you5', 'péngyǒu', '朋友', 'pěngyou', 'pengyu', '']), { pengyou: true, 'peng you': true, peng2you5: true, péngyǒu: true, 朋友: true, pěngyou: false, pengyu: false, '': false });
+	assert.deepEqual(judge('Chinese', ['女', 'nǚ'], ['nv', 'nü', 'nv3', 'nv4', 'nu']), { nv: true, nü: true, nv3: true, nv4: false, nu: false });
+	assert.deepEqual(judge('Korean', ['친구', "chin'gu"], ['친구', 'chingu', 'saram']), { 친구: true, chingu: true, saram: false });
+	assert.deepEqual(judge('Russian', ['привет', 'privét'], ['Привет', 'privet', 'poka']), { Привет: true, privet: true, poka: false });
+	assert.deepEqual(judge('Ukrainian', ["сім'я", "simʺja"], ['сімя', 'simya', 'mova']), { сімя: false, simya: true, mova: false });
+});
+
+test('old meanings come last', async () => {
+	const { oldLast, everydayFirst } = await load('/src/lib/languages/shared.ts');
+	const e = (...senses) => ({ word: 'x', reading: null, jlpt: null, word_class: 'noun', rank: 0, senses: JSON.stringify(senses) }), first = (entries) => JSON.parse(entries[0].senses)[0];
+	assert.equal(first(oldLast([e('(archaic) noble', 'kind')])), 'kind');
+	assert.equal(first(oldLast([e('(vulgar) a'), e('kiss')])), 'kiss', 'whole entries too');
+	assert.equal(first(oldLast([e('(vulgar in some areas) to give birth', 'to think up')])), '(vulgar in some areas) to give birth');
+	assert.equal(first(oldLast([e('(dated) only this')])), '(dated) only this');
+	assert.equal(first(everydayFirst({ Lift: 'lift; elevator' })('Lift', [e('(dated) lift', 'short for others')])), 'lift; elevator');
+	assert.deepEqual(everydayFirst()('nothing', []), []);
+});

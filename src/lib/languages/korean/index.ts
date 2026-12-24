@@ -1,4 +1,5 @@
 import type { Language } from "..";
+import { hangul } from "./latin";
 import { writing } from "./writing";
 
 export const korean: Language = {
@@ -9,6 +10,7 @@ export const korean: Language = {
     name: "NIKL", deck: "Korean", about: "From the learners' word list of the National Institute of Korean Language. The TOPIK exam publishes no official lists; Beginner is close to TOPIK I.",
     list: [[1, "Beginner", "beginner"], [2, "Intermediate", "intermediate"], [3, "Advanced", "advanced"]],
   },
+  answerHint: "Hangul or Latin letters", otherAnswers: (typed) => hangul(typed).filter(([, cost]) => cost <= 1.6).map(([word]) => word),
   letters: /[\uAC00-\uD7AF]/,
   pieces: /[\uAC00-\uD7AF]+|[^\uAC00-\uD7AF]+/g,
 };

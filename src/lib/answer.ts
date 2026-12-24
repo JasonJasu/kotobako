@@ -3,11 +3,12 @@ import { toHiragana } from "./languages/japanese/romaji";
 
 const plain = (s: string) => toHiragana(s.normalize("NFKC").toLowerCase().replace(/\(.*?\)/g, "").replace(/[\s〜~。、.,!?！？]+/g, ""));
 
-// Whether a typed answer matches; Japanese may be typed as kanji, kana or romaji
+// Whether a typed answer matches. Languages in other letters may be typed in Latin ones too: kinou, pengyou, privet
 export function isCorrect(input: string, accepted: string[], lang: string): boolean {
-  const { normalAnswer = (s: string) => s, otherAnswers } = language(lang);
+  const { normalAnswer = (s: string) => s, otherAnswers, sameAnswer } = language(lang);
   const tries = [input, ...(otherAnswers?.(input) ?? [])].filter((t) => t !== null).map((t) => plain(normalAnswer(t)));
-  return tries.some((t) => t !== "" && accepted.some((a) => plain(normalAnswer(a)) === t));
+  const right = new Set(accepted.map((a) => plain(normalAnswer(a))).filter(Boolean));
+  return tries.some((t) => right.has(t)) || (!!sameAnswer && accepted.some((a) => sameAnswer(input, a)));
 }
 
 // Readings that count as well as the card's own, unless one has its own card in the deck: the question says it isn't that one

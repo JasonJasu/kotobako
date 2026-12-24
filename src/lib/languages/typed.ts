@@ -3,20 +3,7 @@
 import { getDictDB } from "#lib/server/dict-db.ts";
 import { findEntries, usage, type EnglishMatch } from "#lib/server/entries.ts";
 import { capital } from "./shared";
-
-export type Option = [text: string, cost: number]; // the higher the cost, the less likely it is meant
-
-// The likeliest combinations of one option of each part
-export function combine(parts: Option[][], most = 3000): Option[] {
-  let all: Option[] = [["", 0]];
-  for (const options of parts) {
-    all = all.flatMap(([text, cost]) => options.map(([more, extra]): Option => [text + more, cost + extra]));
-    if (all.length > most) all = all.sort((a, b) => a[1] - b[1]).slice(0, most);
-  }
-  const best = new Map<string, number>();
-  for (const [text, cost] of all) if (!(best.get(text)! <= cost)) best.set(text, cost);
-  return [...best].sort((a, b) => a[1] - b[1]);
-}
+import type { Option } from "./spellings";
 
 // The spellings that are in the dictionary, or are a form of a word that is
 async function existing(spellings: Option[], lang: string): Promise<Option[]> {

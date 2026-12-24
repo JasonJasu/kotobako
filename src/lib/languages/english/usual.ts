@@ -1,5 +1,6 @@
 // What people look for in an English entry. Wiktionary starts with the oldest meaning, which is often one nobody uses any more.
 import type { Arranged } from "../server";
+import { oldLast } from "../shared";
 
 // Small words, whose definitions are hard to understand, and words that start with a technical meaning: the word, how a meaning of the right entry starts, and what it means
 const SMALL = new Map(`
@@ -94,18 +95,9 @@ hazard|Chance|something dangerous
 consist|(obsolete) To be|to be made up: a week consists of seven days
 `.trim().split("\n").map((line) => { const [word, start, meaning] = line.split("|"); return [word, { start, meaning }]; }));
 
-// "(obsolete) To conquer", "(now rare) An opportunity"
-const RARE = /^\((?!for non-|[^)]*except in archaic)[^)]*\b(?:obsolete|archaic|dated|rare|historical|historically|slang|dialectal)\b[^)]*\)/;
-
-const everyday = (e: Arranged) => !RARE.test(JSON.parse(e.senses)[0]);
-
 export function arrange<T extends Arranged>(form: string, entries: T[]): T[] {
-  const sorted = entries.map((e) => {
-    if (!e.senses.includes('"(')) return e;
-    const all = (JSON.parse(e.senses) as string[]).map((s) => s.replace(/^\(heading(?:, [^)]*)?\) (?=.)/, "")), rare = all.filter((s) => RARE.test(s));
-    return { ...e, senses: JSON.stringify(rare.length < all.length ? [...all.filter((s) => !RARE.test(s)), ...rare] : all) };
-  });
   const small = SMALL.get(form), at = small ? entries.findIndex((e) => (JSON.parse(e.senses) as string[]).some((s) => s.startsWith(small.start))) : -1;
-  const [first] = at < 0 ? [] : sorted.splice(at, 1), rest = [...sorted.filter(everyday), ...sorted.filter((e) => !everyday(e))];
-  return first ? [{ ...first, senses: JSON.stringify([small!.meaning, ...JSON.parse(first.senses)]) }, ...rest] : rest;
+  if (at < 0) return oldLast(entries);
+  const [first] = oldLast([entries[at]]);
+  return [{ ...first, senses: JSON.stringify([small!.meaning, ...JSON.parse(first.senses)]) }, ...oldLast(entries.filter((_, i) => i !== at))];
 }

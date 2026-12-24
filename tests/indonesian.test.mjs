@@ -31,7 +31,7 @@ test('finds words behind prefixes, endings and doubling', async () => {
 test('meanings that point at another word say what it means', async () => {
 	assert.equal((await look('membaca')).meaning, 'active of baca: to read');
 	assert.equal((await look('gue')).meaning, 'alternative spelling of gua: I; me');
-	assert.equal((await look('siswi')).meaning, 'female equivalent of siswa: student');
+	assert.equal((await look('siswi')).meaning, 'student (female)');
 	assert.equal((await look('bisa')).meaning, 'can, be able', 'the everyday word first');
 	const sedang = await look('sedang');
 	assert.deepEqual([sedang.translation, sedang.others.map((o) => o.translation)], ['in the middle of doing something; currently', ['medium']]);

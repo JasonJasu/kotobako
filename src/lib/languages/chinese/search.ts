@@ -1,7 +1,7 @@
 // Chinese words typed in pinyin: pengyou, péng you, peng2 you, nv
 import { getDictDB } from "#lib/server/dict-db.ts";
 import { findEntries, keep, usage, type EnglishMatch } from "#lib/server/entries.ts";
-import { toneMark } from "./tones";
+import { joined, sameTones, typedPinyin, withoutTones } from "./tones";
 
 const LANG = "Chinese";
 
@@ -21,32 +21,21 @@ export async function commonness(words: string[]): Promise<number[]> {
 
 // ── Pinyin ──────────────────────────────────────────────────────────────
 
-const MARKS = /[\u0300\u0301\u0304\u030C]/g;
-
-// "Péng you" → "péngyou", with v for ü and the marks as separate characters
-const joined = (pinyin: string) => pinyin.toLowerCase().normalize("NFD").replace(/u\u0308/g, "v").replace(/[^a-z\u0300\u0301\u0304\u030C]/g, "");
-
 // Every reading without its tones → the entries that have it
 const readings = () => keep("pinyin", LANG, async () => {
   const { rows } = await (await getDictDB()).execute({ sql: "SELECT entry_id, reading FROM forms WHERE language=?", args: [LANG] });
   const ids = new Map<string, number[]>();
   for (const r of rows) {
-    const key = joined(String(r.reading)).replace(MARKS, ""), list = ids.get(key), id = Number(r.entry_id);
+    const key = withoutTones(joined(String(r.reading))), list = ids.get(key), id = Number(r.entry_id);
     if (!list) ids.set(key, [id]);
     else if (!list.includes(id)) list.push(id);
   }
   return ids;
 });
 
-// Whether the tones that were typed are those of the reading: péngyou is fine for péng yǒu, pěngyou isn't
-function sameTones(typed: string, reading: string): boolean {
-  const letters = (s: string) => s.match(/[a-z][\u0300\u0301\u0304\u030C]?/g) ?? [], own = letters(joined(reading));
-  return letters(typed).every((l, i) => l.length === 1 || l === own[i]);
-}
-
 export async function searchPinyin(query: string): Promise<EnglishMatch[]> {
   if (!/^[\p{Script=Latin}\p{M}1-5:'’ -]+$/u.test(query)) return [];
-  const typed = joined(query.replace(/u:/gi, "ü").replace(/[a-zü]+[1-5]/gi, toneMark)), ids = new Set((await readings()).get(typed.replace(MARKS, "")));
+  const typed = typedPinyin(query), ids = new Set((await readings()).get(withoutTones(typed)));
   if (!ids.size) return [];
   const db = await getDictDB();
   const words = (await db.execute({ sql: "SELECT DISTINCT word FROM entries WHERE id IN (SELECT value FROM json_each(?))", args: [JSON.stringify([...ids])] })).rows.map((r) => String(r.word));

@@ -29,7 +29,7 @@ test('nouns come with their article and plural', async () => {
 	assert.equal((await look('Teil')).reading, 'der/das Teil, die Teile · /x/');
 	assert.equal((await look('schön')).reading, null);
 	assert.equal((await look('Bank')).translation, 'bank (financial institution)', 'the everyday one first');
-	assert.equal((await look('Lehrerin')).meaning, 'female equivalent of Lehrer: teacher');
+	assert.equal((await look('Lehrerin')).meaning, 'teacher (female)');
 });
 
 test('finds forms, missing capitals and spellings without umlauts', async () => {
@@ -81,4 +81,20 @@ test('puts split verbs together in articles', async () => {
 	assert.ok(!(await words('Sie geht und steht jetzt auf.')).includes('stehen'));
 	const { keyWords } = await load('/src/lib/server/lookup.ts');
 	assert.deepEqual(await keyWords(['Er steht im Bett auf.'], 'Bett', 'German'), ['aufstehen']);
+});
+
+test('words for women have a meaning of their own, and examples are sentences', async () => {
+	const { importPack } = await load('/src/lib/server/dictionaries.ts');
+	const woman = (word, gloss, base) => ({ word, pos: 'noun', senses: [{ glosses: [gloss], form_of: [{ word: base }] }] });
+	const rows = [{ word: 'Freund', pos: 'noun', senses: [{ glosses: ['friend'] }, { glosses: ['boyfriend'] }, { glosses: ['relative'] }], forms: [{ form: 'Freundin', tags: ['feminine'] }] }, woman('Freundin', 'female equivalent of Freund', 'Freund'), woman('Lehrerin', 'female equivalent of Lehrer (“teacher”)', 'Lehrer'),
+		{ word: 'Tourist', pos: 'noun', senses: [{ glosses: ['tourist (male or of unspecified gender)'] }] }, woman('Touristin', 'female equivalent of Tourist', 'Tourist'), { word: 'aufhören', pos: 'verb', senses: [{ glosses: ['to listen up'], raw_glosses: ['(obsolete) to listen up'] }, { glosses: ['to stop'] }] }];
+	await importPack('wiktionary-german', [{ format: 'wiktionary', path: dictFile('de2.gz', rows.map((r) => JSON.stringify(r)).join('\n')) }]);
+	const found = {}; for (const w of ['Freundin', 'Lehrerin', 'Touristin', 'aufhören']) { const d = await look(w); found[w] = [d.word, d.translation]; }
+	assert.deepEqual(found, { Freundin: ['Freundin', 'friend (female); girlfriend'], Lehrerin: ['Lehrerin', 'teacher (female)'], Touristin: ['Touristin', 'tourist (female)'], aufhören: ['aufhören', 'to stop'] });
+	const { extractWords } = await load('/src/lib/server/article.ts');
+	assert.deepEqual((await extractWords('Lehrerin.', 'German')).map((w) => w.translation), ['teacher (female)']);
+	// Installs from before lists were left out still have them
+	const db = await (await load('/src/lib/server/dict-db.ts')).getDictDB();
+	await db.execute({ sql: "UPDATE entries SET examples=? WHERE word='Tourist'", args: [JSON.stringify([{ text: 'Holonym: Gruppe' }, { text: 'Coordinate terms: Gast' }, { text: 'Ein Tourist kommt.', en: 'A tourist is coming.' }])] });
+	assert.deepEqual((await look('Tourist')).examples, ['Ein Tourist kommt.\nA tourist is coming.']);
 });

@@ -104,9 +104,18 @@ export function pointsTo(sense: string): string | null {
   return m && words.test(m[1]) ? m[2] : null;
 }
 
+// "female equivalent of Lehrer (“teacher”)", "female equivalent of Freund"
+export const FEMALE = /^fe(?:male|minine) equivalent of ([\p{L}\p{M}'’-]+)(?: \(“([^”]+)”\))?/u;
+
 // "active of baca" → "active of baca: to read"
 export async function explain(senses: string[], lang: string, bases = (form: string) => baseWords(form, lang)): Promise<string[]> {
   return Promise.all(senses.map(async (sense) => {
+    const [, man, meaning] = sense.match(FEMALE) ?? [];
+    if (man) {
+      const own = meaning ?? (JSON.parse((await findEntries([man], lang)).get(man)?.[0].senses ?? "[null]") as (string | null)[])[0];
+      const his = own?.replace(/ \((?:male|of unspecified)[^)]*\)/, ""); // tourist (male or of unspecified gender)
+      return his && !pointsTo(his) ? `${his.replace(/[.;]$/, "")} (female)` : sense;
+    }
     let target = pointsTo(sense);
     for (let step = 0; target && step < 3; step++) {
       const base: string | null = (await findEntries([target], lang)).has(target) ? target : (await bases(target))[0] ?? null;

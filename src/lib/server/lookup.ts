@@ -7,6 +7,7 @@ import { levelOf } from "./levels";
 import { findEntries, formOf, isForm, listed, type EnglishMatch, type FoundWord } from "./entries";
 import { byAccents, byLetters, language, LANGUAGES, levelDifficulty, levelName } from "#lib/languages/index.ts";
 import { rules } from "#lib/languages/server.ts";
+import { NO_SENTENCE } from "./wiktionary";
 import { shuffle } from "#lib/shuffle.ts";
 import { startingEase } from "#lib/srs.ts";
 
@@ -106,7 +107,7 @@ export async function lookup(word: string, lang: string, entryId = 0, typed = fa
   const shown = (typed && heading?.(base, top.word)) || base;
   const listedSenses: string[] = JSON.parse(top.senses).slice(0, 5);
   const senses = (await explain?.(listedSenses)) ?? listedSenses;
-  const examples = (JSON.parse(top.examples) as Example[]).slice(0, 2);
+  const examples = (JSON.parse(top.examples) as Example[]).filter((x) => !NO_SENTENCE.test(x.text)).slice(0, 2); // older installs have some
   const level = await levelOf(base, lang, top.jlpt);
   return {
     entry_id: top.id,

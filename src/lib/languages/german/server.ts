@@ -1,10 +1,11 @@
 // What is special about German: articles, capital letters, umlauts and words joined into one.
 import { getDictDB } from "#lib/server/dict-db.ts";
-import { baseWords, commonInExamples, contentSize, explain, findEntries, firstEntry, isForm, pointsTo, type BaseRow, type Entry, type FoundWord, type WordPart } from "#lib/server/entries.ts";
+import { baseWords, commonInExamples, contentSize, explain, FEMALE, findEntries, firstEntry, isForm, pointsTo, type BaseRow, type Entry, type FoundWord, type WordPart } from "#lib/server/entries.ts";
 import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cells } from "../levels";
 import type { LanguageRules } from "../server";
+import { everydayFirst } from "../shared";
 import { GRAMMAR } from "./grammar";
 
 const LANG = "German";
@@ -203,8 +204,9 @@ const bases = (form: string) => baseWords(form, LANG, closest);
 async function outweighs(base: string, form: string): Promise<boolean> {
   if ((base === base.toLowerCase()) !== (form === form.toLowerCase())) return false;
   const { rows } = await (await getDictDB()).execute({
-    sql: "SELECT e.word_class, f.rank FROM forms f JOIN entries e ON e.id=f.entry_id WHERE f.language='German' AND f.form=? ORDER BY f.rank, e.id LIMIT 1", args: [form],
+    sql: "SELECT e.word_class, e.senses, f.rank FROM forms f JOIN entries e ON e.id=f.entry_id WHERE f.language='German' AND f.form=? ORDER BY f.rank, e.id LIMIT 1", args: [form],
   });
+  if (FEMALE.test(JSON.parse(String(rows[0].senses))[0])) return false; // Freundin isn't Freund
   if (rows[0].rank as number < 0 || !["noun", "verb", "adjective"].includes(String(rows[0].word_class))) return false;
   return (await contentSize(base, LANG)) >= 4 * (await contentSize(form, LANG));
 }
@@ -257,6 +259,7 @@ export const german: LanguageRules = {
   textFiles: ["levels"],
   grammar: GRAMMAR,
   baseForm,
+  arrange: everydayFirst({ Freundin: "friend (female); girlfriend", Lift: "lift; elevator", Ober: "waiter", Zentrum: "centre" }),
   isPhrase: async (text) => (await bases(text)).length > 0, // steht auf
   async related(word, base) {
     if (base === word) return { form_of: (await bases(word)).filter((b) => b !== "der").slice(0, 2) }; // weiß: also from wissen

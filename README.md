@@ -62,7 +62,7 @@ The deck you choose decides which dictionary is searched.
 
 ### Study
 
-- Five ways: word → meaning, meaning → word, fill in the blank, typing and listening. All five share one schedule.
+- Five ways: word → meaning, meaning → word, fill in the blank, typing and listening. All five share one schedule. Answers in other alphabets can be typed in Latin letters: `kinou`, `pengyou`, `chingu`, `privet`.
 - Reviews are spaced with SM-2. Missed cards come back in the same session, and new cards are limited per day.
 - Use the whole board or one card at a time, and see about how many minutes your due cards need.
 
