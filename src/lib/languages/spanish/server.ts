@@ -62,7 +62,7 @@ export const spanish: LanguageRules = {
   parsers: { levels: levelList },
   textFiles: ["levels"],
   baseForm,
-  arrange: everydayFirst(),
+  arrange: everydayFirst({ novia: "girlfriend; fiancée; bride", goma: "rubber; eraser", doctora: "doctor (female)", piña: "pineapple; pine cone", pena: "sorrow; pity; punishment" }),
   related: (word, base) => relatedForms(word, base, LANG, prefer),
   explain: (senses) => explain(senses, LANG),
   grammar: GRAMMAR,

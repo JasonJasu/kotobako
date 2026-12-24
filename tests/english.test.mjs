@@ -82,6 +82,11 @@ test('everyday words and meanings come before rare ones', async () => {
 test('names of well-known places are kept', async () => {
 	const { rules } = await load('/src/lib/languages/server.ts');
 	const keeps = (translations, ...glosses) => rules('English').wiktionary.keepsName({ pos: 'name', senses: glosses.map((g) => ({ glosses: [g] })), translations: Array(translations).fill({}) });
-	assert.ok(keeps(3, 'A country in East Asia.') && keeps(200, 'A cultural region in East Asia.', 'A large country in East Asia.') && keeps(90, 'A state of the United States.') && keeps(150, 'A major Semitic language.'));
+	assert.ok(keeps(3, 'A country in East Asia.') && keeps(0, 'A supercontinent consisting of two continents.', 'A country in North America.') && keeps(200, 'A cultural region in East Asia.', 'A large country in East Asia.') && keeps(90, 'A state of the United States.') && keeps(150, 'A major Semitic language.'));
 	assert.ok(!keeps(3, 'A town in Kagoshima Prefecture.') && !keeps(3, 'A city in Texas.') && !keeps(100, 'An English surname originating as an occupation.', 'A city in Australia.') && !keeps(0));
+	const { arrange } = await load('/src/lib/languages/english/usual.ts');
+	const senses = (...list) => JSON.parse(arrange('Australia', [{ id: 1, senses: JSON.stringify(list) }])[0].senses);
+	assert.deepEqual(senses('An island of Oceania.', 'A country consisting of a main island.', 'A continent.'), ['A country consisting of a main island.', 'An island of Oceania.', 'A continent.']);
+	assert.deepEqual(senses('A country in Asia.', 'A bird.'), ['A country in Asia.', 'A bird.']);
+	assert.ok(!keeps(3, 'A surname.', 'A country in Asia.') && !rules('English').wiktionary.keepsName({ word: 'Saga', pos: 'name', senses: [{ glosses: ['A prefecture of Japan.'] }, { glosses: ['The capital city of Saga.'] }] }));
 });

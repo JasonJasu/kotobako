@@ -24,10 +24,14 @@ const LEARNT_NAME = /^(?:An? |The )[^.:;]{0,60}\b(?:month of|country|nation|cont
 
 // Places, languages and planets that people talk about everywhere have many translations: Ireland, Texas, Arabic
 const PLACE = /\b(?:countr(?:y|ies)|continent(?:al)?|state|cit(?:y|ies)|sea|ocean|language|planet|island|region|peninsula)\b/i;
+const ORDINARY = new Set(["Hue", "Pagan", "Saga"]); // small places that would hide hue, pagan and saga
 function isLearnt(e: any): boolean {
+  if (ORDINARY.has(e.word)) return false;
   const [first = "", ...others]: string[] = (e.senses ?? []).slice(0, 3).map((s: any) => s.glosses?.at(-1) ?? "");
-  // China is a region in its first meaning, and a country in the second
-  return LEARNT_NAME.test(first) || (!/\b(?:surname|given name)\b/.test(first) && ((e.translations?.length ?? 0) > 60 ? PLACE.test(first) || others.some((g) => LEARNT_NAME.test(g)) : false));
+  if (LEARNT_NAME.test(first)) return true;
+  if (/\b(?:surname|given name)\b/.test(first)) return false;
+  // China is a region in its first meaning, and a country in the second. Some have their translations on a page of their own
+  return others.some((g) => LEARNT_NAME.test(g)) || ((e.translations?.length ?? 0) > 60 && PLACE.test(first));
 }
 
 // Names are often typed in small letters: ukraine, united states of america

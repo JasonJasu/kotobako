@@ -149,15 +149,24 @@ whatever|(interrogative) What ever|anything; no matter what
 win|(obsolete) To conquer|to be the best in a game or a contest; to get as a prize
 word|(semantics)|letters or sounds that mean something together
 worst|(for non-slang|worse than all the others
+Boston|A town and borough|a large city in the northeast of the United States, the capital of Massachusetts
 China|A cultural region|a large country in East Asia; its capital is Beijing
 America|A supercontinent|the United States, a country; also North and South America together
 Korea|A geographic region|South Korea and North Korea, two countries in East Asia
 consist|(obsolete) To be|to be made up: a week consists of seven days
 `.trim().split("\n").map((line) => { const [word, start, meaning] = line.split("|"); return [word, { start, meaning }]; }));
 
+// Australia is an island in its first meaning, and a country in its second
+function countryFirst<T extends Arranged>(entries: T[]): T[] {
+  const [first, ...rest] = entries;
+  if (!first) return entries;
+  const senses: string[] = JSON.parse(first.senses), at = senses.findIndex((s) => /^A country (?:in|consisting)\b/.test(s));
+  return at < 1 ? entries : [{ ...first, senses: JSON.stringify([senses[at], ...senses.filter((_, i) => i !== at)]) }, ...rest];
+}
+
 export function arrange<T extends Arranged>(form: string, entries: T[]): T[] {
   const small = SMALL.get(form), at = small ? entries.findIndex((e) => (JSON.parse(e.senses) as string[]).some((s) => s.startsWith(small.start))) : -1;
-  if (at < 0) return oldLast(entries);
+  if (at < 0) return countryFirst(oldLast(entries));
   const [first] = oldLast([entries[at]]);
   return [{ ...first, senses: JSON.stringify([small!.meaning, ...JSON.parse(first.senses)]) }, ...oldLast(entries.filter((_, i) => i !== at))];
 }
