@@ -10,7 +10,7 @@ before(async () => {
 	const rows = [entry('buku', 'noun', ['book']), entry('kirim', 'verb', ['to send']), entry('mengirim', 'verb', ['active of kirim']), entry('baca', 'verb', ['to read']), entry('membaca', 'verb', ['active of baca']),
 		entry('tulis', 'verb', ['to write']), entry('sapu', 'noun', ['broom']), entry('lari', 'verb', ['to run']), entry('berlari', 'verb', ['to be running']), entry('cat', 'noun', ['paint']), entry('kucing', 'noun', ['cat (domestic)']),
 		entry('bisa', 'noun', ['venom']), entry('bisa', 'verb', ['can, be able']), entry('gua', 'noun', ['cave']), entry('gua', 'pron', ['I; me']), entry('gue', 'pron', ['alternative spelling of gua']),
-		entry('rumah', 'noun', ['abode'], { senses: [{ glosses: ['abode'], examples: [{ text: 'Rumah itu besar.', english: 'x' }] }] }), entry('griya', 'noun', ['house']), entry('to', 'noun', ['a thing']), entry('obrol', 'verb', ['to chat']), entry('besar', 'adj', ['big']), entry('ajar', 'verb', ['to teach']),
+		entry('sedang', 'adj', ['medium']), entry('sedang', 'adv', ['Progressive aspect.']), entry('rumah', 'noun', ['abode'], { senses: [{ glosses: ['abode'], examples: [{ text: 'Rumah itu besar.', english: 'x' }] }] }), entry('griya', 'noun', ['house']), entry('to', 'noun', ['a thing']), entry('obrol', 'verb', ['to chat']), entry('besar', 'adj', ['big']), entry('ajar', 'verb', ['to teach']),
 		{ word: 'dibaca', pos: 'verb', senses: [{ glosses: ['passive of baca'], form_of: [{ word: 'baca' }] }] },
 		{ word: 'siswi', pos: 'noun', senses: [{ glosses: ['female equivalent of siswa'], form_of: [{ word: 'siswa' }] }] }, entry('siswa', 'noun', ['student'])];
 	const d = await load('/src/lib/server/dictionaries.ts');
@@ -33,6 +33,8 @@ test('meanings that point at another word say what it means', async () => {
 	assert.equal((await look('gue')).meaning, 'alternative spelling of gua: I; me');
 	assert.equal((await look('siswi')).meaning, 'female equivalent of siswa: student');
 	assert.equal((await look('bisa')).meaning, 'can, be able', 'the everyday word first');
+	const sedang = await look('sedang');
+	assert.deepEqual([sedang.translation, sedang.others.map((o) => o.translation)], ['in the middle of doing something; currently', ['medium']]);
 });
 
 test('English works in the same box', async () => {

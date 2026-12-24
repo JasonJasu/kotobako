@@ -651,7 +651,7 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
       }
     }
     if (!senses.length) return;
-    if (w.language === "Indonesian" && PLAIN_MEANING[word]) {
+    if (w.language === "Indonesian" && PLAIN_MEANING[word] && (USUAL_CLASS[word] ?? e.pos) === e.pos) {
       senses.unshift(PLAIN_MEANING[word]);
       labels.unshift("");
     }

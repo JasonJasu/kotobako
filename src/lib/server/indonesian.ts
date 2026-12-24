@@ -48,8 +48,11 @@ export function pointsTo(sense: string): string | null {
 }
 
 // Words whose everyday meaning isn't the one listed first
-export const USUAL_CLASS: Record<string, string> = { bisa: "verb", suka: "verb", ini: "det", gua: "pron", kok: "particle" };
-// Plainer than Wiktionary's "abode", and what people type to find it
-export const PLAIN_MEANING: Record<string, string> = { rumah: "house; home" };
+export const USUAL_CLASS: Record<string, string> = {
+  bisa: "verb", suka: "verb", ini: "det", gua: "pron", kok: "particle", sedang: "adv", dalam: "prep", sampai: "prep", menurut: "prep", atas: "prep", per: "prep",
+  benar: "adj", baku: "adj", pas: "adj", lalu: "adv", rapat: "noun",
+};
+// Plainer than Wiktionary's "abode" and "progressive aspect", and what people type to find them. Added to the everyday entry.
+export const PLAIN_MEANING: Record<string, string> = { rumah: "house; home", sedang: "in the middle of doing something; currently" };
 // Listed as a spelling of another word that it isn't
 export const NOT_A_FORM = new Set(["sih"]);
