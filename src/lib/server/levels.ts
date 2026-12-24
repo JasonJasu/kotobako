@@ -2,7 +2,7 @@
 import { language } from "#lib/languages/index.ts";
 import { rules } from "#lib/languages/server.ts";
 import { getDictDB } from "./dict-db";
-import { exampleWords, findEntries } from "./entries";
+import { exampleWords, findEntries, keep } from "./entries";
 import { findBaseForm } from "./lookup";
 
 export interface LevelWord { id: number; word: string; level: number }
@@ -15,18 +15,6 @@ export async function levelOf(word: string, lang: string, own: number | null = n
 }
 
 export const breathe = () => new Promise((r) => setImmediate(r)); // let other requests through
-
-// Worked out once, and again after a dictionary of the language changes
-const kept = new Map<string, { key: string; value: Promise<unknown> }>();
-export async function keep<T>(name: string, lang: string, make: () => Promise<T>): Promise<T> {
-  const { rows } = await (await getDictDB()).execute({ sql: "SELECT id, installed_at FROM packs WHERE language=? ORDER BY id", args: [lang] });
-  const key = JSON.stringify(rows), found = kept.get(`${name}/${lang}`);
-  if (found?.key === key) return found.value as Promise<T>;
-  const value = make();
-  kept.set(`${name}/${lang}`, { key, value });
-  value.catch(() => kept.delete(`${name}/${lang}`));
-  return value;
-}
 
 // Every word with a level that the dictionary has: easiest level first, and the most useful words of each level first
 export const gradedWords = (lang: string) => keep<LevelWord[]>("graded", lang, async () => {

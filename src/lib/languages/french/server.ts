@@ -4,7 +4,7 @@ import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel } from "../levels";
 import type { LanguageRules } from "../server";
-import { accentTwins, capital, everydayRank, firstKnown, formOrWord, gender, isPlace, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
+import { accentTwins, capital, everydayRank, firstKnown, formOrWord, gender, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
 import { GRAMMAR } from "./grammar";
 
 const LANG = "French";
@@ -51,16 +51,19 @@ function withArticle(e: any): string | null {
   return plural && plural !== e.word && plural !== `${e.word}s` ? `${own}, les ${plural}` : own;
 }
 
+// livres are books more often than "you deliver", and avions more often planes than "we had" when someone looks it up
+const prefer = mostUsed(LANG, (form) => (/ions$/.test(form) ? Infinity : /(?:es|ons)$/.test(form) ? 20 : /s$/.test(form) ? 5 : 2), { voies: "voie", vins: "vin", coupons: "coupon" });
+
 async function baseForm(word: string, guess: boolean): Promise<string | null> {
   const typed = word.replaceAll("’", "'");
-  const found = await formOrWord(typed, LANG, AS_FORM);
+  const found = await formOrWord(typed, LANG, AS_FORM, prefer);
   if (found) return found;
   const inner = typed.replace(BEFORE, "").replace(AFTER, "");
   if (inner !== typed) return baseForm(inner, guess);
   if (!guess) return null;
   const lower = typed.toLowerCase();
   const spellings = [lower, lower.replaceAll("oe", "œ")].flatMap((w) => [w, ...withAccents(w, ACCENTS)]);
-  return firstKnown([capital(lower), ...spellings, ...spellings.map(capital)], LANG);
+  return firstKnown([capital(lower), ...spellings, ...spellings.map(capital)], LANG, prefer);
 }
 
 // word, part of speech, how often it is in the texts of each level, in all of them, level
@@ -74,7 +77,7 @@ export const french: LanguageRules = {
   parsers: { levels: levelList },
   textFiles: ["levels"],
   baseForm,
-  related: (word, base) => relatedForms(word, base, LANG),
+  related: (word, base) => relatedForms(word, base, LANG, prefer),
   explain: (senses) => explain(senses, LANG),
   grammar: GRAMMAR,
   alike: (typed, word) => accentTwins(typed, word, LANG, ACCENTS),

@@ -4,7 +4,7 @@ import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cells } from "../levels";
 import type { LanguageRules } from "../server";
-import { accentTwins, capital, everydayRank, firstKnown, formOrWord, gender, isPlace, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
+import { accentTwins, capital, everydayRank, firstKnown, formOrWord, gender, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
 import { GRAMMAR } from "./grammar";
 
 const LANG = "Spanish";
@@ -38,11 +38,14 @@ function withArticle(e: any): string | null {
   return `${[g.m && "el", g.f && "la"].filter(Boolean).join("/")} ${e.word}`;
 }
 
+// calles are streets more often than "you (should) be quiet"
+const prefer = mostUsed(LANG, (form, verb) => (form === verb.slice(0, -1) + "les" ? 60 : /[aeé]s$/.test(form) ? 15 : 2), { sales: "salir" }); // animales as anima + les is rare
+
 async function baseForm(word: string, guess: boolean): Promise<string | null> {
-  const found = await formOrWord(word, LANG, AS_FORM);
+  const found = await formOrWord(word, LANG, AS_FORM, prefer);
   if (found || !guess) return found;
   const lower = word.toLowerCase(), spellings = [lower, ...withAccents(lower, ACCENTS)];
-  return firstKnown([capital(lower), ...spellings, ...spellings.map(capital)], LANG);
+  return firstKnown([capital(lower), ...spellings, ...spellings.map(capital)], LANG, prefer);
 }
 
 // word, kind, how often it is in the texts of five levels and in all of them, and in how many texts of each level.
@@ -59,7 +62,7 @@ export const spanish: LanguageRules = {
   parsers: { levels: levelList },
   textFiles: ["levels"],
   baseForm,
-  related: (word, base) => relatedForms(word, base, LANG),
+  related: (word, base) => relatedForms(word, base, LANG, prefer),
   explain: (senses) => explain(senses, LANG),
   grammar: GRAMMAR,
   alike: (typed, word) => accentTwins(typed, word, LANG, ACCENTS),

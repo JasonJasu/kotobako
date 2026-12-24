@@ -3,7 +3,7 @@ import { commonInExamples, explain } from "#lib/server/entries.ts";
 import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import type { LanguageRules } from "../server";
-import { capital, everydayRank, firstKnown, formOrWord, isPlace, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
+import { capital, everydayRank, firstKnown, formOrWord, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
 import { unstressed } from "../writing";
 import { GRAMMAR } from "./grammar";
 
@@ -22,11 +22,14 @@ const PLAIN: Record<string, string> = {
   "лучше adv": "better; rather", "больше adv": "more; any more", "лет noun": "years (plural of год)",
 };
 
+// цели are aims, though it's also a form of целить
+const prefer = mostUsed(LANG, () => 2, { черт: "чёрт" });
+
 async function baseForm(word: string, guess: boolean): Promise<string | null> {
-  const typed = unstressed(word), found = await formOrWord(typed, LANG, AS_FORM);
+  const typed = unstressed(word), found = await formOrWord(typed, LANG, AS_FORM, prefer);
   if (found || !guess) return found;
   const lower = typed.toLowerCase();
-  return firstKnown([capital(lower), ...withAccents(lower, { е: "ё" })], LANG);
+  return firstKnown([capital(lower), ...withAccents(lower, { е: "ё" })], LANG, prefer);
 }
 
 // The list has a word on each line, sorted by level: the lines where the levels start
@@ -42,7 +45,7 @@ export const russian: LanguageRules = {
   textFiles: ["levels"],
   levelSpelling: (word) => word.replaceAll("ё", "е"),
   baseForm,
-  related: (word, base) => relatedForms(unstressed(word), base, LANG),
+  related: (word, base) => relatedForms(unstressed(word), base, LANG, prefer),
   explain: (senses) => explain(senses, LANG),
   grammar: GRAMMAR,
   commonness: (words) => commonInExamples(words, LANG, unstressed),

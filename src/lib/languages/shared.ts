@@ -1,5 +1,5 @@
 // Rules that several languages share. Each language picks the ones it needs in its server.ts.
-import { baseWords, findEntries, firstEntry, isForm, pointsTo, type FoundWord, type Prefer } from "#lib/server/entries.ts";
+import { baseWords, findEntries, firstEntry, isForm, pointsTo, usage, type BaseRow, type FoundWord, type Prefer } from "#lib/server/entries.ts";
 
 // ── Looking up ──────────────────────────────────────────────────────────
 
@@ -17,23 +17,49 @@ export async function formOrWord(word: string, lang: string, asForm: Set<string>
   return null;
 }
 
+// Of the words with this form, the one people use: casas are houses, though it's also a form of casar.
+// `rarer` says how much rarer this form of a verb is than that of a noun. `formOf` has the exceptions.
+export const mostUsed = (lang: string, rarer: (form: string, verb: string) => number, formOf: Record<string, string> = {}): Prefer => async (all, form) => {
+  if (formOf[form]) return all.find((r) => r.lemma === formOf[form]);
+  const bare = (word: string) => word.normalize("NFD").replace(/\u0301/g, ""); // ocasión, ocasiones
+  const isPlural = (r: BaseRow) => { const w = bare(r.lemma); return [w + "s", w + "es", w + "x", w.replace(/z$/, "ces")].includes(bare(form)); };
+  const often = all.filter((r) => Number(r.n) > 1 || isPlural(r)), rows = often.length ? often : all; // listed once is often dialect
+  const lemmas = rows.map((r) => r.lemma), entries = await findEntries(lemmas, lang), { uses, listed } = await usage(lemmas, lang);
+  const kind = (r: BaseRow) => entries.get(r.lemma)?.[0].word_class ?? "", isVerb = (r: BaseRow) => !!entries.get(r.lemma)?.some((e) => e.word_class === "verb");
+  // The infinitive is only a small part of the uses of a verb in sentences
+  const used = (r: BaseRow) => (uses.get(r.lemma) || 0.01) * (isVerb(r) && !listed ? 4 : 1);
+  const mostly = (list: BaseRow[]) => list.reduce((a, b) => (used(b) > used(a) * 50 ? b : a), list[0]);
+  const verb = mostly(rows.filter(isVerb)), nouns = rows.filter((r) => !isVerb(r) && ["noun", "adjective"].includes(kind(r)));
+  // hijas is the plural of hija before it is one of hijo
+  const single = nouns.find((r) => isPlural(r) && uses.get(r.lemma) && used(r) * 20 >= used(nouns[0])), noun = single ?? mostly(nouns);
+  const [first] = rows;
+  if (isVerb(first)) {
+    // pasas isn't the plural of paso, but cortas is one of corto
+    const fits = noun && (isPlural(noun) || kind(noun) === "adjective" || !form.endsWith("s"));
+    return fits && used(verb) <= used(noun) * rarer(form, verb.lemma) ? noun : verb;
+  }
+  if (!nouns.includes(first)) return first; // моя is of мой, never of мыть
+  return verb && kind(first) === "noun" && rarer(form, verb.lemma) <= 2 && used(verb) > used(noun) * 10 ? verb : noun;
+};
+
 // The first of these spellings that the dictionary has, or that is a form of a word it has
-export async function firstKnown(spellings: string[], lang: string): Promise<string | null> {
+export async function firstKnown(spellings: string[], lang: string, prefer?: Prefer): Promise<string | null> {
   const known = await findEntries(spellings, lang);
   const own = spellings.find((s) => known.has(s));
   if (own) return own;
   for (const s of spellings) {
-    const [base] = await baseWords(s, lang);
+    const [base] = await baseWords(s, lang, prefer);
     if (base) return base;
   }
   return null;
 }
 
 // What else the typed form is
-export async function relatedForms(word: string, base: string, lang: string) {
-  if (base === word) return { form_of: (await baseWords(word, lang)).slice(0, 2) };
+export async function relatedForms(word: string, base: string, lang: string, prefer?: Prefer) {
+  const form_of = (await baseWords(word, lang, prefer)).filter((b) => b !== base).slice(0, 2);
+  if (base === word) return { form_of };
   const own = await firstEntry(word.toLowerCase(), lang);
-  return own ? { own_entry: own } : {};
+  return { form_of, ...(own && { own_entry: own }) };
 }
 
 type Accents = Record<string, string>; // letter → the same with accents

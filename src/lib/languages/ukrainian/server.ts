@@ -104,7 +104,7 @@ export const ukrainian: LanguageRules = {
   parsers: { usage: usageList, levels: levelList },
   textFiles: ["usage", "levels"],
   baseForm,
-  related: (word, base) => relatedForms(plain(word), base, LANG),
+  related: (word, base) => relatedForms(plain(word), base, LANG, prefer),
   explain: async (senses) => (await explain(senses, LANG)).map(gloss), // the meaning before "alternative form of іти"
   alike: (typed, word) => accentTwins(plain(typed), word, LANG, { г: "ґ" }),
   commonness,

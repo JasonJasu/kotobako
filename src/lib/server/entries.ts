@@ -83,9 +83,9 @@ export async function baseWords(form: string, lang: string, prefer?: Prefer): Pr
           GROUP BY i.lemma ORDER BY i.n>1 DESC, size DESC, i.lemma`, // listed once is often dialect or a misspelling
     args: [lang, form, lang],
   });
-  const first = rows.length > 1 && (await prefer?.(rows as unknown as BaseRow[], form));
+  const [longest] = rows, first = rows.length > 1 && (await prefer?.(rows as unknown as BaseRow[], form));
   if (first) rows.unshift(...rows.splice(rows.indexOf(first as any), 1));
-  return rows.filter((r, i) => !i || (Number(r.n) > 1 && Number(r.size) >= 10)).map((r) => String(r.lemma));
+  return rows.filter((r, i) => !i || r === longest || (Number(r.n) > 1 && Number(r.size) >= 10)).map((r) => String(r.lemma));
 }
 
 // "active of baca", "alternative spelling of gua": a meaning that only points at another word
@@ -119,11 +119,34 @@ export async function places(words: string[], lang: string): Promise<Map<string,
   return new Map(rows.map((r) => [String(r.word), Number(r.place)]));
 }
 
+// How much words are used: from the level list of the language, or else from the example sentences in its dictionary
+export async function usage(words: string[], lang: string): Promise<{ uses: Map<string, number>; listed: boolean }> {
+  const { rows } = await (await getDictDB()).execute({
+    sql: "SELECT word, MIN(place) place FROM levels WHERE language=? AND place IS NOT NULL AND word IN (SELECT value FROM json_each(?)) GROUP BY word", args: [lang, JSON.stringify(words)],
+  });
+  // Lists have either counts, saved as -count to sort by, or places: 1 is the most used
+  if (rows.length) return { listed: true, uses: new Map(rows.map((r) => [String(r.word), Number(r.place) < 0 ? -Number(r.place) : 1e5 / Number(r.place)])) };
+  const counted = await exampleWords(lang);
+  return { listed: false, uses: new Map(words.map((w) => [w, counted.get(w.toLowerCase()) ?? 0])) };
+}
+
 export async function usedWords(lang: string, most: number): Promise<string[]> {
   const { rows } = await (await getDictDB()).execute({
     sql: "SELECT word FROM levels WHERE language=? AND level IS NULL GROUP BY word ORDER BY MIN(place) LIMIT ?", args: [lang, most],
   });
   return rows.map((r) => String(r.word));
+}
+
+// Worked out once, and again after a dictionary of the language changes
+const kept = new Map<string, { key: string; value: Promise<unknown> }>();
+export async function keep<T>(name: string, lang: string, make: () => Promise<T>): Promise<T> {
+  const { rows } = await (await getDictDB()).execute({ sql: "SELECT id, installed_at FROM packs WHERE language=? ORDER BY id", args: [lang] });
+  const key = JSON.stringify(rows), found = kept.get(`${name}/${lang}`);
+  if (found?.key === key) return found.value as Promise<T>;
+  const value = make();
+  kept.set(`${name}/${lang}`, { key, value });
+  value.catch(() => kept.delete(`${name}/${lang}`));
+  return value;
 }
 
 // How common words are, for dictionaries that don't say: common ones are in many of the example sentences.

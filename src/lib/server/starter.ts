@@ -1,8 +1,8 @@
 // Ready-made decks: the words of a level, or else the words used most, by a list of them or in the dictionary's example sentences.
 import { language } from "#lib/languages/index.ts";
 import { getDictDB, type Example } from "./dict-db";
-import { findEntries, pointsTo, usedWords } from "./entries";
-import { breathe, gradedWords, keep } from "./levels";
+import { findEntries, keep, pointsTo, usedWords } from "./entries";
+import { breathe, gradedWords } from "./levels";
 import { findBaseForm } from "./lookup";
 
 export interface Starter { level: number; words: number; name: string; label: string }

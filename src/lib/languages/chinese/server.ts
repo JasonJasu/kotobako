@@ -5,7 +5,9 @@ import { findEntries } from "#lib/server/entries.ts";
 import { levels } from "#lib/server/packs.ts";
 import type { Character, CharacterWord, LanguageRules } from "../server";
 import { GRAMMAR } from "./grammar";
+import { commonness, searchPinyin } from "./search";
 import { strokeOrder, traditionalStrokes } from "./strokes";
+import { toneMark } from "./tones";
 import { USUAL } from "./usual";
 
 const MAX_WORD = 8;
@@ -100,20 +102,6 @@ async function wordsWith(literal: string): Promise<CharacterWord[]> {
   });
 }
 
-// The dictionary doesn't say which words are common, but common words start many others: 吃, 吃饭, 吃惊…
-async function commonness(words: string[]): Promise<number[]> {
-  const db = await getDictDB();
-  const points = [];
-  for (const word of words) {
-    const { n } = (await db.execute({
-      sql: "SELECT COUNT(*) n FROM (SELECT 1 FROM forms WHERE language=? AND form>=? AND form<? LIMIT 200)",
-      args: ["Chinese", word, word + "\uFFFF"],
-    })).rows[0];
-    points.push(Math.log2(Number(n) + 1) * 4);
-  }
-  return points;
-}
-
 const cedict: Parser = (line, w) => {
   const m = line.match(/^(\S+) (\S+) \[([^\]]*)\] \/(.*)\/\s*$/);
   if (!m) return;
@@ -142,18 +130,6 @@ const levelList: Parser = (line, w) => {
 };
 const HSK = "https://raw.githubusercontent.com/drkameleon/complete-hsk-vocabulary/ca50123cd46c251820c2969a9657879a550df292/wordlists/exclusive/newest";
 const ANIMCJK = "https://raw.githubusercontent.com/parsimonhi/animCJK/master";
-
-// "hao3" → "hǎo"
-function toneMark(syllable: string): string {
-  const m = syllable.replace(/u:/g, "ü").replace(/U:/g, "Ü").match(/^([a-zü]+)([1-5])$/i);
-  if (!m) return syllable;
-  const [, s, tone] = m;
-  if (tone === "5") return s;
-  const at = /[ae]/i.test(s) ? s.search(/[ae]/i) : /ou/i.test(s) ? s.search(/o/i) : s.search(/[aeiouü](?!.*[aeiouü])/i);
-  if (at < 0) return s;
-  const mark = ["\u0304", "\u0301", "\u030C", "\u0300"][Number(tone) - 1];
-  return (s.slice(0, at + 1) + mark + s.slice(at + 1)).normalize("NFC");
-}
 
 // "erhua variant of 一點|一点[yi1 dian3]" → "a bit; a little (erhua variant of 一点)"
 async function explain(senses: string[]): Promise<string[]> {
@@ -190,6 +166,7 @@ export const chinese: LanguageRules = {
   }],
   parsers: { cedict, levels: levelList, brush: strokeOrder, "brush-traditional": traditionalStrokes },
   textFiles: ["levels", "brush", "brush-traditional"],
+  searchTyped: searchPinyin,
   explain,
   grammar: GRAMMAR,
   segment: segmentChinese,
