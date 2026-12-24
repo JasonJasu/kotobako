@@ -1,42 +1,94 @@
-# Kotoba
+# Kotoba 言葉
 
-Vocabulary flashcards that run on your own computer. Paste words or a whole article, and Kotoba makes the cards from offline dictionaries: readings, meanings and example sentences. It is built for Japanese first, and works with Chinese, Korean, Indonesian, German, French, Spanish, Russian and English too.
+A dictionary and flashcard app for learning vocabulary, running on your own computer. Look up a word, save it to a deck, and Kotoba brings it back for review until you remember it.
+
+It is made for **Japanese** first, and also works with English, German, Indonesian, Chinese, Korean, French, Spanish and Russian.
+
+- **Private:** no account, and your cards stay on your computer.
+- **Offline:** once a dictionary is installed, looking up words and studying need no internet.
+- **No AI:** meanings come from free dictionaries such as JMdict and Wiktionary, plus a few short ones written by hand for everyday words.
+
+## Contents
+
+[Start](#start) · [Your first deck](#your-first-deck) · [What it does](#what-it-does) · [Languages](#languages) · [Shortcuts](#shortcuts) · [Phone](#use-it-on-your-phone) · [Your data](#your-data) · [Audio](#audio-and-internet-use) · [Docker](#docker) · [Development](#development) · [Sources](#dictionary-sources)
 
 ## Start
 
 You need [Node.js](https://nodejs.org) 22.17 or newer.
 
-On Windows, double-click **Start Kotoba.cmd**. Anywhere else:
+**On Windows**, double-click **Start Kotoba.cmd**.
+
+**Anywhere else:**
 
 ```sh
 npm install
 npm start
 ```
 
-Then open http://localhost:3456. The first start takes a little longer because the app is being built.
+Then open http://localhost:3456. The first start takes a little longer because the app is being built. Close the window it runs in to stop it.
 
-Next, open **Dictionary → Dictionaries** and install the dictionary for your language. After that, looking up words needs no internet. Kotoba reminds you when a dictionary is over three months old, or can update them by itself if you turn that on there.
+## Your first deck
+
+1. Open **Dictionary → Dictionaries** and install the dictionary for your language.
+2. Open **Decks → New deck**, name it and choose the language. For Japanese you can start with a ready-made JLPT deck instead.
+3. Open **Dictionary**, choose the deck under **Save words to**, look up a word and press **Save**.
+4. Open **Study** to review your cards.
+
+The deck you choose decides which dictionary is searched.
 
 ## What it does
 
-- **Go back over what you looked up.** The Dictionary page keeps a search history by day and shows which words aren't cards yet, and suggests the ones you keep looking up. Each card also keeps a history of your answers.
-- **Keeps a record for later.** Study time, study modes, words played and more, as daily totals on your computer. Turn it off or delete it under **Settings → Activity**.
-- **Know how long it takes.** Study shows about how many minutes your due cards need, based on your own pace.
-- **Set a daily goal** under **Settings → Studying**. Study shows how far along you are today.
-- **Look back at any day.** A study calendar under **Progress** shows the words you studied, missed and looked up, and a recap compares your last 7 days with the 7 before.
-- **Add words** from a list, an article, the dictionary, an Anki text file, or a ready-made JLPT N5–N1 deck (**Decks → New deck**).
-- **Search** in the language itself, in English, or in romaji (`tabeta` finds 食べる).
-- **Write notes** on your cards: a memory aid, where you saw the word, or how it differs from another.
-- **Study** in five ways: word → meaning, meaning → word, fill in the blank, typing and listening. All five share one schedule. Use the whole board or one card at a time.
-- **Space reviews** with SM-2. Missed cards come back in the same session, and new cards are limited per day.
-- **Read** example sentences with furigana, and see where the pitch falls (install **Pitch accent** under Dictionary → Dictionaries). Furigana is automatic, so it is occasionally wrong.
-- **Learn grammar**: 90 points from N5 to N3 with examples, which can be studied as cards.
-- **Look up** verbs and adjectives with all their conjugations.
-- **Look up names** of people and places: 山田 is やまだ, a surname. Word lists can contain names too. This needs the **Names of people and places** add-on under Dictionary → Dictionaries.
-- **Compare** words with similar ones and opposites. Similar words need the **Similar words** add-on under Dictionary → Dictionaries.
-- **Explore** each kanji's readings, common words and stroke order, find a kanji by its parts, and practise with kana tables. Stroke order and parts need the **Stroke order + kanji parts** add-on under Dictionary → Dictionaries.
-- **Choose** light or dark, or match your device, under Settings.
-- **Track** your streak, accuracy and hardest words under Progress.
+### Look up words
+
+- Search in the language itself, in English, or in romaji (`tabeta` finds 食べる). Typos and unknown words get suggestions.
+- See meanings, readings and usage labels such as "colloquial", with example sentences where the dictionary has them.
+- Go back over your search history by day, with suggestions for words you keep looking up but haven't saved.
+
+### Collect words
+
+- Save words one at a time, paste a list, or paste a whole article and pick the words you want.
+- Open an Anki text file, or start from a ready-made JLPT N5–N1 deck.
+- Write notes on your cards: a memory aid, where you saw the word, or how it differs from another.
+
+### Study
+
+- Five ways: word → meaning, meaning → word, fill in the blank, typing and listening. All five share one schedule.
+- Reviews are spaced with SM-2. Missed cards come back in the same session, and new cards are limited per day.
+- Use the whole board or one card at a time, and see about how many minutes your due cards need.
+
+### Follow your progress
+
+- Set a daily goal under **Settings → Studying**.
+- See your streak, accuracy and hardest words under **Progress**, with a calendar of every day and a recap of the last 7 days.
+- Kotoba keeps daily totals of your study time and activity on your computer. Turn that off or delete it under **Settings → Activity**.
+
+### Japanese extras
+
+- Furigana on example sentences. It is automatic, so it is occasionally wrong.
+- All conjugations of verbs and adjectives, and opposites.
+- 90 grammar points from N5 to N3, which can be studied as cards.
+- Kanji pages with readings and common words, and kana tables for practice.
+- With add-ons from **Dictionary → Dictionaries**: pitch accent, stroke order, finding a kanji by its parts, similar words, and names of people and places.
+
+## Languages
+
+Each dictionary is a separate add-on under **Dictionary → Dictionaries**. You can install, update or remove any of them without losing cards.
+
+| Language | Download | Notes |
+| --- | --- | --- |
+| Japanese | 16 MB | Add-ons: names (14 MB), pitch accent (3 MB), stroke order and kanji parts (4 MB), similar words (49 MB) |
+| English | 534 MB | Meanings in English. Forms lead to their word: went → go |
+| German | 99 MB | Articles and plurals (das Haus, die Häuser), split verbs (steht … auf → aufstehen), long words taken apart, and typing without ä, ö, ü or ß |
+| Indonesian | 11 MB | Prefixes, endings and doubled words: bukunya → buku |
+| Chinese | 4 MB | |
+| Korean | 22 MB | Basic support |
+| French | 59 MB | Basic support, without le and la |
+| Spanish | 103 MB | Basic support, without el and la |
+| Russian | 91 MB | Basic support |
+
+Kotoba reminds you when a dictionary is over three months old, or can update them by itself if you turn that on.
+
+## Shortcuts
 
 | Key | Action |
 | --- | --- |
@@ -62,11 +114,17 @@ If the page doesn't load, allow Node.js on private networks in your firewall. Tr
 | `dictionaries.db` | Installed dictionaries, which can be downloaded again |
 | `backups/` | Copies made automatically every day (the last 20), and before an upgrade or a restore (the last 20) |
 
-**Settings → Backup** saves everything in one file and restores it. **Decks → Save deck as file** saves one deck with its progress, to share or to open in another Kotoba with **Open deck file**.
+- **Back up everything:** **Settings → Backup** saves everything in one file and restores it. Keep a copy on another device, because the automatic copies are on the same disk.
+- **Second backup folder:** under **Settings → Backup**, Kotoba can also keep the last 20 daily copies on another drive or in a cloud folder. Those leave out the password.
+- **Share one deck:** **Decks → Save deck as file** saves a deck with its progress. **Open deck file** opens it in another Kotoba.
+- **Anki:** import and export under **Settings → Anki**.
+- **Deleted cards and decks** stay in **Settings** until you remove them there.
 
-Under **Settings → Backup → Second backup folder** you can also have Kotoba keep the last 20 daily copies in a cloud folder or on another drive. Those leave out the password, and **Restore a backup** opens them. Deleted cards and decks stay in **Settings** until you remove them there.
+## Audio and internet use
 
-For natural Japanese with the right pitch accent, Kotoba can use [COEIROINK](https://coeiroink.com) on the same computer: open it, or put the path of its folder in `voice-engine.txt` and Kotoba starts its engine itself. Each voice has its own terms of use and credit (COEIROINK:つくよみちゃん, for example). Otherwise, pronunciation uses your device's own voices. If it has none for the language, the word is sent to Google Translate to fetch the audio. Nothing else you study leaves your computer. The typefaces load from Google Fonts when you are online.
+Pronunciation uses your device's own voices. If it has none for the language, the word is sent to Google Translate to fetch the audio. Nothing else you study leaves your computer. Dictionaries are downloaded from their sources, and the typefaces load from Google Fonts when you are online.
+
+For natural Japanese with the right pitch accent, Kotoba can use [COEIROINK](https://coeiroink.com) on the same computer: open it, or put the path of its folder in `voice-engine.txt` and Kotoba starts its engine itself. Each voice has its own terms of use and credit (COEIROINK:つくよみちゃん, for example).
 
 ## Docker
 
@@ -82,6 +140,7 @@ The password is required here, because Kotoba can't tell your computer from othe
 | `PORT`, `HOST` | Where to listen | `3456` (`3000` in Docker), `0.0.0.0` |
 | `DB_PATH`, `DICT_DB_PATH` | Database files | next to the app (`/data` in Docker) |
 | `KOTOBA_PASSWORD` | Password, unless one is set in Settings | none |
+| `VOICE_ENGINE` | COEIROINK folder, instead of `voice-engine.txt` | none |
 
 ## Development
 
@@ -91,7 +150,16 @@ npm test        # tests, on temporary databases
 npm run check   # types
 ```
 
-Dictionaries are defined in `src/lib/server/dictionaries.ts`. To support another one, add it to `PACKS`, plus a parser if its format is new.
+Built with [SvelteKit](https://svelte.dev), TypeScript and SQLite.
+
+| Folder | Contents |
+| --- | --- |
+| `src/routes` | Pages, and the API under `api/` |
+| `src/lib/components` | Parts of the pages |
+| `src/lib/server` | Dictionaries, look-ups, studying and backups |
+| `tests` | Tests |
+
+Dictionaries are defined in `src/lib/server/dictionaries.ts`. To support another one, add it to `PACKS`, plus a parser if its format is new. A new language also goes in `src/lib/languages.ts`.
 
 ## Dictionary sources
 
