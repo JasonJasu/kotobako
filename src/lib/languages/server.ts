@@ -16,6 +16,7 @@ import { japanese } from "./japanese/server/index";
 import { korean } from "./korean/server";
 import { russian } from "./russian/server";
 import { spanish } from "./spanish/server";
+import { ukrainian } from "./ukrainian/server";
 
 type Card = { word: string; reading: string | null; language: string; translation: string; word_class: string; examples: string[]; id?: string; deck_id?: string; entry_id?: number };
 
@@ -76,6 +77,7 @@ export interface WiktionaryRules {
   keepsName?(e: any): boolean; // names are left out, except these
   formMeaning?(pos: string, gloss: string, base: string): string | null; // what a form means itself. Others only lead to the word they come from
   ownMeaning?: RegExp; // forms whose description is a meaning worth showing: "female equivalent of siswa"
+  gloss?(text: string): string; // a meaning written another way
   onlyAnother?(gloss: string): string | null; // the word that this is only a spelling of
   hiddenLabel?: RegExp;
   plainMeaning?(word: string, pos: string): string | undefined; // the everyday meaning, where the dictionary's first is odd
@@ -88,7 +90,7 @@ export interface WiktionaryRules {
 }
 
 const RULES: Record<string, LanguageRules> = {
-  Japanese: japanese, Chinese: chinese, Korean: korean, Indonesian: indonesian, German: german, French: french, Spanish: spanish, Russian: russian, English: english,
+  Japanese: japanese, Chinese: chinese, Korean: korean, Indonesian: indonesian, German: german, French: french, Spanish: spanish, Ukrainian: ukrainian, Russian: russian, English: english,
 };
 const NONE: LanguageRules = { packs: [] };
 export const rules = (language: string): LanguageRules => RULES[language] ?? NONE;

@@ -1,9 +1,7 @@
 import type { Language } from "..";
 import { cefr } from "../levels";
+import { unstressed } from "../writing";
 import { writing } from "./writing";
-
-// Headwords and texts for learners mark the stress with a combining accent that nobody types
-export const unstressed = (text: string) => text.replace(/(?<=[\u0400-\u04FF])[\u0300\u0301]/g, "");
 
 export const russian: Language = {
   name: "Russian", code: "ru", writing,

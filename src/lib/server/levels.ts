@@ -39,7 +39,7 @@ export const gradedWords = (lang: string) => keep<LevelWord[]>("graded", lang, a
   if (own.length) return own.map((r) => ({ id: Number(r.id), word: String(r.word), level: Number(r.level) })).sort((a, b) => place.get(a.level)! - place.get(b.level)!);
 
   const listed = (await db.execute({
-    sql: "SELECT word, MIN(level) level, MIN(place) place FROM levels WHERE language=? GROUP BY word ORDER BY level, place, word", args: [lang],
+    sql: "SELECT word, MIN(level) level, MIN(place) place FROM levels WHERE language=? AND level IS NOT NULL GROUP BY word ORDER BY level, place, word", args: [lang],
   })).rows.map((r) => ({ word: String(r.word), level: Number(r.level), place: r.place }));
   const entries = await findEntries(listed.map((l) => l.word), lang);
   const words = new Map<string, LevelWord>();

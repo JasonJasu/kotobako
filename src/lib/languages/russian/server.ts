@@ -4,7 +4,7 @@ import { levels, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import type { LanguageRules } from "../server";
 import { capital, everydayRank, firstKnown, formOrWord, isPlace, otherSpelling, relatedForms, saysMeaning, withAccents } from "../shared";
-import { unstressed } from "./index";
+import { unstressed } from "../writing";
 
 const LANG = "Russian";
 

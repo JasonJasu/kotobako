@@ -71,18 +71,19 @@ export async function formOf(word: string, lang: string): Promise<string | null>
   return null;
 }
 
-export interface BaseRow { lemma: string; n: number; size: number }
+export interface BaseRow { lemma: string; n: number; size: number; verb: number }
+export type Prefer = (rows: BaseRow[], form: string) => BaseRow | undefined | Promise<BaseRow | undefined>;
 // The words a form comes from, the one with the most meanings first: went → go, wend.
 // `prefer` picks a better first one. CROSS JOIN keeps SQLite from starting with every form in the language, which takes minutes.
-export async function baseWords(form: string, lang: string, prefer?: (rows: BaseRow[], form: string) => BaseRow | undefined): Promise<string[]> {
+export async function baseWords(form: string, lang: string, prefer?: Prefer): Promise<string[]> {
   const { rows } = await (await getDictDB()).execute({
-    sql: `SELECT i.lemma, i.n, SUM(json_array_length(e.senses) + json_array_length(e.examples)) size
+    sql: `SELECT i.lemma, i.n, SUM(json_array_length(e.senses) + json_array_length(e.examples)) size, MIN(e.word_class='verb') verb
           FROM (SELECT lemma, COUNT(*) n FROM inflections WHERE language=? AND form=? AND lemma<>form GROUP BY lemma) i
           CROSS JOIN forms f ON f.language=? AND f.form=i.lemma CROSS JOIN entries e ON e.id=f.entry_id
           GROUP BY i.lemma ORDER BY i.n>1 DESC, size DESC, i.lemma`, // listed once is often dialect or a misspelling
     args: [lang, form, lang],
   });
-  const first = rows.length > 1 && prefer?.(rows as unknown as BaseRow[], form);
+  const first = rows.length > 1 && (await prefer?.(rows as unknown as BaseRow[], form));
   if (first) rows.unshift(...rows.splice(rows.indexOf(first as any), 1));
   return rows.filter((r, i) => !i || (Number(r.n) > 1 && Number(r.size) >= 10)).map((r) => String(r.lemma));
 }
@@ -108,6 +109,21 @@ export async function explain(senses: string[], lang: string, bases = (form: str
     }
     return sense;
   }));
+}
+
+// The places of words in the list of the most used ones, for languages that have one
+export async function places(words: string[], lang: string): Promise<Map<string, number>> {
+  const { rows } = await (await getDictDB()).execute({
+    sql: "SELECT word, MIN(place) place FROM levels WHERE language=? AND level IS NULL AND word IN (SELECT value FROM json_each(?)) GROUP BY word", args: [lang, JSON.stringify(words)],
+  });
+  return new Map(rows.map((r) => [String(r.word), Number(r.place)]));
+}
+
+export async function usedWords(lang: string, most: number): Promise<string[]> {
+  const { rows } = await (await getDictDB()).execute({
+    sql: "SELECT word FROM levels WHERE language=? AND level IS NULL GROUP BY word ORDER BY MIN(place) LIMIT ?", args: [lang, most],
+  });
+  return rows.map((r) => String(r.word));
 }
 
 // How common words are, for dictionaries that don't say: common ones are in many of the example sentences.

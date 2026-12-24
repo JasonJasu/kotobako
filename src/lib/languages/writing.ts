@@ -11,6 +11,9 @@ export interface Writing {
   tables: LetterTable[];
 }
 
+// Headwords and texts for learners mark the stress with a combining accent that nobody types
+export const unstressed = (text: string) => text.replace(/(?<=[\u0400-\u04FF])[\u0300\u0301]/g, "");
+
 export const letters = (lines: string): Letter[] => lines.trim().split("\n").map((line) => {
   const [letter, sound, example = ""] = line.split("|"), [word, meaning] = example.split("=");
   return { letter, sound, ...(word && { word, meaning }) };

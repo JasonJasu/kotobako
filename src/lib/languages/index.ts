@@ -10,6 +10,7 @@ import { japanese } from "./japanese";
 import { korean } from "./korean";
 import { russian } from "./russian";
 import { spanish } from "./spanish";
+import { ukrainian } from "./ukrainian";
 import type { Levels } from "./levels";
 import type { Writing } from "./writing";
 
@@ -23,6 +24,7 @@ export interface Language {
   latin?: boolean; // written in Latin letters, so what is typed may also be English
   unspaced?: boolean; // written without spaces between words
   letters?: RegExp; // letters that tell it from other languages
+  sharedLetters?: RegExp; // letters it shares with one: words that one doesn't have are looked up in this
   accents?: RegExp; // the same, for languages in Latin letters
   pieces?: RegExp; // cuts text into likely words, where the dictionary hasn't done so; those with `letters` in them can be clicked
   explainsItself?: boolean; // its dictionary explains words in the same language
@@ -38,7 +40,7 @@ export interface Language {
   otherAnswers?: (typed: string) => (string | null)[]; // what else the typed text may stand for
 }
 
-const ALL: Language[] = [japanese, chinese, korean, indonesian, german, french, spanish, russian, english];
+const ALL: Language[] = [japanese, chinese, korean, indonesian, german, french, spanish, ukrainian, russian, english];
 export const LANGUAGES = ALL.map((l) => l.name);
 const BY_NAME = new Map(ALL.map((l) => [l.name, l]));
 export const language = (name: string): Partial<Language> => BY_NAME.get(name) ?? {};

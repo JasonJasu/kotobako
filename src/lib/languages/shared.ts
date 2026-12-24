@@ -1,11 +1,9 @@
 // Rules that several languages share. Each language picks the ones it needs in its server.ts.
-import { baseWords, findEntries, firstEntry, isForm, pointsTo, type BaseRow, type FoundWord } from "#lib/server/entries.ts";
+import { baseWords, findEntries, firstEntry, isForm, pointsTo, type FoundWord, type Prefer } from "#lib/server/entries.ts";
 
 // ── Looking up ──────────────────────────────────────────────────────────
 
 export const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
-
-type Prefer = (rows: BaseRow[], form: string) => BaseRow | undefined;
 
 // The word itself, or the one it is a form of. Words in `asForm` are listed on their own too, but are better known as a form: est isn't "east".
 export async function formOrWord(word: string, lang: string, asForm: Set<string>, prefer?: Prefer): Promise<string | null> {

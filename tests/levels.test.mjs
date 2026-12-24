@@ -45,6 +45,15 @@ test('reads the word list of each language', async () => {
 	assert.deepEqual(await levelsOf('Russian', ['ёлка', 'год']), { ёлка: 'A1', год: 'A2' }, 'ё is written е in the list');
 	assert.deepEqual(await decks('Russian'), ['Russian A1: 1', 'Russian A2: 1']);
 
+	const used = file('uk-used', 'rank,lemma,pos,count\n5,рік,NOUN,9\n9,дім,NOUN,8\n12,Львів,PROPN,7\n');
+	await d.importPack('wiktionary-ukrainian', [{ format: 'wiktionary', path: dictFile('uk.gz', [noun('рік', 'year'), noun('дім', 'house'), noun("здоро́в'я", 'health')].map((r) => JSON.stringify(r)).join('\n')) }, { format: 'usage', path: used }]);
+	assert.deepEqual(await decks('Ukrainian'), ['Ukrainian words 1–250: 250', 'Ukrainian words 251–500: 250', 'Ukrainian words 501–1000: 500', 'Ukrainian words 1001–2000: 1000'], 'without levels, the words used most');
+	const { starterWords } = await load('/src/lib/server/starter.ts');
+	assert.deepEqual((await starterWords('Ukrainian', 1)).map((w) => w.word), ['рік', 'дім']);
+	await list('Ukrainian', 'rank,lemma,pos,level,confidence,join\n5,рік,NOUN,A1,validated,pos-family\n70,здоров’я,NOUN,A2,validated,pos-family\n');
+	assert.deepEqual(await levelsOf('Ukrainian', ['рік', 'дім', 'здоров’я']), { рік: 'A1', дім: null, 'здоров’я': 'A2' });
+	assert.deepEqual(await decks('Ukrainian'), ['Ukrainian A1: 1', 'Ukrainian A2: 1']);
+
 	await wiktionary('Korean', [noun('가구', 'furniture'), noun('부산', 'din, ruckus')]);
 	const korean = Buffer.from([...'2986\t'].map((c) => c.charCodeAt(0)).concat([0xb0, 0xa1, 0xb1, 0xb8], [...'03\t'].map((c) => c.charCodeAt(0)), [0xb8, 0xed], [...'\t\tC\r\n\r\n'].map((c) => c.charCodeAt(0))));
 	await list('Korean', { text: korean, encoding: 'euc-kr' });

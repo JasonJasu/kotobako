@@ -2,7 +2,7 @@
 
 A dictionary and flashcard app for learning vocabulary, running on your own computer. Look up a word, save it to a deck, and Kotoba brings it back for review until you remember it.
 
-It is made for **Japanese** first, and also works with English, German, Indonesian, Chinese, Korean, French, Spanish and Russian.
+It is made for **Japanese** first, and also works with English, German, Indonesian, Chinese, Korean, French, Spanish, Russian and Ukrainian.
 
 - **Private:** no account, and your cards stay on your computer.
 - **Offline:** once a dictionary is installed, looking up words and studying need no internet.
@@ -77,7 +77,7 @@ The fourth page in the menu follows the language of your deck. You can hear ever
 
 - Japanese: kanji with readings and common words, and kana tables.
 - Chinese: characters, and pinyin.
-- Korean: Hangul, and how its letters form blocks. Russian: Cyrillic.
+- Korean: Hangul, and how its letters form blocks. Russian and Ukrainian: Cyrillic.
 - English, German, French, Spanish and Indonesian: the letters and spellings that sound different from what you'd expect.
 
 ### Japanese extras
@@ -104,8 +104,9 @@ Each dictionary is a separate add-on under **Dictionary → Dictionaries**. You 
 | French | 59 MB | Finds words without their accents, and after l' and qu'. Articles: la maison, l'eau (f), le cheval, les chevaux |
 | Spanish | 103 MB | Finds words without their accents. Articles: la casa, el agua (f) |
 | Russian | 91 MB | Finds forms of words, with or without stress marks |
+| Ukrainian | 37 MB | The same, and typing without ґ or the apostrophe: сімя → сім'я |
 
-Levels are small add-ons of their own, up to 3 MB: HSK 1–9 for Chinese, A1–C2 for English, French and Russian, A1–C1 for Spanish, A1–B1 for German, and three levels for Korean. Indonesian has no free list, so its words are ordered by how often they are used.
+Levels are small add-ons of their own, up to 3 MB: HSK 1–9 for Chinese, A1–C2 for English, French and Russian, A1–C1 for Spanish and Ukrainian, A1–B1 for German, and three levels for Korean. Indonesian has no free list, so its words are ordered by how often they are used.
 
 Looking up the German plural Häuser finds Haus, with its article:
 
@@ -212,6 +213,7 @@ Kotoba stands on other people's work. Dictionaries are downloaded from their sou
   - German: word lists of the Goethe-Zertifikat exams, © Goethe-Institut, offered for download by [DWDS](https://www.dwds.de/lemma/wortschatz-goethe-zertifikat). They may not be passed on.
   - French: [FLELex](https://cental.uclouvain.be/cefrlex/flelex/), and Spanish: [ELELex](https://cental.uclouvain.be/cefrlex/elelex/), CEFRLex project, UCLouvain, CC BY-NC-SA 4.0. The Spanish levels are worked out from ELELex's counts.
   - Russian: [Kelly project](https://ssharoff.github.io/kelly/), CC BY-NC-SA 2.0, through [kelly-lists](https://github.com/rogerbf/kelly-lists).
+  - Ukrainian: [Ukrainian Vocabulary Profile (PULS)](https://puls.peremova.org) by O. Synchak, V. Starko, M. Burak, M. Svystun and others, Ukrainian Language and Culture School at UCU, Lviv, 2026, CC BY-NC-SA 4.0, through [UA Vocab](https://github.com/jake0lawrence/UA-Vocab) by Jake Lawrence, with the authors' permission.
   - Korean: [한국어 학습용 어휘 목록](https://www.korean.go.kr/front_eng/down/down_02V.do?etc_seq=70) © National Institute of Korean Language, KOGL Type 1.
 - Stroke order: [KanjiVG](https://kanjivg.tagaini.net) © Ulrich Apel, CC BY-SA 3.0. Kanji parts: KRADFILE © [EDRDG](https://www.edrdg.org), CC BY-SA 4.0.
 - Similar words: [Japanese WordNet](https://bond-lab.github.io/wnja/) © 2009-2011 NICT, 2012-2026 Francis Bond and Takayuki Kuribayashi, under its [own licence](https://github.com/bond-lab/wnja/blob/master/docs/license.txt).
@@ -219,6 +221,8 @@ Kotoba stands on other people's work. Dictionaries are downloaded from their sou
 - Pitch accent: [Kanjium](https://github.com/mifunetoshiro/kanjium) by Uros O., CC BY-SA 4.0.
 - Chinese: [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cedict), CC BY-SA 4.0.
 - Other languages: [Wiktionary](https://www.wiktionary.org) by its contributors, CC BY-SA, through [kaikki.org](https://kaikki.org).
+
+The Ukrainian dictionary also downloads the list of most used words from [UA Vocab](https://github.com/jake0lawrence/UA-Vocab) by Jake Lawrence, CC BY 4.0, counted in [UberText 2.0](https://lang.org.ua/en/ubertext/) by Dmytro Chaplynskyi. It decides between words that share a form.
 
 The Wiktionary data is extracted with [Wiktextract](https://github.com/tatuylonen/wiktextract) by Tatu Ylonen and contributors.
 

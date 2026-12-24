@@ -10,6 +10,11 @@ const CLASSES: Record<string, string> = { noun: "noun", name: "noun", verb: "ver
 // "agent noun of lehren: one who teaches, teacher" → "one who teaches, teacher". Such words aren't just a form of the other.
 const MADE_FROM = /^(?:agent noun|gerund|verbal noun|female equivalent|feminine|(?:endearing )?diminutive|augmentative|singulative) of \S+(?: \((?:[^()]|\([^()]*\))*\))?[;:,] ["“]?(\p{L}.*?)["”]?\.?$/iu;
 
+// Listed among the examples: "Synonyms: …", and how words are made: "ку́рка + -ячий → ку́рячий"
+const NO_SENTENCE = /^[\p{L} -]+(?:nym|term)s?:|^\([^)]*\)$|\S \+ .*→/u;
+
+const parts = (sense: string) => sense.replace(/\((?:[^()]|\([^()]*\))*\)/g, "").split(/[,;]/).map((p) => p.trim().replace(/^(?:to|an?|the) /, "").toLowerCase()).filter(Boolean);
+
 export const wiktionary: Parser = (line, w) => {
   if (!line.startsWith("{")) return;
   const e = JSON.parse(line);
@@ -31,7 +36,7 @@ export const wiktionary: Parser = (line, w) => {
   const madeFrom = (s: any): string | undefined => (e.pos === "noun" ? s.glosses?.at(-1)?.match(MADE_FROM)?.[1].replace(/["“”]/g, "") : undefined);
   const listed: any[] = e.senses ?? [], onlyMade = listed.length > 0 && listed.every(madeFrom);
   for (const s of [...listed.filter((s) => !madeFrom(s)), ...listed.filter(madeFrom)]) {
-    const made = madeFrom(s), gloss = made ?? s.glosses?.at(-1);
+    const made = madeFrom(s), written = s.glosses?.at(-1), gloss = made ?? (written && own.gloss ? own.gloss(written) : written);
     const base = made ? null : s.form_of?.[0]?.word;
     if (base) {
       inflection(word, spelling(base));
@@ -44,7 +49,7 @@ export const wiktionary: Parser = (line, w) => {
       }
       if (!own.ownMeaning?.test(gloss ?? "")) continue;
     }
-    if (!gloss) continue;
+    if (!gloss || (name && /\b(?:surname|given name)\b/.test(gloss))) continue;
     const other = plain ? null : own.onlyAnother?.(gloss);
     if (other) {
       if (other.toLowerCase() !== word.toLowerCase()) inflection(word, spelling(other));
@@ -55,7 +60,7 @@ export const wiktionary: Parser = (line, w) => {
     labels.push(own.hiddenLabel?.test(label) ? "" : label);
     if (!s.tags?.some((t: string) => ["archaic", "obsolete", "dated", "rare"].includes(t))) dated = false;
     for (const x of s.examples ?? []) {
-      if (x.text && x.text.length < 160) examples.push({ text: x.text, en: x.english ?? x.translation });
+      if (x.text && x.text.length < 160 && !NO_SENTENCE.test(x.text)) examples.push({ text: x.text, en: x.english ?? x.translation });
     }
   }
   if (!senses.length && !plain) {
@@ -64,13 +69,21 @@ export const wiktionary: Parser = (line, w) => {
     return;
   }
   if (plain) {
+    // What it already says isn't repeated: "work, job" and "work (labor, employment)"
+    const said = new Set(parts(plain));
+    for (let i = senses.length - 1; i >= 0; i--) {
+      const own = parts(senses[i]);
+      if (labels[i] || !own.length || !own.every((p) => said.has(p))) continue;
+      senses.splice(i, 1);
+      labels.splice(i, 1);
+    }
     senses.unshift(plain);
     labels.unshift("");
   }
   let romanized: string | undefined;
   for (const f of own.forms?.(e, word) ?? e.forms ?? []) {
     const tags: string[] = f.tags ?? [];
-    if (f.form && own.isSplitForm?.(e.pos, f.form, word)) inflection(f.form, word);
+    if (f.form && own.isSplitForm?.(e.pos, f.form, word)) inflection(spelling(f.form), word);
     if (tags.includes("romanization")) romanized ??= f.form;
     else if (f.form && !/[\s-]/.test(f.form) && !tags.some((t) => NOT_FORMS.has(t)))
       inflection(spelling(f.form), word);

@@ -1,9 +1,19 @@
-// French, Spanish, Russian and Korean, each with a few words that need its rules
+// French, Spanish, Russian, Ukrainian and Korean, each with a few words that need its rules
 import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { call, cleanup, dictFile, load, openDatabase } from './setup.mjs';
+import { call, cleanup, dictFile, dir, load, openDatabase } from './setup.mjs';
+
+function textFile(name, content) {
+	const path = join(dir, name);
+	writeFileSync(path, content);
+	return path;
+}
 
 const entry = (word, pos, glosses, forms = [], examples = []) => ({ word, pos, senses: glosses.map((x, i) => ({ glosses: [x], ...(i === 0 && { examples }) })), forms: forms.map((form) => ({ form, tags: ['x'] })) });
+// How often words are used, for the languages whose dictionary comes with a list of it
+const USED = { Ukrainian: 'rank,lemma,pos,count\n82,робота,NOUN,9\n1931,робот,NOUN,1\n33,мати,VERB,20\n400,чоловік,NOUN,5' };
 const formOf = (word, pos, gloss, base, forms = []) => ({ word, pos, senses: [{ glosses: [gloss], form_of: [{ word: base }] }], forms: forms.map((form) => ({ form, tags: ['x'] })) });
 const WORDS = {
 	French: [entry('eau', 'noun', ['water']), entry('être', 'verb', ['to be'], ['suis']), formOf('est', 'verb', 'third-person singular of être', 'être'), entry('est', 'adj', ['east']), entry('école', 'noun', ['school']), entry('été', 'noun', ['summer']),
@@ -14,13 +24,18 @@ const WORDS = {
 		formOf('me', 'pron', 'accusative of yo: me', 'yo'), entry('yo', 'pron', ['I']), entry('te', 'noun', ['The name of the Latin script letter T/t.']), entry('te', 'pron', ['yourself'])],
 	Russian: [entry('го́род', 'noun', ['city'], ['го́роду']), entry('идти́', 'verb', ['to go'], ['идёт']), entry('идет', 'verb', ['alternative spelling of идёт (idjót)']), entry('чёрный', 'adj', ['black']), entry('и', 'noun', ['The name of the Cyrillic script letter И.']), entry('и', 'conj', ['and'], [], [{ text: 'Он идёт в го́род.', english: 'He is going to the city.' }]),
 		entry('здравствуйте', 'intj', ['hello']), entry('он', 'pron', ['he'], Array.from({ length: 95 }, (_, i) => (i ? `x${i}` : 'мне'))), entry('я', 'pron', ['I']), formOf('мне', 'pron', 'dative of я (ja)', 'я')],
+	Ukrainian: [entry('робо́та', 'noun', ['work'], ['робо́ти']), entry('дити́на', 'noun', ['child (a male or female child)', 'offspring']), entry('ро́бот', 'noun', ['robot', 'automaton'], ['робо́ти']), entry("сім'я́", 'noun', ['family, household'], ["сім'ї́"]), entry("сі́м'я", 'noun', ['seed']), entry('створювати', 'verb', ['to create'], ['ство́рює']), entry('розташувати', 'verb', ['to place'], ['розташо́ваний']),
+		entry('учи́тель', 'noun', ['teacher']), entry('вчи́тель', 'noun', ['alternative form of учи́тель (učýtelʹ): teacher']), entry('іти́', 'verb', ['to go (on foot)']), entry('йти', 'verb', ['alternative form of іти́ (itý)']), entry('брита́нець', 'noun', ['Briton']), formOf('брита́нка', 'noun', 'female equivalent of брита́нець (brytánecʹ, “British”)', 'британець'),
+		entry('ма́ти', 'noun', ['mother']), entry('ма́ти', 'verb', ['to have'], ['ма́є']), entry('ма́тиме', 'verb', ['third-person singular synthetic future indicative of ма́ти impf (máty)']), entry('міні́стр', 'noun', ['minister']), entry('міні́стер', 'noun', ['1928–1933 spelling of міні́стр (minístr)']), entry('будь-хто́', 'pron', ['anyone'], ['будь-кого́', 'no-table-tags']),
+		entry('ґа́нок', 'noun', ['porch']), entry('ґра́ти', 'noun', ['bars, grating']), entry('гра́ти', 'verb', ['to play a musical instrument']), entry('чолові́к', 'noun', ['man']), entry('волови́к', 'noun', ['ox driver']), entry('кі́шка', 'noun', ['female cat'], [], [{ text: 'Synonym: ки́ця' }, { text: 'ку́рка + -ячий → ку́рячий' }, { text: 'Кі́шка спить.', english: 'The cat is asleep.' }]),
+		{ ...entry('він', 'pron', ['he']), forms: [{ form: 'vin', tags: ['romanization'] }, { form: 'no-table-tags', tags: ['table-tags'] }, ...Array.from({ length: 65 }, (_, i) => ({ form: i ? `x${i}` : 'мене', tags: ['x'] }))] }, entry('я', 'pron', ['I']), formOf('мене́', 'pron', 'genitive/accusative of я (ja)', 'я')],
 	Korean: [entry('집', 'noun', ['house']), entry('학교', 'noun', ['school']), entry('사람', 'noun', ['person']), entry('물', 'noun', ['water']), entry('묻다', 'verb', ['to ask'], ['물을']), entry('먹다', 'verb', ['to eat'], ['먹는', '먹었다']), entry('먹', 'noun', ['ink stick']), entry('나', 'pron', ['I']), entry('나는', 'pron', ['topic-marked form of 나 (na): see -은 (-eun)']),
 		entry('나다', 'verb', ['to be born'], ['나는']), entry('있다', 'adj', ['to be'], ['있었다']), entry('좋다', 'adj', ['to be good'], ['좋아요']), entry('좋아요', 'noun', ['(social media) like']), entry('가다', 'verb', ['to go'], ['간다']), entry('갈다', 'verb', ['to grind', 'to change', 'to plow'], ['간다']), entry('보다', 'verb', ['to see']), entry('이야기', 'noun', ['story']), entry('얘기', 'noun', ['contraction of 이야기 (iyagi): story']), entry('난', 'syllable', ['亂: revolt'])]
 };
 before(async () => {
 	await openDatabase();
 	const d = await load('/src/lib/server/dictionaries.ts');
-	for (const [l, rows] of Object.entries(WORDS)) await d.importPack(`wiktionary-${l.toLowerCase()}`, [{ format: 'wiktionary', path: dictFile(`${l}.gz`, rows.map((r) => JSON.stringify(r)).join('\n')) }]);
+	for (const [l, rows] of Object.entries(WORDS)) await d.importPack(`wiktionary-${l.toLowerCase()}`, [{ format: 'wiktionary', path: dictFile(`${l}.gz`, rows.map((r) => JSON.stringify(r)).join('\n')) }, ...(USED[l] ? [{ format: 'usage', path: textFile(`${l}.csv`, USED[l]) }] : [])]);
 });
 after(cleanup);
 
@@ -56,6 +71,23 @@ test('Russian: stress marks, ё and pronouns', async () => {
 	assert.ok(isCorrect('городу', ['го́роду'], 'Russian') && isCorrect('черный', ['чёрный'], 'Russian') && !isCorrect('город', ['го́роду'], 'Russian'));
 	const { makeCloze } = await load('/src/lib/server/cloze.ts');
 	assert.equal((await makeCloze({ word: 'город', reading: null, language: 'Russian', examples: ['Я иду́ в го́род.\nI am going to the city.'] })).answers[0], 'го́род');
+});
+
+test('Ukrainian: stress marks, apostrophes, forms and spellings', async () => {
+	await leadsTo('Ukrainian', { 'робо́та': 'робота', роботи: 'робота', 'сім’я': "сім'я", 'сімʼї': "сім'я", сімя: "сім'я", створюється: 'створювати', розташовані: 'розташувати', має: 'мати', матиме: 'мати', міністер: 'міністр', 'будь-кого': 'будь-хто', ганок: 'ґанок', мене: 'я' });
+	const said = async (word) => (await look('Ukrainian', word)).translation;
+	assert.deepEqual(await Promise.all(["сім'я", 'мати', 'вчитель', 'йти', 'британка', 'грати'].map(said)),
+		['family, household', 'to have', 'teacher (alternative form of учитель)', 'to go (on foot) (alternative form of іти)', 'British (female equivalent of британець)', 'to play']);
+	assert.equal((await look('Ukrainian', 'він')).reading, 'vin');
+	assert.equal((await look('Ukrainian', 'дитина')).meaning, '1. child\n2. offspring', 'the same meaning only once');
+	assert.deepEqual((await look('Ukrainian', 'грати')).alike.map((w) => w.word), ['ґрати']);
+	assert.equal((await look('Ukrainian', 'чоловик')).suggestions[0], 'чоловік', 'и and і are easily mixed up');
+	assert.deepEqual((await look('Ukrainian', 'кішка')).examples, ['Кі́шка спить.\nThe cat is asleep.'], 'only sentences');
+	assert.equal((await look('Ukrainian', 'to work')).matches?.[0].word ?? 'робота', 'робота');
+	const { isCorrect } = await load('/src/lib/answer.ts');
+	assert.ok(isCorrect('сім’я', ["сім'я"], 'Ukrainian') && isCorrect('робота', ['робо́та'], 'Ukrainian') && !isCorrect('ганок', ['ґанок'], 'Ukrainian'));
+	const { detectLanguage } = await load('/src/lib/server/lookup.ts');
+	assert.deepEqual(await Promise.all(['їжа', 'робота', 'город', 'щось', 'чёрный'].map((w) => detectLanguage(w))), ['Ukrainian', 'Ukrainian', 'Russian', 'Russian', 'Russian'], 'shared letters: the language that has the word');
 });
 
 test('Korean: endings of nouns and verbs', async () => {

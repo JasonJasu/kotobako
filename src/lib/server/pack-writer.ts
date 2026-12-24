@@ -80,6 +80,10 @@ export class PackWriter {
     this.graded.add(word);
     this.push("levels", [this.pack.language, word, level, place, this.pack.id]);
   }
+  // Its place in a list of the words used most
+  used(word: string, place: number) {
+    this.push("levels", [this.pack.language, word, null, place, this.pack.id]);
+  }
   // For the entry added last
   readings(word: string, readings: string[]) {
     for (const reading of readings) this.push("readings", [word, reading, this.lastId, this.pack.id]);

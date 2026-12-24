@@ -37,8 +37,15 @@ export async function hasDictionary(lang: string) {
 export async function detectLanguage(word: string, deckLang?: string | null): Promise<string> {
   if (deckLang && deckLang !== "Auto") return deckLang;
   const written = byLetters(word);
-  if (written) return written;
-  for (const lang of await installedLanguages()) {
+  const installed = await installedLanguages();
+  if (written) {
+    // Languages with the same letters: the first that has the word
+    const others = installed.filter((l) => l !== written && language(l).sharedLetters?.test(word));
+    if (!others.length || (installed.includes(written) && (await findBaseForm(word, written, false)))) return written;
+    for (const lang of others) if (!installed.includes(written) || (await findBaseForm(word, lang, false))) return lang;
+    return written;
+  }
+  for (const lang of installed) {
     if (language(lang).latin && (await findBaseForm(word, lang, false))) return lang;
   }
   return byAccents(word) ?? (/[^\x00-\x7F]/.test(word) ? "French" : "English");
@@ -254,7 +261,7 @@ export async function containing(text: string, lang: string, except?: number): P
 }
 
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => String.fromCodePoint(from + i));
-const HIRAGANA = range(0x3041, 0x3096), KATAKANA = [...range(0x30A1, 0x30FA), "ー"], LATIN = range(97, 122), CYRILLIC = [...range(0x430, 0x44F), "ё"];
+const HIRAGANA = range(0x3041, 0x3096), KATAKANA = [...range(0x30A1, 0x30FA), "ー"], LATIN = range(97, 122), CYRILLIC = [...range(0x430, 0x44F), ..."ёіїєґ'"];
 
 // Words one wrong, missing, extra or swapped character away, wherever it is: コンピョーター → コンピューター, クリスト教 → キリスト教
 async function oneAway(chars: string[], lang: string) {
