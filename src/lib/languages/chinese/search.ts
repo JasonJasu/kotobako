@@ -50,7 +50,7 @@ export async function searchPinyin(query: string): Promise<EnglishMatch[]> {
   if (!ids.size) return [];
   const db = await getDictDB();
   const words = (await db.execute({ sql: "SELECT DISTINCT word FROM entries WHERE id IN (SELECT value FROM json_each(?))", args: [JSON.stringify([...ids])] })).rows.map((r) => String(r.word));
-  const entries = await findEntries(words, LANG), { uses } = await usage(words, LANG);
+  const entries = await findEntries(words, LANG), { uses } = await usage(words, LANG, false);
   const all = words.flatMap((w) => entries.get(w)!.map((e, i) => ({ e, i }))).filter(({ e }, at, list) => ids.has(e.id) && list.findIndex((x) => x.e.id === e.id) === at);
   const toned = all.filter(({ e }) => sameTones(typed, String(e.reading)));
   // 的 is common, but not as dì, so other readings than the usual one count for less

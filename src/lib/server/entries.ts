@@ -119,13 +119,14 @@ export async function places(words: string[], lang: string): Promise<Map<string,
   return new Map(rows.map((r) => [String(r.word), Number(r.place)]));
 }
 
-// How much words are used: from the level list of the language, or else from the example sentences in its dictionary
-export async function usage(words: string[], lang: string): Promise<{ uses: Map<string, number>; listed: boolean }> {
+// How much words are used: from the level list of the language, or else from the example sentences in its dictionary, if it has them
+export async function usage(words: string[], lang: string, examples = true): Promise<{ uses: Map<string, number>; listed: boolean }> {
   const { rows } = await (await getDictDB()).execute({
     sql: "SELECT word, MIN(place) place FROM levels WHERE language=? AND place IS NOT NULL AND word IN (SELECT value FROM json_each(?)) GROUP BY word", args: [lang, JSON.stringify(words)],
   });
   // Lists have either counts, saved as -count to sort by, or places: 1 is the most used
   if (rows.length) return { listed: true, uses: new Map(rows.map((r) => [String(r.word), Number(r.place) < 0 ? -Number(r.place) : 1e5 / Number(r.place)])) };
+  if (!examples) return { listed: false, uses: new Map() };
   const counted = await exampleWords(lang);
   return { listed: false, uses: new Map(words.map((w) => [w, counted.get(w.toLowerCase()) ?? 0])) };
 }
