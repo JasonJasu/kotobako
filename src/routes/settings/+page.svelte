@@ -86,7 +86,7 @@
   });
 
   // Anki
-  const LABELS: Record<string, string> = { word: 'Word', reading: 'Reading', meaning: 'Meaning', translation: 'Translation', example: 'Example' };
+  const LABELS: Record<string, string> = { word: 'Word', reading: 'Reading', meaning: 'Meaning', translation: 'Translation', example: 'Example', notes: 'My notes' };
   let anki: ParsedAnki | null = $state(null);
   let fields: (Field | '')[] = $state([]);
   async function openAnki(e: Event) {
@@ -276,7 +276,7 @@
 
   <section>
     <h2>Anki</h2>
-    <p>Uses the current deck: <strong>{app.deck?.name ?? '…'}</strong>. Words, readings, meanings and examples are carried over; review progress isn't.</p>
+    <p>Uses the current deck: <strong>{app.deck?.name ?? '…'}</strong>. Words, readings, meanings, examples and your notes are carried over; review progress isn't.</p>
     <div class="actions">
       <a class="btn" href="/api/anki?deck_id={app.deckId}" download>Export for Anki</a>
       <label class="btn">Import a text file<input type="file" accept=".txt,.csv,.tsv,.apkg" onchange={openAnki} /></label>

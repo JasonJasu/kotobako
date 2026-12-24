@@ -8,7 +8,7 @@
 
   let { card, height, mode, flipped = $bindable(false), active, marked, showReading, furigana, practice, hint, onreview, onhint, onedit, onlookup }: {
     card: any; height: number; mode: string; flipped?: boolean; active: boolean; marked: boolean; showReading: boolean; furigana: boolean; practice: boolean;
-    hint?: string; onreview: (q: Quality) => void; onhint: () => void; onedit: () => void; onlookup: (e: MouseEvent, word: string) => void;
+    hint?: string; onreview: (q: Quality) => void; onhint: () => void; onedit: (note: boolean) => void; onlookup: (e: MouseEvent, word: string) => void;
   } = $props();
 
   const GRADES: [Quality, string, string][] = [[AGAIN, 'Again', 'again'], [HARD, 'Hard', 'hard'], [GOOD, 'Good', 'good'], [EASY, 'Easy', 'easy']];
@@ -148,6 +148,7 @@
               {#if card.translation && !card.meaning?.includes(card.translation)}<div class="ex-en">{card.translation}</div>{/if}
             </div>
             {#if hint}<div class="mnem-sect"><span class="mnem-ic">💡</span><span class="mnem-txt">{hint}</span></div>{/if}
+            {#if card.notes}<div class="mnem-sect note"><span class="mnem-ic" aria-hidden="true">✎</span><span class="mnem-txt jp"><span class="sr-only">My note: </span>{card.notes}</span></div>{/if}
             {#if examples.length}
               <div class="ex-sect">
                 <div class="sect-lbl" style="color:var(--ctp-blue)">例文</div>
@@ -161,7 +162,8 @@
           </div>
           <div class="easier-row">
             {#if !hint && card.language === 'Japanese' && /[\u4E00-\u9FFF]/.test(card.word)}<button class="easier-btn" onclick={onhint}>Kanji hint</button>{/if}
-            <button class="easier-btn" onclick={onedit}>Edit</button>
+            {#if !card.notes}<button class="easier-btn" onclick={() => onedit(true)}>Add note</button>{/if}
+            <button class="easier-btn" onclick={() => onedit(false)}>Edit</button>
           </div>
           <div class="rev-btns">
             {#each GRADES as [quality, label, cls], i}
@@ -210,6 +212,9 @@
 .meaning-sect { display:flex; flex-direction:column; }
 .meaning-text { font-size:16px; color:var(--ctp-text); line-height:1.9; }
 .mnem-sect { display:flex; gap:6px; align-items:flex-start; padding:5px 8px; background:rgba(203,166,247,.07); border-left:3px solid var(--ctp-mauve); border-radius:0 5px 5px 0; }
+.note { background:none; border-left-color:var(--ctp-peach); }
+.note .mnem-txt { overflow-wrap:anywhere; user-select:text; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .mnem-ic { font-size:14px; flex-shrink:0; }
 .mnem-txt { font-size:14px; color:var(--ctp-subtext1); line-height:1.6; }
 .ex-sect { display:flex; flex-direction:column; gap:4px; }

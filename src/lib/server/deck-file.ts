@@ -5,7 +5,7 @@ import { LANGUAGES } from "#lib/languages.ts";
 import { getDB } from "./db";
 
 const FORMAT = 1;
-const TEXT = ["reading", "meaning", "translation", "difficulty_hint", "frequency_hint", "word_class"];
+const TEXT = ["reading", "meaning", "translation", "difficulty_hint", "frequency_hint", "word_class", "notes"];
 const SCHEDULE = ["interval", "ease_factor", "repetitions", "due_date", "last_quality", "learning"];
 const CARD = ["word", ...TEXT, "examples", "words", "is_discovery", "created_at", ...SCHEDULE];
 const REVIEW = ["reviewed_at", "quality", "first", "practice", "before"];

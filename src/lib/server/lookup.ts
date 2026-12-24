@@ -22,6 +22,7 @@ export interface WordData {
   difficulty_hint: string;
   frequency_hint: string;
   word_class: string;
+  notes?: string; // the user's own
   entry_id?: number;
   jlpt?: number | null; // 5 (easiest) to 1
   others: { entry_id: number; word: string; reading: string | null; translation: string }[];
@@ -491,11 +492,11 @@ function shuffle<T>(a: T[]): T[] {
 export function cardInsert(deckId: string, d: Omit<WordData, "others">, isDiscovery = false, id: string = randomUUID()) {
   return {
     sql: `INSERT INTO cards (id,deck_id,word,language,meaning,reading,examples,words,translation,difficulty_hint,
-            frequency_hint,word_class,ease_factor,is_discovery)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+            frequency_hint,word_class,ease_factor,is_discovery,notes)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     args: [id, deckId, d.word, d.language, d.meaning, d.reading, JSON.stringify(d.examples), JSON.stringify(d.words),
       d.translation, d.difficulty_hint, d.frequency_hint, d.word_class, startingEase(d.difficulty_hint),
-      isDiscovery ? 1 : 0],
+      isDiscovery ? 1 : 0, d.notes || null],
   };
 }
 

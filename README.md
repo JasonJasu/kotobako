@@ -26,6 +26,7 @@ Next, open **Dictionary → Dictionaries** and install the dictionary for your l
 - **Look back at any day.** A study calendar under **Progress** shows the words you studied, missed and looked up, and a recap compares your last 7 days with the 7 before.
 - **Add words** from a list, an article, the dictionary, an Anki text file, or a ready-made JLPT N5–N1 deck (**Decks → New deck**).
 - **Search** in the language itself, in English, or in romaji (`tabeta` finds 食べる).
+- **Write notes** on your cards: a memory aid, where you saw the word, or how it differs from another.
 - **Study** in five ways: word → meaning, meaning → word, fill in the blank, typing and listening. All five share one schedule. Use the whole board or one card at a time.
 - **Space reviews** with SM-2. Missed cards come back in the same session, and new cards are limited per day.
 - **Read** example sentences with furigana, and see where the pitch falls (install **Pitch accent** under Dictionary → Dictionaries). Furigana is automatic, so it is occasionally wrong.

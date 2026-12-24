@@ -1,17 +1,17 @@
 // Anki's plain text format: https://docs.ankiweb.net/importing/text-files.html
-export const FIELDS = ["word", "reading", "meaning", "translation", "example"] as const;
+export const FIELDS = ["word", "reading", "meaning", "translation", "example", "notes"] as const;
 export type Field = (typeof FIELDS)[number];
 export type AnkiCard = Partial<Record<Field, string>>;
 
 const SEPARATORS: Record<string, string> = { tab: "\t", comma: ",", semicolon: ";", pipe: "|", colon: ":", space: " " };
 
-export function toAnki(cards: { word: string; reading: string | null; meaning: string | null; translation: string | null; examples: string[] }[]): string {
+export function toAnki(cards: { word: string; reading: string | null; meaning: string | null; translation: string | null; examples: string[]; notes?: string | null }[]): string {
   const cell = (v: string | null) => {
     const html = (v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\t/g, " ").replace(/\r?\n/g, "<br>");
     return /["#]/.test(html) ? `"${html.replace(/"/g, '""')}"` : html;
   };
-  return ["#separator:tab", "#html:true", "#columns:Word\tReading\tMeaning\tTranslation\tExample",
-    ...cards.map((c) => [c.word, c.reading, c.meaning, c.translation, c.examples.join("\n\n")].map(cell).join("\t"))].join("\n") + "\n";
+  return ["#separator:tab", "#html:true", "#columns:Word\tReading\tMeaning\tTranslation\tExample\tNotes",
+    ...cards.map((c) => [c.word, c.reading, c.meaning, c.translation, c.examples.join("\n\n"), c.notes ?? null].map(cell).join("\t"))].join("\n") + "\n";
 }
 
 export interface ParsedAnki { columns: string[]; rows: string[][]; guess: (Field | "")[] }
@@ -73,7 +73,7 @@ export function cleanHtml(s: string): string {
 
 function guessFields(names: string[], rows: string[][], named: boolean): (Field | "")[] {
   const NAMES: [Field, RegExp][] = [
-    ["reading", /reading|kana|furigana|pinyin|pronunc/i], ["example", /example|sentence/i], ["translation", /translation/i],
+    ["reading", /reading|kana|furigana|pinyin|pronunc/i], ["example", /example|sentence/i], ["translation", /translation/i], ["notes", /^(my |personal |extra )?notes?$/i],
     ["meaning", /meaning|definition|english|back|gloss/i], ["word", /word|expression|vocab|front|kanji|term/i],
   ];
   const taken = new Set<Field>();

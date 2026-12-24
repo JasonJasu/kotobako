@@ -93,6 +93,7 @@ const MIGRATIONS: string[][] = [
     )`,
     "ALTER TABLE reviews ADD COLUMN mode TEXT", // how the card was asked
   ],
+  ["ALTER TABLE cards ADD COLUMN notes TEXT"], // the user's own
 ];
 
 // Copies the whole database to backups/ and returns the new file's path

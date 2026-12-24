@@ -3,11 +3,16 @@
   import CardHistory from './CardHistory.svelte';
   import CardForm, { draftOf } from './CardForm.svelte';
 
-  let { card, onclose, onsaved }: { card: any; onclose: () => void; onsaved: () => void } = $props();
+  let { card, note = false, onclose, onsaved }: { card: any; note?: boolean; onclose: () => void; onsaved: () => void } = $props();
   // svelte-ignore state_referenced_locally (each card gets its own dialog)
   let draft = $state(draftOf(card));
   let dialog: HTMLDialogElement;
-  $effect(() => { dialog.showModal(); });
+  $effect(() => {
+    dialog.showModal();
+    if (!note) return;
+    dialog.querySelector<HTMLElement>('[name=notes]')!.focus();
+    dialog.querySelector('.buttons')!.scrollIntoView({ block: 'end' });
+  });
 </script>
 
 <dialog bind:this={dialog} {onclose} aria-label="Edit {card.word}">

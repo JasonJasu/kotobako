@@ -12,7 +12,7 @@ before(async () => {
 	deck = (await db.execute('SELECT id FROM decks')).rows[0].id;
 	await call('import', 'POST', { body: { words: '食べる 猫 図書館', deck_id: deck } });
 	const cards = await cardsOf(deck);
-	await call('cards/[id]', 'PATCH', { params: { id: cards[0].id }, body: { meaning: 'my own words' } });
+	await call('cards/[id]', 'PATCH', { params: { id: cards[0].id }, body: { meaning: 'my own words', notes: 'my note' } });
 	for (const quality of [1, 4]) await call('cards/[id]', 'POST', { params: { id: cards[0].id }, query: { action: 'review' }, body: { quality } });
 	await call('decks', 'POST', { body: { name: 'Another deck' } });
 	file = (await call('decks/file', 'GET', { query: { deck_id: deck } })).body;
@@ -61,6 +61,7 @@ test('a shared deck can start fresh', async () => {
 	const cards = await cardsOf(body.id);
 	assert.ok(cards.every((c) => c.last_quality === -1 && c.repetitions === 0 && !c.learning));
 	assert.ok(cards.some((c) => c.meaning === 'my own words'));
+	assert.equal(cards.find((c) => c.meaning === 'my own words').notes, 'my note');
 	assert.equal((await db.execute({ sql: 'SELECT 1 FROM reviews WHERE deck_id=?', args: [body.id] })).rows.length, 0);
 });
 

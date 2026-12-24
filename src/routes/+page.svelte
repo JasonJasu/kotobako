@@ -35,6 +35,7 @@
   let discovering = $state(false);
   let popup: { word: string; lang: string; x: number; y: number } | null = $state(null);
   let editing: any = $state(null); // the card in the edit window
+  let editNote = $state(false); // opened to write a note
   const mode = $derived(app.settings.mode);
   const MODES = [['flip', 'Word → meaning'], ['reverse', 'Meaning → word'], ['cloze', 'Fill in the blank'], ['type', 'Type the answer'], ['listen', 'Listening']];
   async function setMode(value: string) {
@@ -249,7 +250,7 @@
   <WordPopup {...popup} deckId={app.deckId} onclose={() => popup = null} onsaved={() => { popup = null; app.bump(); app.loadStats(); }} />
 {/if}
 {#if editing}
-  {#key editing.id}<EditDialog card={editing} onclose={() => editing = null} onsaved={() => refresh().catch((e) => { message = e.message; })} />{/key}
+  {#key editing.id}<EditDialog card={editing} note={editNote} onclose={() => editing = null} onsaved={() => refresh().catch((e) => { message = e.message; })} />{/key}
 {/if}
 
 <div class="page">
@@ -301,7 +302,7 @@
             {#key slot.card.id}
               <Card bind:this={cardRefs[i]} card={slot.card} height={grid.h} {mode} bind:flipped={slot.flipped} active={selected === i} marked={selected === i && slots.length > 1}
                 showReading={app.settings.show_reading} furigana={app.settings.furigana} {practice} hint={hints[slot.card.id]}
-                onreview={(q) => review(i, q)} onhint={() => showHint(slot.card.id)} onedit={() => { popup = null; editing = slot.card; }} onlookup={(e, w) => lookUp(e, w, slot.card.language)} />
+                onreview={(q) => review(i, q)} onhint={() => showHint(slot.card.id)} onedit={(note) => { popup = null; editNote = note; editing = slot.card; }} onlookup={(e, w) => lookUp(e, w, slot.card.language)} />
             {/key}
           {/if}
         </div>

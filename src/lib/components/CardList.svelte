@@ -37,7 +37,7 @@
     if (!q) return cards;
     const kana = romajiToKana(q);
     return cards.filter((c) => c.word.toLowerCase().includes(q) || c.reading?.includes(q) || c.meaning?.toLowerCase().includes(q)
-      || c.translation?.toLowerCase().includes(q) || (kana && c.reading && toHiragana(c.reading).startsWith(kana)));
+      || c.translation?.toLowerCase().includes(q) || c.notes?.toLowerCase().includes(q) || (kana && c.reading && toHiragana(c.reading).startsWith(kana)));
   });
 
   function toggle(c: any) {
@@ -82,7 +82,7 @@
 
 <div class="manage-inner">
   <div class="manage-search-row">
-    <input class="search-input" bind:value={search} placeholder="Word, romaji or English…" aria-label="Filter cards" />
+    <input class="search-input" bind:value={search} placeholder="Word, romaji, English or note…" aria-label="Filter cards" />
     <span class="manage-count">{filtered.length}</span>
   </div>
   {#if trashed}<div class="mc-note" role="status">Deleted <span class="jp">{trashed.word}</span> <button class="btn" onclick={undoRemove}>Undo</button></div>{/if}
@@ -98,6 +98,7 @@
               <span class="mc-word jp">{c.word}</span>
               {#if c.reading && c.reading !== c.word}<span class="mc-reading jp">{c.reading}</span>{/if}
               {#if c.translation || c.meaning}<span class="mc-gloss">{c.translation || c.meaning}</span>{/if}
+              {#if c.notes}<span class="mc-note-mark" title={c.notes}>✎ note</span>{/if}
             </span>
             <span class="mc-badges"><span class={['mc-badge', { hot: ['due', 'new'].includes(due(c)) }]}>{due(c)}</span></span>
           </button>
@@ -137,6 +138,7 @@
 .mc-word { font-size:19px; }
 .mc-reading { font-size:15px; color:var(--ctp-blue); }
 .mc-gloss { font-size:14px; color:var(--ctp-subtext0); overflow-wrap:anywhere; }
+.mc-note-mark { font-size:13px; color:var(--ctp-peach); }
 .mc-badge { font-size:13px; color:var(--ctp-subtext0); white-space:nowrap; }
 .mc-badge.hot { color:var(--ctp-red); }
 .mc-detail { display:flex; flex-direction:column; gap:9px; padding:8px 12px 14px; }

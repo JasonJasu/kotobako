@@ -7,7 +7,7 @@ import { dayStart, reviewCard } from "#lib/server/study.ts";
 
 // Column names can't be bound as SQL parameters, so PATCH only accepts these.
 const MODES = ["flip", "reverse", "cloze", "type", "listen"];
-const EDITABLE = new Set(["word", "reading", "meaning", "translation", "examples"]);
+const EDITABLE = new Set(["word", "reading", "meaning", "translation", "examples", "notes"]);
 
 export async function POST({ params, url, request }) {
   const db = getDB();

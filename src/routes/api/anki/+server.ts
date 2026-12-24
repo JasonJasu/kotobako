@@ -51,6 +51,7 @@ export async function POST({ request }) {
       difficulty_hint: known?.difficulty_hint ?? "intermediate",
       frequency_hint: known?.frequency_hint ?? "sometimes",
       word_class: known?.word_class ?? "other",
+      notes: c.notes,
     });
     added++;
   }

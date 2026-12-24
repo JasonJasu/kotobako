@@ -29,7 +29,7 @@ test('upgrades an old database after backing it up', async () => {
 
 test('keeps searches made before the history had days', async () => {
 	const db = await openDatabase();
-	await db.batch(['DROP TABLE activity', 'ALTER TABLE reviews DROP COLUMN mode', 'DROP TABLE searches', `CREATE TABLE searches (language TEXT NOT NULL, word TEXT NOT NULL, reading TEXT NOT NULL, translation TEXT NOT NULL, entry_id INTEGER,
+	await db.batch(['DROP TABLE activity', 'ALTER TABLE reviews DROP COLUMN mode', 'ALTER TABLE cards DROP COLUMN notes', 'DROP TABLE searches', `CREATE TABLE searches (language TEXT NOT NULL, word TEXT NOT NULL, reading TEXT NOT NULL, translation TEXT NOT NULL, entry_id INTEGER,
 		times INTEGER NOT NULL, searched_at INTEGER NOT NULL, PRIMARY KEY (language, word, reading))`,
 		"INSERT INTO searches VALUES ('Japanese','猫','ねこ','cat',6,2,100)", 'PRAGMA user_version=5'], 'write');
 	await openDatabase();

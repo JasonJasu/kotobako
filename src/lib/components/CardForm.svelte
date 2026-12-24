@@ -1,7 +1,7 @@
 <script module lang="ts">
-  export type Draft = { word: string; reading: string; meaning: string; translation: string; examples: string };
+  export type Draft = { word: string; reading: string; meaning: string; translation: string; examples: string; notes: string };
   export const draftOf = (c: any): Draft => ({
-    word: c.word, reading: c.reading ?? '', meaning: c.meaning ?? '', translation: c.translation ?? '', examples: c.examples.join('\n\n')
+    word: c.word, reading: c.reading ?? '', meaning: c.meaning ?? '', translation: c.translation ?? '', examples: c.examples.join('\n\n'), notes: c.notes ?? ''
   });
 </script>
 
@@ -18,7 +18,7 @@
   async function save(e: SubmitEvent) {
     e.preventDefault();
     saving = true; error = '';
-    const fields = { ...draft, word: draft.word.trim(), examples: draft.examples.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean) };
+    const fields = { ...draft, word: draft.word.trim(), notes: draft.notes.trim(), examples: draft.examples.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean) };
     try { await api(`/api/cards/${card.id}`, 'PATCH', fields); onsaved(fields); }
     catch (err: any) { error = err.message; }
     saving = false;
@@ -32,6 +32,8 @@
   <label>Short translation<input bind:value={draft.translation} /></label>
   <label>Examples <small>blank line between sentences, translation below each</small>
     <textarea class="jp" rows="5" bind:value={draft.examples}></textarea></label>
+  <label>My notes <small>shown on the back of the card</small>
+    <textarea class="jp" name="notes" rows="3" bind:value={draft.notes} placeholder="A memory aid, where you saw it, how it differs from another word…"></textarea></label>
   {#if error}<div class="error" role="alert">{error}</div>{/if}
   <div class="buttons"><button class="btn primary" disabled={saving || !changed || !draft.word.trim()}>{saving ? 'Saving…' : 'Save changes'}</button>{@render children?.()}</div>
 </form>
