@@ -33,7 +33,7 @@
   let lastSlot = 0;
   let message = $state('');
   let discovering = $state(false);
-  let popup: { word: string; lang: string; x: number; y: number } | null = $state(null);
+  let popup: { word: string; lang: string; place: string } | null = $state(null);
   let editing: any = $state(null); // the card in the edit window
   let editNote = $state(false); // opened to write a note
   const mode = $derived(app.settings.mode);
@@ -190,7 +190,10 @@
 
   function lookUp(e: MouseEvent, word: string, lang: string) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    popup = { word, lang, x: Math.max(8, Math.min(r.left, innerWidth - 310)), y: r.bottom + 300 > innerHeight ? Math.max(8, r.top - 300) : r.bottom + 6 };
+    // Under the word, or above it where there is more room
+    const below = innerHeight - r.bottom, up = below < 320 && r.top > below;
+    const side = up ? `bottom:${innerHeight - r.top + 6}px` : `top:${r.bottom + 6}px`;
+    popup = { word, lang, place: `left:${Math.max(8, Math.min(r.left, innerWidth - 310))}px;${side};max-height:min(60vh, ${(up ? r.top : below) - 14}px)` };
   }
 
   function keydown(e: KeyboardEvent) {
@@ -247,7 +250,7 @@
 <svelte:window onkeydown={keydown} />
 
 {#if popup}
-  <WordPopup {...popup} deckId={app.deckId} onclose={() => popup = null} onsaved={() => { popup = null; app.bump(); app.loadStats(); }} />
+  <WordPopup {...popup} deckId={app.deckId} furigana={app.settings.furigana} explain={app.settings.explanations} onclose={() => popup = null} onsaved={() => { popup = null; app.bump(); app.loadStats(); }} />
 {/if}
 {#if editing}
   {#key editing.id}<EditDialog card={editing} note={editNote} onclose={() => editing = null} onsaved={() => refresh().catch((e) => { message = e.message; })} />{/key}

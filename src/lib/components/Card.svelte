@@ -247,7 +247,7 @@
 .preserve-3d { transform-style:preserve-3d; }
 .backface-hidden { backface-visibility:hidden; -webkit-backface-visibility:hidden; }
 .rotate-y-180 { transform:rotateY(180deg); }
-.meaning-text, .mnem-txt, .wp-meaning { white-space:pre-line; }
+.meaning-text, .mnem-txt { white-space:pre-line; }
 .ex-en { display:block; font-size:.9em; line-height:1.6; font-family:var(--font-ui); color:var(--ctp-subtext0); }
 .card-wrap.selected .card-face { border-color:var(--ctp-mauve); }
 .card-front:focus-visible { outline:2px solid var(--ctp-mauve); outline-offset:-3px; }

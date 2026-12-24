@@ -2,10 +2,11 @@
   import { api } from '#lib/api.ts';
   import { playWord } from '#lib/audio.ts';
   import { rememberSearch } from '#lib/searches.ts';
+  import Sentence from '#lib/components/Sentence.svelte';
   import SpeakerIcon from '#lib/components/SpeakerIcon.svelte';
 
-  let { word, lang, deckId, x, y, onclose, onsaved }:
-    { word: string; lang: string; deckId: string; x: number; y: number; onclose: () => void; onsaved: () => void } = $props();
+  let { word, lang, deckId, place, furigana, explain, onclose, onsaved }:
+    { word: string; lang: string; deckId: string; place: string; furigana: boolean; explain: boolean; onclose: () => void; onsaved: () => void } = $props();
 
   let data: any = $state(null);
   let edits: { meaning: string; translation: string } | null = $state(null);
@@ -41,7 +42,7 @@
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape') onclose(); }}
   onclick={(e) => { if (!(e.target as HTMLElement).closest('.word-popup, .word-tok')) onclose(); }} />
 
-<div class="word-popup" style="left:{x}px;top:{y}px" role="dialog" aria-label="Dictionary">
+<div class="word-popup" style={place} role="dialog" aria-label="Dictionary">
   {#if data}
     <div class="wp-header">
       <span class="wp-word jp">{data.word}</span>
@@ -57,11 +58,21 @@
       <input class="wp-edit-eng" aria-label="English translation" bind:value={edits.translation} />
       <div class="wp-edit-actions"><button class="wp-action-btn apply" onclick={apply}>✓ Apply</button></div>
     {:else}
-      <div class="wp-meaning jp">{data.meaning}</div>
-      {#if data.translation && !data.meaning.includes(data.translation)}<div class="wp-eng">{data.translation}</div>{/if}
-      {#if data.words?.length}
-        <div class="wp-words">{#each data.words as w}<button class="wp-word-chip jp" onclick={() => look(w)}>{w}</button>{/each}</div>
-      {/if}
+      <div class="wp-body">
+        <div class="wp-meaning jp">{data.meaning}</div>
+        {#if data.translation && !data.meaning.includes(data.translation)}<div class="wp-eng">{data.translation}</div>{/if}
+        {#if explain && data.explanations?.length}
+          <div class="wp-explained">
+            <div class="wp-lbl">説明</div>
+            {#each data.explanations.slice(0, 2) as e}
+              <div class="jp">{#if e.label}<small>{e.label}</small>{/if}<Sentence tokens={e.tokens} {lang} {furigana} onword={(_, w) => look(w)} /></div>
+            {/each}
+          </div>
+        {/if}
+        {#if data.words?.length}
+          <div class="wp-words">{#each data.words as w}<button class="wp-word-chip jp" onclick={() => look(w)}>{w}</button>{/each}</div>
+        {/if}
+      </div>
       <button class="wp-add" onclick={save} disabled={saving || (data.in_deck && !changed)}>
         {saving ? 'Adding…' : data.in_deck && !changed ? '✓ Already a card' : '＋ Save to deck'}
       </button>
@@ -83,8 +94,14 @@
 .wp-icon-btn:hover:not(:disabled) { color:var(--ctp-lavender); border-color:var(--ctp-lavender); }
 .wp-icon-btn.active { color:var(--ctp-red); border-color:var(--ctp-red); }
 .wp-icon-btn:disabled { opacity:.4; cursor:not-allowed; }
-.wp-meaning { font-size:15px; color:var(--ctp-subtext1); line-height:1.65; }
+.wp-body { display:flex; flex-direction:column; gap:7px; min-height:0; overflow-y:auto; } /* saving stays in sight */
+.wp-meaning { white-space:pre-line; font-size:15px; color:var(--ctp-subtext1); line-height:1.65; }
 .wp-eng { font-size:14px; color:var(--ctp-subtext0); }
+.wp-explained { padding-top:6px; border-top:1px solid var(--ctp-surface0); font-size:15px; color:var(--ctp-subtext1); line-height:1.9; }
+.wp-explained small { margin-right:6px; padding:1px 5px; border:1px solid var(--ctp-surface1); border-radius:4px; font-size:11px; color:var(--ctp-subtext0); }
+/* Nearly every word can be pressed, so they are only underlined when pointed at */
+.wp-explained :global(.word-tok:not(:hover, :focus-visible)) { border-bottom-color:transparent; }
+.wp-lbl { font-size:12px; font-weight:700; letter-spacing:.14em; color:var(--ctp-teal); }
 .wp-words { display:flex; flex-wrap:wrap; gap:4px; padding-top:2px; }
 .wp-word-chip { padding:2px 8px; background:var(--ctp-surface0); border:1px solid var(--ctp-surface1); border-radius:5px; color:var(--ctp-subtext1); font-size:14px; font-family:var(--font-jp); cursor:pointer; transition:background .15s,color .15s,border-color .15s; }
 .wp-word-chip:hover { background:var(--ctp-surface1); color:var(--ctp-blue); border-color:var(--ctp-blue); }
@@ -95,7 +112,7 @@
 .wp-action-btn { flex:1; padding:6px; border:none; border-radius:6px; font-size:14px; font-family:var(--font-ui); font-weight:600; cursor:pointer; }
 .wp-action-btn.apply { background:var(--ctp-surface1); color:var(--ctp-text); }
 .wp-action-btn.apply:hover { background:var(--ctp-surface2); }
-.wp-add { padding:7px; background:var(--ctp-mauve); border:none; border-radius:7px; color:var(--ctp-crust); font-size:14px; font-family:var(--font-ui); font-weight:700; cursor:pointer; transition:opacity .15s; }
+.wp-add { flex-shrink:0; padding:7px; background:var(--ctp-mauve); border:none; border-radius:7px; color:var(--ctp-crust); font-size:14px; font-family:var(--font-ui); font-weight:700; cursor:pointer; transition:opacity .15s; }
 .wp-add:hover:not(:disabled) { opacity:.85; }
 .wp-add:disabled { opacity:.4; cursor:not-allowed; }
 .sk-word { height:20px; width:55%; border-radius:5px; }
@@ -103,10 +120,9 @@
 .sk-line.short { width:60%; }
 .sk-word, .sk-line { background:linear-gradient(90deg,var(--ctp-surface0) 25%,var(--ctp-surface1) 50%,var(--ctp-surface0) 75%); background-size:200%; animation:shimmer 1.3s infinite; }
 @keyframes shimmer { to { background-position:-200% 0; } }
-.word-popup { max-height:60vh; overflow-y:auto; }
 @media (max-width: 768px) {
-  .word-popup { left:8px !important; right:8px; top:auto !important; bottom:8px; width:auto; }
-  .wp-meaning, .wp-word-chip { font-size:16px; }
+  .word-popup { left:8px !important; right:8px; top:auto !important; bottom:8px !important; max-height:60vh !important; width:auto; }
+  .wp-meaning, .wp-explained, .wp-word-chip { font-size:16px; }
   .wp-add { padding:12px; font-size:14px; }
 }
 </style>
