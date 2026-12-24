@@ -1,4 +1,5 @@
 import { letters, type Writing } from "../writing";
+import { syllableTables } from "./syllables";
 
 export const writing: Writing = {
   menu: "Hangul",
@@ -56,6 +57,7 @@ export const writing: Writing = {
 고|ㄱ + ㅗ: a wide vowel goes below|고기=meat
 한|ㅎ + ㅏ + ㄴ: the last consonant goes to the bottom|한국=Korea
 값|ㄱ + ㅏ + ㅂ + ㅅ: of two at the bottom, usually one is heard|값=price`) },
+    ...syllableTables,
     { title: "Consonants at the bottom", about: "Only seven sounds are left there.", letters: letters(`
 ㄱ ㄲ ㅋ|k, cut short|부엌=kitchen
 ㄴ|n|산=mountain

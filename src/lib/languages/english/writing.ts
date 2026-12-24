@@ -1,10 +1,11 @@
-import { letters, type Writing } from "../writing";
+import { alphabet, letters, type Writing } from "../writing";
 
 export const writing: Writing = {
   menu: "Alphabet",
   title: "English spelling and sounds",
   intro: "The 26 letters say little about how a word sounds, so these are the patterns worth knowing. Press one to hear the example.",
   tables: [
+    alphabet(`A||/eɪ/; B||/biː/; C||/siː/; D||/diː/; E||/iː/; F||/ɛf/; G||/dʒiː/; H||/eɪtʃ/; I||/aɪ/; J||/dʒeɪ/; K||/keɪ/; L||/ɛl/; M||/ɛm/; N||/ɛn/; O||/oʊ/; P||/piː/; Q||/kjuː/; R||/ɑːr/; S||/ɛs/; T||/tiː/; U||/juː/; V||/viː/; W||/ˈdʌbəl juː/; X||/ɛks/; Y||/waɪ/; Z||/zɛd/, US /ziː/`),
     { title: "Consonants", letters: letters(`
 th|/θ/: the tongue between the teeth, without voice|think
 th|/ð/: the same with voice|this

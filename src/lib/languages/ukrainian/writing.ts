@@ -1,9 +1,9 @@
-import { letters, type Writing } from "../writing";
+import { alphabet, letters, type Writing } from "../writing";
 
 export const writing: Writing = {
   menu: "Cyrillic",
   title: "The Ukrainian alphabet",
-  intro: "33 letters and an apostrophe, the ones you nearly know first. Press one to hear the example. The mark on a vowel shows the stress; it isn't written in ordinary texts.",
+  intro: "33 letters and an apostrophe, the ones you nearly know first. Press one to hear the example. The alphabet in order is at the end. The mark on a vowel shows the stress; it isn't written in ordinary texts.",
   tables: [
     { title: "They look and sound familiar", letters: letters(`
 А а|a in father|авто́бус=bus
@@ -50,5 +50,6 @@ export const writing: Writing = {
 е, и|without stress they sound nearly the same|весна́=spring
 -в|at the end of a word like w in now|лев=lion
 -ться|a long, soft ts, then a|сміє́ться=he laughs; she laughs`) },
+    alphabet(`А|а|a; Б|бе|be; В|ве|ve; Г|ге|he; Ґ|ґе|ge; Д|де|de; Е|е|e; Є|є|ye; Ж|же|zhe; З|зе|ze; И|и|y; І|і|ee; Ї|ї|yee; Й|йот|yot; К|ка|ka; Л|ел|el; М|ем|em; Н|ен|en; О|о|o; П|пе|pe; Р|ер|er; С|ес|es; Т|те|te; У|у|oo; Ф|еф|ef; Х|ха|kha; Ц|це|tse; Ч|че|che; Ш|ша|sha; Щ|ща|shcha; Ь|м'який знак|soft sign; Ю|ю|yu; Я|я|ya`),
   ],
 };

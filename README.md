@@ -76,9 +76,9 @@ The deck you choose decides which dictionary is searched.
 The fourth page in the menu follows the language of your deck. You can hear every letter, and hide the sounds to test yourself.
 
 - Japanese: kanji with readings and common words, and kana tables.
-- Chinese: characters, and pinyin.
-- Korean: Hangul, and how its letters form blocks. Russian and Ukrainian: Cyrillic.
-- English, German, French, Spanish and Indonesian: the letters and spellings that sound different from what you'd expect.
+- Chinese: characters, and a pinyin table with every syllable.
+- Korean: Hangul, how its letters form blocks, and the 가나다 table. Russian and Ukrainian: Cyrillic.
+- English, German, French, Spanish and Indonesian: the alphabet with the names of its letters, and the spellings that sound different from what you'd expect.
 
 ### Japanese extras
 

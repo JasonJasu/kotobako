@@ -1,9 +1,9 @@
-import { letters, type Writing } from "../writing";
+import { alphabet, letters, type Writing } from "../writing";
 
 export const writing: Writing = {
   menu: "Cyrillic",
   title: "The Cyrillic alphabet",
-  intro: "33 letters, the ones you nearly know first. Press one to hear the example. The mark on a vowel shows the stress; it isn't written in ordinary texts.",
+  intro: "33 letters, the ones you nearly know first. Press one to hear the example. The alphabet in order is at the end. The mark on a vowel shows the stress; it isn't written in ordinary texts.",
   tables: [
     { title: "They look and sound familiar", letters: letters(`
 А а|a in father|а́дрес=address
@@ -48,5 +48,6 @@ export const writing: Writing = {
 -б -в -г -д -з|at the end of a word like p, f, k, t, s: got|год=year
 -ого -его|the г sounds like v: yivo|его́=him; his
 что|the ч sounds like sh: shto|что=what`) },
+    alphabet(`А|а|a; Б|бэ|be; В|вэ|ve; Г|гэ|ge; Д|дэ|de; Е|е|ye; Ё|ё|yo; Ж|жэ|zhe; З|зэ|ze; И|и|ee; Й|и краткое|short i; К|ка|ka; Л|эль|el; М|эм|em; Н|эн|en; О|о|o; П|пэ|pe; Р|эр|er; С|эс|es; Т|тэ|te; У|у|oo; Ф|эф|ef; Х|ха|kha; Ц|цэ|tse; Ч|че|che; Ш|ша|sha; Щ|ща|shcha; Ъ|твёрдый знак|hard sign; Ы|ы|y; Ь|мягкий знак|soft sign; Э|э|e; Ю|ю|yu; Я|я|ya`),
   ],
 };

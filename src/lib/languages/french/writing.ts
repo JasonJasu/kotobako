@@ -1,10 +1,11 @@
-import { letters, type Writing } from "../writing";
+import { alphabet, letters, type Writing } from "../writing";
 
 export const writing: Writing = {
   menu: "Alphabet",
   title: "French letters and sounds",
   intro: "Accents, and letters that sound different from English. Press one to hear the example.",
   tables: [
+    alphabet(`A|a|ah; B|bé|bay; C|cé|say; D|dé|day; E|e|uh; F|effe|eff; G|gé|zhay; H|hache|ash; I|i|ee; J|ji|zhee; K|ka|kah; L|elle|ell; M|emme|emm; N|enne|enn; O|o|oh; P|pé|pay; Q|cu|kü; R|erre|air; S|esse|ess; T|té|tay; U|u|ü: ee with rounded lips; V|vé|vay; W|double vé|doo-bluh vay; X|ixe|eeks; Y|i grec|ee grek; Z|zède|zed`),
     { title: "Accents and extra letters", letters: letters(`
 É é|like ay in day, but short|été=summer
 È è, Ê ê|e in bed|mère=mother

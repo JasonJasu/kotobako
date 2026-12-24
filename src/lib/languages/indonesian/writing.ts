@@ -1,10 +1,11 @@
-import { letters, type Writing } from "../writing";
+import { alphabet, letters, type Writing } from "../writing";
 
 export const writing: Writing = {
   menu: "Alphabet",
   title: "Indonesian letters and sounds",
   intro: "Indonesian is said almost exactly as it's written. Press one to hear the example.",
   tables: [
+    alphabet(`A|a|ah; B|be|bay; C|ce|chay; D|de|day; E|e|ay; F|ef|eff; G|ge|gay; H|ha|hah; I|i|ee; J|je|jay; K|ka|kah; L|el|ell; M|em|emm; N|en|enn; O|o|oh; P|pe|pay; Q|ki|kee; R|er|air, with a rolled r; S|es|ess; T|te|tay; U|u|oo; V|ve|fay; W|we|way; X|eks|eks; Y|ye|yay; Z|zet|zet`),
     { title: "Vowels", letters: letters(`
 a|a in father|apa=what
 i|ee in see|ini=this

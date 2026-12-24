@@ -1,4 +1,5 @@
 import { letters, type Writing } from "../writing";
+import { pinyinTables } from "./pinyin";
 
 export const writing: Writing = {
   menu: "Characters",
@@ -41,5 +42,6 @@ ao|ow in cow|猫=māo, cat
 ou|o in go|狗=gǒu, dog
 un|wun, very short|春=chūn, spring
 ong|oong|东=dōng, east`) },
+    ...pinyinTables(),
   ],
 };

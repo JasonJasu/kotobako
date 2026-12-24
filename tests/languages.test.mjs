@@ -40,6 +40,26 @@ test('text is recognised by its letters', async () => {
 	assert.deepEqual(['niño', 'schön', 'cat'].map(byAccents), ['Spanish', 'German', undefined]);
 });
 
+test('alphabets are complete, and syllable tables have each syllable in its place', async () => {
+	const { language } = await load('/src/lib/languages/index.ts');
+	const tables = (l) => language(l).writing.tables;
+	for (const [l, count, last] of [['English', 26, 'Z z'], ['German', 30, 'ß'], ['French', 26, 'Z z'], ['Spanish', 27, 'Z z'], ['Indonesian', 26, 'Z z'], ['Russian', 33, 'Я я'], ['Ukrainian', 33, 'Я я']]) {
+		const { letters } = tables(l).find((t) => t.compact);
+		assert.deepEqual([new Set(letters.map((x) => x.letter)).size, letters.at(-1).letter], [count, last], l);
+		assert.ok(l === 'English' || letters.every((x) => x.name), `${l} letters have a name`);
+	}
+	// Where a syllable stands: 도 is ㄷ + ㅗ
+	const at = (l, letter) => tables(l).filter((t) => t.heads).flatMap(({ heads: { rows, columns }, letters }) => {
+		assert.equal(letters.length, rows.length * columns.length);
+		const i = letters.findIndex((x) => x?.letter === letter);
+		return i < 0 ? [] : [`${rows[Math.floor(i / columns.length)]} + ${columns[i % columns.length]}`];
+	});
+	assert.deepEqual(['가', '도', '히', '쓰'].map((s) => at('Korean', s)), [['ㄱ + ㅏ'], ['ㄷ + ㅗ'], ['ㅎ + ㅣ'], ['ㅆ + ㅡ']]);
+	assert.deepEqual(['ba', 'zhuang', 'shi', 'xue', 'ju', 'yuan', 'you', 'wen', 'nü', 'er'].map((s) => at('Chinese', s)), [['b + a'], ['zh + uang'], ['sh + -i'], ['x + üe'], ['j + ü'], ['– + üan'], ['– + iu'], ['– + un'], ['n + ü'], ['– + er']]);
+	const pinyin = tables('Chinese').filter((t) => t.heads).flatMap((t) => t.letters).filter(Boolean);
+	assert.deepEqual([pinyin.length, new Set(pinyin.map((x) => x.letter)).size, new Set(pinyin.map((x) => x.word)).size], [398, 398, 398], 'none is lost, and each has a character of its own');
+});
+
 test('grammar follows the language of the deck', async () => {
 	const make = async (language) => (await call('decks', 'POST', { body: { name: `G ${language}`, language } })).body.id;
 	const german = await make('German'), korean = await make('Korean'), auto = await make('Auto');
