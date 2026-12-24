@@ -1,6 +1,7 @@
 // Finds the dictionary words used in a piece of text.
 import { segmentChinese } from "./chinese";
 import { difficulty, findBaseForm, findEntries, type Entry } from "./lookup";
+import { findNames } from "./names";
 import { analyzeJapanese, isEnding, type JapaneseToken } from "./reading";
 import { toHiragana } from "#lib/romaji.ts";
 
@@ -47,7 +48,7 @@ export async function extractWords(text: string, lang: string): Promise<ArticleW
   return [...found.values()];
 }
 
-export interface WordPart { word: string; entry_id?: number; reading?: string | null; translation?: string; common?: boolean }
+export interface WordPart { word: string; entry_id?: number; reading?: string | null; translation?: string; common?: boolean; name?: boolean }
 
 // The words inside Japanese text that isn't one word itself: クリスト教 → クリスト, 教. Parts the dictionary lacks have no entry_id.
 export async function wordParts(text: string): Promise<WordPart[]> {
@@ -78,11 +79,14 @@ export async function wordParts(text: string): Promise<WordPart[]> {
       const word = spellings(i, n).find((s) => entries.has(s))!;
       add(word, entries.get(word), nounReading(tokens.slice(i, i + n)));
       i += n - 1;
-    } else if (tokens[i].pos_detail_1 === "固有名詞" && base(tokens[i]) === tokens[i].basic_form) add(tokens[i].surface_form); // a name, not its kanji
-    else for (const [word, options] of await cutUnknown(tokens[i].surface_form)) add(word, options);
+    } else if (tokens[i].pos_detail_1 === "固有名詞" && base(tokens[i]) === tokens[i].basic_form) {
+      const word = tokens[i].surface_form; // a name, not its kanji
+      const [name] = await findNames(word, 1);
+      parts.push(name ? { word, reading: name.reading, translation: name.meaning, name: true } : { word });
+    } else for (const [word, options] of await cutUnknown(tokens[i].surface_form)) add(word, options);
   }
   const unique = parts.filter((p, i) => parts.findIndex((x) => x.word === p.word) === i);
-  return unique.some((p) => p.entry_id && p.word !== text) ? unique.slice(0, 30) : [];
+  return unique.some((p) => (p.entry_id || p.name) && p.word !== text) ? unique.slice(0, 30) : [];
 }
 
 // Cuts a run the analyzer doesn't know into as few dictionary words as possible: スマホケース → スマホ, ケース

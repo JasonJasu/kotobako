@@ -51,7 +51,7 @@
     await finish();
   }
   async function remove(p: any) {
-    if (!confirm(`Remove the ${p.language} dictionary? Your cards are kept.`)) return;
+    if (!confirm(`Remove ${p.language} ${p.name}? Your cards are kept.`)) return;
     Object.assign(work, { id: p.id, error: '', progress: 'Removing…' });
     try { await api(`/api/dictionaries?id=${p.id}`, 'DELETE'); } catch (e: any) { work.error = e.message; }
     await finish();

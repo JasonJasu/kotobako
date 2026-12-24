@@ -14,7 +14,7 @@ import { toHiragana } from "#lib/romaji.ts";
 
 const DICT_DB_PATH = process.env.DICT_DB_PATH ?? join(process.cwd(), "dictionaries.db");
 
-type Format = "wordnet" | "strokes" | "parts" | "pitch" | "jlpt" | "jmdict" | "kanjidic" | "cedict" | "wiktionary";
+type Format = "wordnet" | "strokes" | "parts" | "pitch" | "jlpt" | "jmdict" | "names" | "kanjidic" | "cedict" | "wiktionary";
 type Source = { format: Format; url: string; level?: number } | { format: Format; repo: string; asset: RegExp };
 interface Pack {
   id: string;
@@ -52,6 +52,15 @@ export const PACKS: Pack[] = [
       { format: "jmdict", repo: JMDICT_REPO, asset: /^jmdict-examples-eng-.*\.json\.tgz$/ },
       { format: "kanjidic", repo: JMDICT_REPO, asset: /^kanjidic2-en-.*\.json\.tgz$/ },
     ],
+  },
+  {
+    id: "jmnedict",
+    language: "Japanese",
+    name: "Names of people and places",
+    downloadMB: 14,
+    credit: "JMnedict © EDRDG, CC BY-SA 4.0",
+    extra: true,
+    sources: [{ format: "names", repo: JMDICT_REPO, asset: /^jmnedict-all-.*\.json\.tgz$/ }],
   },
   {
     id: "pitch-accent",
@@ -150,6 +159,10 @@ async function openDB() {
     `CREATE TABLE IF NOT EXISTS links (entry_id INTEGER, kind TEXT, word TEXT, reading TEXT, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS links_entry ON links(entry_id)`,
     `CREATE INDEX IF NOT EXISTS links_kind ON links(kind) WHERE kind='antonym'`,
+    // Names of people and places; the sound is the reading in hiragana
+    `CREATE TABLE IF NOT EXISTS names (word TEXT, reading TEXT, sound TEXT, kinds TEXT, meaning TEXT, pack TEXT)`,
+    `CREATE INDEX IF NOT EXISTS names_word ON names(word)`,
+    `CREATE INDEX IF NOT EXISTS names_sound ON names(sound)`,
     `CREATE TABLE IF NOT EXISTS strokes (literal TEXT PRIMARY KEY, paths TEXT, pack TEXT)`,
     `CREATE TABLE IF NOT EXISTS parts (literal TEXT, part TEXT, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS parts_lookup ON parts(part, literal)`,
@@ -198,7 +211,7 @@ export async function installedLanguages(): Promise<string[]> {
   return [...new Set(rows.filter((r) => !extras.includes(String(r.id))).map((r) => String(r.language)))];
 }
 
-const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "conjugations", "readings", "strokes", "parts", "synonyms", "contrasts", "links"];
+const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "conjugations", "readings", "strokes", "parts", "synonyms", "contrasts", "links", "names"];
 
 // In small steps, so Kotoba keeps answering while a large dictionary is cleared
 async function clearPack(tx: Transaction, id: string) {
@@ -383,7 +396,7 @@ class Writer {
   pending = 0;
   level = 0; // of the JLPT list being read
   levels = new Map<string, number>(); // JMdict id → JLPT level
-  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], readings: [], strokes: [], parts: [], synonyms: [], contrasts: [], links: [] };
+  private rows: Record<string, InValue[][]> = { entries: [], forms: [], inflections: [], kanji: [], pitch: [], conjugations: [], readings: [], strokes: [], parts: [], synonyms: [], contrasts: [], links: [], names: [] };
   constructor(
     private tx: Transaction,
     private pack: Pack,
@@ -408,6 +421,9 @@ class Writer {
   }
   kanji(literal: string, grade: number | null, meanings: string[], readings: string[], strokes: number | null) {
     this.push("kanji", [literal, grade, meanings.join(", "), readings.join("、"), this.pack.id, strokes]);
+  }
+  name(word: string, reading: string, kinds: string[], meaning: string) {
+    this.push("names", [word, reading, toHiragana(reading), kinds.join(","), meaning, this.pack.id]);
   }
   pitch(word: string, reading: string, accents: number[]) {
     this.entries++;
@@ -556,6 +572,18 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
       const readings: string[] = e.kana.filter((r: any) => r.common && r.appliesToKanji.some((a: string) => a === "*" || a === k.text)).map((r: any) => r.text);
       const distinct = readings.filter((r, i) => readings.findIndex((x) => toHiragana(x) === toHiragana(r)) === i);
       if (distinct.length > 1) w.readings(k.text, distinct);
+    }
+  },
+
+  names(line, w) {
+    if (!line.startsWith('{"id":')) return;
+    const e = JSON.parse(trimRecord(line));
+    const meaning = e.translation.flatMap((t: any) => t.translation).filter((t: any) => t.lang === "eng").map((t: any) => t.text).slice(0, 4).join("; ");
+    if (!meaning) return;
+    const kinds = [...new Set<string>(e.translation.flatMap((t: any) => t.type))];
+    w.entries++;
+    for (const { text } of e.kanji.length ? e.kanji : e.kana) {
+      for (const r of e.kanji.length ? e.kana.filter((r: any) => r.appliesToKanji.some((a: string) => a === "*" || a === text)) : [{ text }]) w.name(text, r.text, kinds, meaning);
     }
   },
 

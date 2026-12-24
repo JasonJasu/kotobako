@@ -12,6 +12,7 @@
   import Pitch from '#lib/components/Pitch.svelte';
   import WorthSaving from '#lib/components/WorthSaving.svelte';
   import SearchHistory from '#lib/components/SearchHistory.svelte';
+  import Names from '#lib/components/Names.svelte';
   import WordList from '#lib/components/WordList.svelte';
   import SimilarWords from '#lib/components/SimilarWords.svelte';
   import Sentence from '#lib/components/Sentence.svelte';
@@ -53,7 +54,8 @@
       const res = await fetch(`/api/dictionary?word=${encodeURIComponent(q)}&lang=${encodeURIComponent(lang)}${entry ? `&entry=${entry}` : ''}`);
       const data = await res.json();
       if (mine !== request) return;
-      rememberSearch(Array.isArray(data) ? data : data.matches ? [] : [data]);
+      const [name] = data.names ?? [];
+      rememberSearch(Array.isArray(data) ? data : data.matches ? [] : data.code === 'name' ? [{ word: name.word, language: data.language, reading: name.reading, translation: name.meaning }] : [data]);
       if (Array.isArray(data)) several = data;
       else if (data.matches) found = data;
       else if (data.error) error = data;
@@ -125,7 +127,10 @@
   <div aria-live="polite" aria-busy={loading}>
   {#if loading}<p class="hint">Looking up <span class="jp">{q}</span>…</p>{/if}
 
-  {#if error}
+  {#if error?.code === 'name'}
+    <Names names={error.names} title="Names: {error.word}" few={8} {address} />
+    <p class="hint">It's only in the name dictionary, not among ordinary words.</p>
+  {:else if error}
     <section>
       <p>{error.code === 'not_found' ? `Not in the ${error.language} dictionary.${error.language === lang && app.decks.some((d: any) => d.language !== error.language) ? ' To look it up in another language, choose a deck in that language above.' : ''}` : error.error}</p>
       <div class="actions">
@@ -134,12 +139,14 @@
         {#each error.suggestions ?? [] as s}<button class="btn jp" onclick={() => open(s)}>{s}</button>{/each}
       </div>
     </section>
+  {/if}
+  {#if error}
     {#if error.containing}<WordList title="Words with {error.word} in them" words={error.containing} {address} />{/if}
     {#if error.parts?.length}
       <h2>Words inside <span class="jp">{error.word}</span></h2>
       <div class="matches">
         {#each error.parts as p (p.word)}
-          {#if p.entry_id}{@render match(p)}{:else}<p><span class="jp">{p.word}</span>: not in the dictionary</p>{/if}
+          {#if p.entry_id || p.name}{@render match(p)}{:else}<p><span class="jp">{p.word}</span>: not in the dictionary</p>{/if}
         {/each}
       </div>
     {/if}
@@ -205,6 +212,7 @@
         {/if}
         {#if single.similar}<SimilarWords similar={single.similar} {address} />{/if}
         {#if single.containing}<WordList title="Words with {single.word} in them" words={single.containing} {address} />{/if}
+        {#if single.names}<Names names={single.names} title="Also a name" few={3} {address} />{/if}
       </div>
       {#if single.conjugation}
         <div>
@@ -221,10 +229,11 @@
   {/if}
 
   {#if found}
-    <h2>“{found.query}” in {found.language}</h2>
+    {#if found.matches.length}<h2>“{found.query}” in {found.language}</h2>{/if}
     <div class="matches">
       {#each found.matches as m (m.entry_id)}{@render match(m)}{/each}
     </div>
+    {#if found.names}<Names names={found.names} title="Names" {address} />{/if}
   {/if}
 
   {#if several.length}

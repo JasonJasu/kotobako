@@ -94,6 +94,13 @@ export async function installSimilar() {
 	return d.importPack('japanese-wordnet', [{ format: 'wordnet', path }]);
 }
 
+export async function installNames() {
+	const d = await load('/src/lib/server/dictionaries.ts');
+	const name = (id, kanji, kana, type, eng) => JSON.stringify({ id: String(id), kanji: kanji.map((text) => ({ text, tags: [] })), kana: kana.map((text) => ({ text, tags: [], appliesToKanji: ['*'] })), translation: [{ type, related: [], translation: [{ lang: 'eng', text: eng }] }] });
+	return d.importPack('jmnedict', [{ format: 'names', path: dictFile('ne.gz', asArray([name(1, ['山田'], ['くまだ'], ['surname'], 'Kumada'), name(2, ['山田'], ['やまだ'], ['place', 'surname'], 'Yamada'),
+		name(3, [], ['トヨタ'], ['company'], 'Toyota'), name(4, ['猫'], ['ねこ'], ['fem'], 'Neko'), name(5, ['山多'], ['やまだ'], ['surname'], 'Yamada')])) }]);
+}
+
 export async function installPitch() {
 	const d = await load('/src/lib/server/dictionaries.ts');
 	const path = join(dir, 'accents.txt');

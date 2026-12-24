@@ -2,6 +2,7 @@ import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
 import { conjugation, present } from "#lib/server/present.ts";
 import { wordParts } from "#lib/server/article.ts";
+import { findNames, nameCard } from "#lib/server/names.ts";
 import { similarWords } from "#lib/server/similar.ts";
 import { getDB } from "#lib/server/db.ts";
 import { findCard } from "#lib/server/study.ts";
@@ -29,6 +30,7 @@ async function lookupWord(word: string, lang: string | null, entry?: number) {
 
 // One word → its data; several → an array in the same order. Misses carry an `error`.
 // A Japanese miss lists the words inside it as `parts`; `containing` has longer words with this one in them.
+// `names` are people and places; code "name" means it's only a name.
 // Latin text that isn't a word in the language is searched as English and romaji → { matches }.
 export async function GET({ url }) {
   const text = (url.searchParams.get("word") ?? "").replace(/[\uFF61-\uFF9F]+/g, (kana) => kana.normalize("NFKC")); // half-width: ｷﾘｽﾄ
@@ -45,29 +47,39 @@ export async function GET({ url }) {
       // "sake" is both: words that mean exactly that come first, then words read that way
       const all = [...english.filter((m) => m.exact).slice(0, romaji.length ? 5 : 20), ...romaji, ...english];
       const matches = all.filter((m, i) => all.findIndex((x) => x.entry_id === m.entry_id) === i).slice(0, 20);
-      if (matches.length) return json({ query, language: lang, matches });
+      const names = lang === "Japanese" ? await findNames(query) : [];
+      if (matches.length || names.length) return json({ query, language: lang, matches, names });
     }
   }
   if (words.length === 1) {
     const data = await lookupWord(words[0], lang, Number(url.searchParams.get("entry")) || undefined);
-    if ("error" in data) return json({ ...data, containing: await containing(data.word, data.language) }, { status: 404 });
+    const names = data.language === "Japanese" ? await findNames(words[0]) : [];
+    if ("error" in data) {
+      const found = names.length && data.code === "not_found" ? { ...data, code: "name", suggestions: [], parts: [] } : data;
+      return json({ ...found, names, containing: await containing(data.word, data.language) }, { status: 404 });
+    }
     const similar = data.language === "Japanese" && data.entry_id ? await similarWords(data.entry_id, data.reading, data.word) : null;
-    return json({ ...data, similar, containing: await containing(data.word, data.language, data.entry_id) });
+    return json({ ...data, similar, names, containing: await containing(data.word, data.language, data.entry_id) });
   }
   const results = [];
   for (const w of words) results.push(await lookupWord(w, await typedLanguage(w, deckLang)));
   return json(results);
 }
 
-// Save a word to a deck. `edits` carries the user's own meaning/translation, if they changed them.
+// Save a word to a deck. `edits` carries the user's own meaning/translation, if they changed them; `name` is the reading of a name.
 export async function POST({ request }) {
   const db = getDB();
-  const { word, deck_id, edits, entry } = await readBody(request, { word: "text", deck_id: "text" });
+  const { word, deck_id, edits, entry, name } = await readBody(request, { word: "text", deck_id: "text", name: "text?" });
   const deck = (await db.execute({ sql: "SELECT language FROM decks WHERE id=?", args: [deck_id] })).rows[0];
   if (!deck) return json({ error: "Deck not found" }, { status: 404 });
 
-  const data = await lookupWord(word, String(deck.language), Number(entry) || undefined);
-  if ("error" in data) return json(data, { status: 404 });
+  let data: any = name ? { word, language: deck.language, code: "not_found", error: "Not in the name dictionary" } : await lookupWord(word, String(deck.language), Number(entry) || undefined);
+  if (data.error && deck.language === "Japanese") {
+    const names = await findNames(word);
+    const found = name ? names.find((n) => n.word === word && n.reading === name) : names[0];
+    if (found) data = nameCard(found);
+  }
+  if (data.error) return json(data, { status: 404 });
   const own = {
     ...(typeof edits?.meaning === "string" && { meaning: edits.meaning }),
     ...(typeof edits?.translation === "string" && { translation: edits.translation }),
