@@ -5,6 +5,7 @@ import { getDictDB, installedLanguages, type Example } from "./dictionaries";
 import { analyzeJapanese } from "./reading";
 import { romajiToKana, toHiragana, toKatakana } from "#lib/romaji.ts";
 import { formMeans } from "./english-forms";
+import { capital, fullSpellings, nearSpellings } from "./german";
 import { pointsTo, possibleRoots } from "./indonesian";
 import { segmentChinese } from "./chinese";
 import { startingEase } from "#lib/srs.ts";
@@ -42,9 +43,10 @@ export async function detectLanguage(word: string, deckLang?: string | null): Pr
   if (/[\uAC00-\uD7AF]/.test(word)) return "Korean";
   if (/[\u0400-\u04FF]/.test(word)) return "Russian";
   for (const lang of await installedLanguages()) {
-    if (["French", "Spanish", "English", "Indonesian"].includes(lang) && (await findBaseForm(word, lang, false))) return lang;
+    if (["French", "Spanish", "English", "Indonesian", "German"].includes(lang) && (await findBaseForm(word, lang, false))) return lang;
   }
   if (/[ñ¡¿áíóú]/i.test(word)) return "Spanish";
+  if (/[äöß]/i.test(word)) return "German";
   return /[^\x00-\x7F]/.test(word) ? "French" : "English";
 }
 
@@ -90,6 +92,7 @@ export async function splitWords(text: string, lang: string): Promise<string[]> 
       for (; n > 1; n--) {
         const phrase = parts.slice(i, i + n).join(" ");
         if ((await isForm(phrase, lang)) || (await isForm(phrase.toLowerCase(), lang))) break;
+        if (lang === "German" && (await baseWords(phrase, lang)).length) break; // steht auf
       }
       out.push(parts.slice(i, i + n).join(" "));
       i += n;
@@ -103,6 +106,11 @@ export async function splitWords(text: string, lang: string): Promise<string[]> 
 export async function findBaseForm(word: string, lang: string, guess = true): Promise<string | null> {
   const lower = word.toLowerCase();
   for (const form of new Set([word, lower])) {
+    if (lang === "German") {
+      // Tage is far more often days than the rare word with this spelling, and Jungen are boys, not jungen
+      const [base] = await baseWords(form, lang);
+      if (base && (!(await isForm(form, lang)) ? form !== lower : await outweighs(base, form))) return base;
+    }
     if (!(await isForm(form, lang))) continue;
     if (lang !== "English") return form;
     const [base] = await baseWords(form, lang);
@@ -127,11 +135,53 @@ export async function findBaseForm(word: string, lang: string, guess = true): Pr
     return null;
   }
 
-  for (const form of new Set([word, lower])) {
+  if (lang === "German") {
+    // Nouns have a capital, which is often left out. "macht" is still a form of machen first, and "haus" is hardly one of hausen.
+    const noun = capital(lower);
+    const [verb] = word === lower ? await baseWords(lower, lang) : [];
+    if (word !== noun && (await isForm(noun, lang)) && (!verb || (await contentSize(noun, lang)) > (await contentSize(verb, lang)))) return noun;
+  }
+  for (const form of new Set([word, lower, ...(lang === "German" ? [capital(lower)] : [])])) {
     const [base] = await baseWords(form, lang);
     if (base) return base;
   }
+  if (guess && lang === "German") {
+    const spellings = fullSpellings(word).flatMap((s) => [...new Set([s, capital(s)])]);
+    const known = await findEntries(spellings, lang);
+    for (const s of spellings) if (known.has(s)) return s;
+    for (const s of spellings) {
+      const [base] = await baseWords(s, lang); // Haeuser
+      if (base) return base;
+    }
+  }
   return guess && lang === "Indonesian" ? indonesianRoot(word) : null;
+}
+
+// Whether a German form is likelier to be meant as part of `base` than as its own entry
+async function outweighs(base: string, form: string): Promise<boolean> {
+  if ((base === base.toLowerCase()) !== (form === form.toLowerCase())) return false;
+  const { rows } = await (await getDictDB()).execute({
+    sql: "SELECT e.word_class, f.rank FROM forms f JOIN entries e ON e.id=f.entry_id WHERE f.language='German' AND f.form=? ORDER BY f.rank, e.id LIMIT 1", args: [form],
+  });
+  if (rows[0].rank as number < 0 || !["noun", "verb", "adjective"].includes(String(rows[0].word_class))) return false;
+  return (await contentSize(base, "German")) >= 4 * (await contentSize(form, "German"));
+}
+
+// How much the dictionary says about a word, which is more for common ones
+async function contentSize(form: string, lang: string): Promise<number> {
+  const { rows } = await (await getDictDB()).execute({
+    sql: "SELECT SUM(json_array_length(e.senses) + json_array_length(e.examples)) size FROM forms f JOIN entries e ON e.id=f.entry_id WHERE f.language=? AND f.form=?", args: [lang, form],
+  });
+  return Number(rows[0].size ?? 0);
+}
+
+// German words that differ from what was typed only in a capital or an umlaut: schon and schön, essen and das Essen
+export async function lookAlikes(typed: string, word: string): Promise<FoundWord[]> {
+  const swap = (w: string) => (w === w.toLowerCase() ? capital(w) : w.toLowerCase());
+  const tries = [...new Set([typed, word].flatMap((w) => [w, swap(w), ...nearSpellings(w), ...nearSpellings(swap(w))]))].filter((w) => w !== word && w !== typed);
+  const entries = await findEntries(tries, "German");
+  return tries.flatMap((w) => (entries.has(w) ? [entries.get(w)![0]] : [])).filter((e) => !pointsTo(JSON.parse(e.senses)[0])).slice(0, 4)
+    .map((e) => ({ entry_id: e.id, word: e.word, reading: e.reading, translation: JSON.parse(e.senses)[0] }));
 }
 
 async function indonesianRoot(word: string): Promise<string | null> {
@@ -172,6 +222,17 @@ async function baseWords(form: string, lang: string): Promise<string[]> {
           GROUP BY i.lemma ORDER BY i.n>1 DESC, size DESC, i.lemma`, // listed once is often dialect or a misspelling
     args: [lang, form, lang],
   });
+  if (lang === "German" && rows.length > 1) {
+    // führt is from führen before fahren, though fahren has the longer entry
+    const shared = (r: (typeof rows)[number]) => {
+      const lemma = String(r.lemma).replaceAll("ß", "ss"), typed = form.replaceAll("ß", "ss");
+      let n = 0;
+      while (n < lemma.length && lemma[n] === typed[n]) n++;
+      return n;
+    };
+    const closer = rows.find((r) => String(r.lemma).replaceAll("ß", "ss") === form) ?? rows.find((r) => Number(r.size) >= 3 && shared(r) >= shared(rows[0]) + 2);
+    if (closer) rows.unshift(...rows.splice(rows.indexOf(closer), 1));
+  }
   return rows.filter((r, i) => !i || (Number(r.n) > 1 && Number(r.size) >= 10)).map((r) => String(r.lemma));
 }
 
@@ -192,13 +253,19 @@ export async function lookup(word: string, lang: string, entryId = 0): Promise<W
     const form = base === word ? word : lower;
     forms.form_of = (await baseWords(form, lang)).filter((b) => b !== base && formMeans(form, b) !== "own").slice(0, 2);
   }
+  if (lang === "German") {
+    if (base !== word) {
+      const own = (await db.execute({ sql: "SELECT entry_id FROM forms WHERE language=? AND form=? ORDER BY rank, entry_id LIMIT 1", args: [lang, word] })).rows[0];
+      if (own) forms.own_entry = Number(own.entry_id);
+    } else forms.form_of = (await baseWords(word, lang)).filter((b) => b !== "der").slice(0, 2); // weiß: also from wissen
+  }
   const rows = (await db.execute({
     sql: `SELECT e.*, f.reading FROM forms f JOIN entries e ON e.id=f.entry_id
           WHERE f.language=? AND f.form=? ORDER BY e.id=? DESC, f.rank, e.id LIMIT 6`,
     args: [lang, base, entryId],
   })).rows as any[];
   const [top, ...rest] = rows;
-  const senses: string[] = lang === "Indonesian" ? await explain(JSON.parse(top.senses).slice(0, 5), lang) : JSON.parse(top.senses);
+  const senses: string[] = ["Indonesian", "German"].includes(lang) ? await explain(JSON.parse(top.senses).slice(0, 5), lang) : JSON.parse(top.senses);
   const examples = (JSON.parse(top.examples) as Example[]).slice(0, 2);
   return {
     entry_id: top.id,
@@ -275,15 +342,15 @@ export async function searchEnglish(query: string, lang: string): Promise<Englis
     args: [q.split(" ").map((t) => `"${t}"`).join(" "), lang],
   })).rows as any[];
   const best = rows
-    .map((row) => ({ row, ...scoreSenses(JSON.parse(row.senses), q) }))
+    .map((row) => ({ row, ...scoreSenses(JSON.parse(row.senses), q, ["Japanese", "Chinese"].includes(lang) ? "; " : /[;,] (?![^(]*\))/) }))
     .map((m) => ({ ...m, score: m.score + (m.row.common ? 30 : 0) + m.row.examples * 2 }))
     .sort((a, b) => b.score - a.score)
-    .slice(0, ["Chinese", "Indonesian"].includes(lang) ? 100 : 20);
+    .slice(0, ["Chinese", "Indonesian", "German"].includes(lang) ? 100 : 20);
   if (!best.length) return [];
-  if (lang === "Indonesian") {
-    // This dictionary doesn't say which words are common either, but common ones are in many of its example sentences
+  if (lang === "Indonesian" || lang === "German") {
+    // These dictionaries don't say which words are common either, but common ones are in many of its example sentences
     const seen = await exampleWords(lang);
-    for (const m of best) m.score += Math.min(6, Math.log2(1 + (seen.get(m.row.word) ?? 0))) * 8;
+    for (const m of best) m.score += Math.min(6, Math.log2(1 + (seen.get(m.row.word.toLowerCase()) ?? 0))) * 8;
     best.sort((a, b) => b.score - a.score).splice(20);
   }
   if (lang === "Chinese") {
@@ -331,9 +398,9 @@ async function exampleWords(lang: string): Promise<Map<string, number>> {
 }
 
 // A meaning that is exactly the query beats one that mentions it, and earlier meanings beat later ones
-function scoreSenses(senses: string[], q: string) {
+function scoreSenses(senses: string[], q: string, between: string | RegExp) {
   let best = { score: 0, sense: senses[0], exact: false };
-  senses.forEach((sense, i) => sense.split("; ").forEach((gloss, j) => {
+  senses.forEach((sense, i) => sense.split(between).forEach((gloss, j) => {
     const g = normalizeGloss(gloss);
     const score = g === q ? 100 - i * 10 - j * 3
       : ` ${g} `.includes(` ${q} `) ? 45 - i * 5 - j - Math.min(g.length - q.length, 20)

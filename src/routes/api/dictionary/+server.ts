@@ -2,14 +2,15 @@ import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
 import { conjugation, present } from "#lib/server/present.ts";
 import { wordParts } from "#lib/server/article.ts";
+import { compoundParts } from "#lib/server/german.ts";
 import { findNames, nameCard } from "#lib/server/names.ts";
 import { similarWords } from "#lib/server/similar.ts";
 import { getDB } from "#lib/server/db.ts";
 import { findCard } from "#lib/server/study.ts";
 import { toHiragana } from "#lib/romaji.ts";
-import { containing, detectLanguage, findBaseForm, hasDictionary, lookup, saveCard, searchEnglish, searchRomaji, splitWords, suggest, typedLanguage } from "#lib/server/lookup.ts";
+import { containing, detectLanguage, findBaseForm, hasDictionary, lookAlikes, lookup, saveCard, searchEnglish, searchRomaji, splitWords, suggest, typedLanguage } from "#lib/server/lookup.ts";
 
-const LATIN = ["French", "Spanish", "Indonesian"];
+const LATIN = ["French", "Spanish", "Indonesian", "German"];
 
 async function lookupWord(word: string, lang: string | null, entry?: number) {
   const language = await detectLanguage(word, lang);
@@ -27,12 +28,13 @@ async function lookupWord(word: string, lang: string | null, entry?: number) {
   const suggestions = await suggest(word, language);
   // A short kana word that resembles another is a typo, and splitting it gives nonsense
   const typo = suggestions.length > 0 && /^[\u3040-\u30FF]{1,7}$/.test(word);
-  return { word, language, code: "not_found", error: "Not in the dictionary", suggestions, parts: language === "Japanese" && !typo ? await wordParts(word) : [] };
+  return { word, language, code: "not_found", error: "Not in the dictionary", suggestions, parts: language === "German" ? await compoundParts(word) : language === "Japanese" && !typo ? await wordParts(word) : [] };
 }
 
 // One word → its data; several → an array in the same order. Misses carry an `error`.
 // A Japanese miss lists the words inside it as `parts`; `containing` has longer words with this one in them.
 // `english` has words that mean what was typed, if it is also an English word.
+// `alike` has German words with the same letters: schon, schön.
 // `names` are people and places; code "name" means it's only a name.
 // Latin text that isn't a word in the language is searched as English and romaji → { matches }.
 export async function GET({ url }) {
@@ -54,7 +56,7 @@ export async function GET({ url }) {
       const matches = all.filter((m, i) => all.findIndex((x) => x.entry_id === m.entry_id) === i).slice(0, 20);
       const names = lang === "Japanese" ? await findNames(query) : [];
       // makanannya is no English word, so what is left of it without its endings is a better answer than a loose match
-      const guessed = lang === "Indonesian" && words.length === 1 && !matches.some((m) => m.exact) && (await findBaseForm(words[0], lang));
+      const guessed = ["Indonesian", "German"].includes(lang) && words.length === 1 && !matches.some((m) => m.exact) && (await findBaseForm(words[0], lang));
       if (!guessed && (matches.length || names.length)) return json({ query, language: lang, matches, names });
     }
   }
@@ -68,7 +70,8 @@ export async function GET({ url }) {
     const similar = data.language === "Japanese" && data.entry_id ? await similarWords(data.entry_id, data.reading, data.word) : null;
     // "cat" is paint in Indonesian, but may have been meant in English
     const english = LATIN.includes(data.language) ? (await searchEnglish(query, data.language)).filter((m) => m.exact && m.entry_id !== data.entry_id).slice(0, 5) : [];
-    return json({ ...data, similar, names, english, containing: await containing(data.word, data.language, data.entry_id) });
+    const alike = data.language === "German" ? await lookAlikes(words[0], data.word) : [];
+    return json({ ...data, similar, names, english, alike, containing: await containing(data.word, data.language, data.entry_id) });
   }
   const results = [];
   for (const w of words) results.push(await lookupWord(w, await typedLanguage(w, deckLang)));

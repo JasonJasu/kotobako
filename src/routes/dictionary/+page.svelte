@@ -211,6 +211,7 @@
           <div class="actions">{#each single.words as w}<a class="btn jp" href={address(w)}>{w}</a>{/each}</div>
         {/if}
         {#if single.similar}<SimilarWords similar={single.similar} {address} />{/if}
+        {#if single.alike}<WordList title="Easily confused with" words={single.alike} {address} />{/if}
         {#if single.english}<WordList title="If you meant the English word “{q}”" words={single.english} {address} />{/if}
         {#if single.containing}<WordList title="Words with {single.word} in them" words={single.containing} {address} />{/if}
         {#if single.names}<Names names={single.names} title="Also a name" few={3} {address} />{/if}

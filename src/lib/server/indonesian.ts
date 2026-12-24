@@ -43,7 +43,7 @@ export function possibleRoots(word: string): string[] {
 // "active of baca", "alternative spelling of gua": a meaning that only points at another word
 export function pointsTo(sense: string): string | null {
   const m = sense.match(/^(?:\([^)]*\) )?([a-z][a-z,\/ -]*) of [“"]?([\p{L}-]+)[”"]?[.;]?$/iu);
-  const words = /^(active|passive|basic|imperative|infinitive|informal|colloquial|alternative|nonstandard|superseded|obsolete|archaic|dated|synonym|contraction|clipping|apocopic|syncopic|apheretic|prokem|misspelling|stative|causative|jussive|reflexive|plural|female equivalent|equative|superlative)\b/i;
+  const words = /^(active|passive|basic|imperative|infinitive|informal|colloquial|alternative|nonstandard|superseded|obsolete|archaic|dated|synonym|contraction|clipping|apocopic|syncopic|apheretic|prokem|misspelling|stative|causative|jussive|reflexive|plural|female equivalent|feminine equivalent|nominalization|gerund|equative|superlative)\b/i;
   return m && words.test(m[1]) ? m[2] : null;
 }
 

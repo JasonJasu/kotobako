@@ -18,7 +18,7 @@ export interface ArticleWord {
 
 const MAX_SENTENCE = 100;
 const MAX_COMPOUND = 5; // tokens
-const LOCALES: Record<string, string> = { Japanese: "ja", Chinese: "zh", Korean: "ko", Indonesian: "id", French: "fr", Spanish: "es", Russian: "ru", English: "en" };
+const LOCALES: Record<string, string> = { Japanese: "ja", Chinese: "zh", Korean: "ko", Indonesian: "id", German: "de", French: "fr", Spanish: "es", Russian: "ru", English: "en" };
 
 export async function extractWords(text: string, lang: string): Promise<ArticleWord[]> {
   const locale = LOCALES[lang] ?? "en";

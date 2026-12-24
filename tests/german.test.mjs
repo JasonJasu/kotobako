@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { call, cleanup, dictFile, load, openDatabase } from './setup.mjs';
+
+const look = async (word) => (await call('dictionary', 'GET', { query: { word, lang: 'German' } })).body;
+let deck;
+before(async () => {
+	await openDatabase();
+	const noun = (word, g, plural, ...glosses) => ({ word, pos: 'noun', senses: glosses.map((x) => ({ glosses: [x] })), sounds: [{ ipa: '/x/' }], head_templates: [{ expansion: `${word} ${g} (strong)` }], forms: plural ? [{ form: plural, tags: ['plural'] }] : [] });
+	const entry = (word, pos, glosses, forms = []) => ({ word, pos, senses: glosses.map((x) => ({ glosses: [x] })), forms: forms.map((form) => ({ form, tags: ['x'] })) });
+	const stub = (word, pos, gloss, base) => ({ word, pos, senses: [{ glosses: [gloss], form_of: [{ word: base }] }] });
+	const rows = [noun('Haus', 'n', 'Häuser', 'house, building', 'dynasty'), entry('hausen', 'verb', ['to dwell'], ['haus']), noun('Bett', 'n', 'Betten', 'bed'), noun('Krankenhaus', 'n', 'Krankenhäuser', 'hospital'), noun('Leute', 'pl', '', 'people'),
+		noun('Teil', 'm or n', 'Teile', 'part'), noun('Arbeit', 'f', 'Arbeiten', 'work'), noun('Zeit', 'f', 'Zeiten', 'time'), noun('Karte', 'f', 'Karten', 'card'), entry('fahren', 'verb', ['to go, to drive'], ['fuhr']),
+		entry('machen', 'verb', ['to make', 'to do', 'to matter'], ['macht']), noun('Macht', 'f', 'Mächte', 'power'), entry('schon', 'adv', ['already']), entry('schön', 'adj', ['beautiful, lovely']), entry('groß', 'adj', ['big']),
+		entry('aufstehen', 'verb', ['to get up'], ['steht auf', 'werde aufstehen']), entry('essen', 'verb', ['to eat']), noun('Essen', 'n', '', 'food'), noun('Bank', 'f', 'Bänke', 'bench'), noun('Bank', 'f', 'Banken', 'bank (financial institution)'),
+		noun('Lehrer', 'm', 'Lehrer', 'teacher'), entry('Deutschland', 'name', ['Germany (a country in Central Europe)']), entry('Müller', 'name', ['a surname']), noun('Strass', 'm', 'Strasse', 'rhinestone', 'b'), entry('sein', 'verb', ['forms the perfect', 'to exist'], ['war']), entry('sein', 'det', ['his']), entry('ich', 'pron', ['I'], ['mich', 'dich']), entry('du', 'pron', ['you'], ['mich']),
+		stub('mich', 'pron', 'accusative of ich: me', 'ich'), stub('seine', 'det', 'plural', 'sein'), stub('das', 'article', 'neuter singular of der: the', 'der'), entry('das', 'pron', ['who, that']), entry('der', 'article', ['masculine article']),
+		{ ...stub('Strasse', 'noun', 'Switzerland and Liechtenstein standard spelling of Straße', ''), senses: [{ glosses: ['Switzerland and Liechtenstein standard spelling of Straße'], alt_of: [{ word: 'Straße' }] }] }, noun('Straße', 'f', 'Straßen', 'street'),
+		{ ...noun('Tag', 'm', 'Tage', 'day', 'daylight', 'era', 'c', 'd') }, noun('Tage', 'pl', '', 'period'), entry('führen', 'verb', ['to lead', 'b', 'c', 'd', 'e'], ['führt']), entry('fahren', 'verb', ['a', 'b', 'c', 'd', 'e', 'f'], ['führt']), { ...noun('Lehrerin', 'f', 'Lehrerinnen'), senses: [{ glosses: ['female equivalent of Lehrer'], form_of: [{ word: 'Lehrer' }] }] }];
+	const d = await load('/src/lib/server/dictionaries.ts');
+	await d.importPack('wiktionary-german', [{ format: 'wiktionary', path: dictFile('de.gz', rows.map((r) => JSON.stringify(r)).join('\n')) }]);
+	deck = (await call('decks', 'POST', { body: { name: 'Deutsch', language: 'German' } })).body.id;
+});
+after(cleanup);
+
+test('nouns come with their article and plural', async () => {
+	assert.equal((await look('Haus')).reading, 'das Haus, die Häuser · /x/');
+	assert.equal((await look('Leute')).reading, 'die Leute (plural) · /x/');
+	assert.equal((await look('Teil')).reading, 'der/das Teil, die Teile · /x/');
+	assert.equal((await look('schön')).reading, null);
+	assert.equal((await look('Bank')).translation, 'bank (financial institution)', 'the everyday one first');
+	assert.equal((await look('Lehrerin')).meaning, 'female equivalent of Lehrer: teacher');
+});
+
+test('finds forms, missing capitals and spellings without umlauts', async () => {
+	const expected = { Häuser: 'Haus', häuser: 'Haus', haus: 'Haus', macht: 'machen', Macht: 'Macht', fuhr: 'fahren', schoen: 'schön', gross: 'groß', Haeuser: 'Haus', hauser: 'Haus', schon: 'schon', 'steht auf': 'aufstehen', Schon: 'schon', strasse: 'Straße', Tage: 'Tag', führt: 'führen' };
+	const found = {};
+	for (const word of Object.keys(expected)) found[word] = (await look(word)).word;
+	assert.deepEqual(found, expected);
+	assert.deepEqual((await look('schon')).alike.map((w) => w.word), ['schön']);
+	assert.deepEqual((await look('macht')).alike.map((w) => w.word), ['Macht']);
+	assert.deepEqual((await look('essen')).alike.map((w) => w.word), ['Essen']);
+});
+
+test('pronouns and small words keep their own meaning', async () => {
+	const meaning = async (word) => (await look(word)).translation;
+	assert.deepEqual([await meaning('mich'), await meaning('seine'), await meaning('das'), await meaning('sein')], ['accusative of ich: me', 'form of sein: his, its', 'neuter singular of der: the', 'to be']);
+	assert.equal(await meaning('der'), 'the');
+	assert.equal(await meaning('Deutschland'), 'Germany (a country in Central Europe)');
+	assert.ok((await look('Müller')).error);
+	assert.ok((await look('Tage')).own_entry, 'the rare word stays one click away');
+});
+
+test('splits long words', async () => {
+	const parts = async (word) => (await look(word)).parts.map((p) => p.word);
+	assert.deepEqual(await parts('Krankenhausbett'), ['Krankenhaus', 'Bett']);
+	assert.deepEqual(await parts('Krankenhausbetten'), ['Krankenhaus', 'Bett']);
+	assert.deepEqual(await parts('Arbeitszeit'), ['Arbeit', 'Zeit']);
+	assert.deepEqual(await parts('Fahrkarte'), ['fahren', 'Karte']);
+	assert.deepEqual(await parts('Quatschwort'), []);
+});
+
+test('English search, word lists and typed answers', async () => {
+	assert.equal((await look('house')).matches[0].word, 'Haus');
+	assert.equal((await look('to drive')).matches[0].word, 'fahren');
+	const { body } = await call('import', 'POST', { body: { words: 'steht auf, Häuser', deck_id: deck } });
+	assert.deepEqual(body.trim().split('\n\n').map((e) => JSON.parse(e.slice(6)).word), ['aufstehen', 'Haus', undefined]);
+	const { isCorrect } = await load('/src/lib/answer.ts');
+	for (const typed of ['Haus', 'haus', 'das Haus']) assert.ok(isCorrect(typed, ['Haus'], 'German'), typed);
+	assert.ok(isCorrect('schoen', ['schön'], 'German') && isCorrect('gross', ['groß'], 'German') && !isCorrect('schon', ['schön'], 'German') && !isCorrect('das', ['Haus'], 'German'));
+});

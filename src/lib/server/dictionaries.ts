@@ -11,6 +11,7 @@ import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
 import type { Kind } from "#lib/conjugate.ts";
 import { toHiragana } from "#lib/romaji.ts";
+import { formMeaning, germanRank, isPlace, onlyAnother, PERSONAL, plainMeaning, withArticle } from "./german";
 import { NOT_A_FORM, PLAIN_MEANING, pointsTo, USUAL_CLASS } from "./indonesian";
 
 const DICT_DB_PATH = process.env.DICT_DB_PATH ?? join(process.cwd(), "dictionaries.db");
@@ -103,6 +104,7 @@ export const PACKS: Pack[] = [
   },
   wiktionary("Korean", 22),
   wiktionary("Indonesian", 11),
+  wiktionary("German", 99),
   wiktionary("French", 59),
   wiktionary("Spanish", 103),
   wiktionary("Russian", 91),
@@ -628,23 +630,39 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
   wiktionary(line, w) {
     if (!line.startsWith("{")) return;
     const e = JSON.parse(line);
-    if (!e.word || ["name", "character", "symbol", "romanization"].includes(e.pos)) return;
+    const place = w.language === "German" && isPlace(e);
+    if (!e.word || (["name", "character", "symbol", "romanization"].includes(e.pos) && !place)) return;
     const word = plainForm(e.word);
     const senses: string[] = [];
     const labels: string[] = [];
     const examples: Example[] = [];
     let dated = true;
+    const isGerman = w.language === "German";
+    let isPronoun = false; // mich, dem, seine
     for (const s of e.senses ?? []) {
       const base = s.form_of?.[0]?.word;
       if (base) {
         w.inflection(word, plainForm(base));
         // These differ in meaning from the word they come from: siswi is a female siswa
-        if (w.language !== "Indonesian" || !/^(female|equative|superlative)/.test(s.glosses?.at(-1) ?? "")) continue;
+        const meaning = isGerman && base !== word ? formMeaning(e.pos, s.glosses?.at(-1) ?? "", base) : null;
+        if (meaning && !senses.includes(meaning)) {
+          senses.push(meaning);
+          labels.push("");
+          dated = false;
+          isPronoun ||= e.pos !== "noun";
+        }
+        if (w.language !== "Indonesian" || !/^(female|feminine|equative|superlative)/.test(s.glosses?.at(-1) ?? "")) continue;
       }
       const gloss = s.glosses?.at(-1);
       if (!gloss) continue;
+      const other = isGerman ? onlyAnother(gloss) : null;
+      if (other) {
+        if (other.toLowerCase() !== word.toLowerCase()) w.inflection(word, plainForm(other));
+        continue;
+      }
       senses.push(gloss);
-      labels.push(wiktionaryLabel(s));
+      const label = wiktionaryLabel(s);
+      labels.push(isGerman && /infinitive/.test(label) ? "" : label);
       if (!s.tags?.some((t: string) => ["archaic", "obsolete", "dated", "rare"].includes(t))) dated = false;
       for (const x of s.examples ?? []) {
         if (x.text && x.text.length < 160) examples.push({ text: x.text, en: x.english ?? x.translation });
@@ -655,16 +673,31 @@ const PARSERS: Record<Format, (line: string, w: Writer) => void> = {
       senses.unshift(PLAIN_MEANING[word]);
       labels.unshift("");
     }
+    const plain = isGerman && plainMeaning(word, e.pos);
+    if (plain) {
+      senses.unshift(plain);
+      labels.unshift("");
+    }
     let romanized: string | undefined;
+    const listed = new Set<string>(); // German tables repeat the same form for every case
     for (const f of e.forms ?? []) {
       const tags: string[] = f.tags ?? [];
+      if (isGerman) {
+        if (listed.has(f.form) || (e.pos === "pron" && PERSONAL.has(word))) continue;
+        listed.add(f.form);
+        // aufstehen: er steht auf
+        const apart = f.form?.match(/^[^\s]+ ([^\s]+)$/)?.[1];
+        if (e.pos === "verb" && apart && apart.length > 1 && word.startsWith(apart)) w.inflection(f.form, word);
+        if (e.pos === "adj" && /^am [^\s]+$/.test(f.form ?? "")) w.inflection(f.form, word); // am besten
+      }
       if (tags.includes("romanization")) romanized ??= f.form;
       else if (f.form && !/[\s-]/.test(f.form) && !tags.some((t) => ["table-tags", "inflection-template", "class"].includes(t)))
         w.inflection(plainForm(f.form), word);
     }
-    const reading = romanized ?? e.sounds?.find((s: any) => s.ipa)?.ipa ?? null;
-    const wordClass = ({ noun: "noun", verb: "verb", adj: "adjective", adv: "adverb", phrase: "expression", proverb: "expression", intj: "expression" } as Record<string, string>)[e.pos] ?? "other";
-    w.entry({ word, wordClass, senses, labels, examples, forms: [{ form: word, reading, rank: (dated ? 20 : 0) + (w.language === "Indonesian" ? indonesianRank(word, e.pos, senses) : 0) }] });
+    const ipa = e.sounds?.find((s: any) => s.ipa)?.ipa ?? null;
+    const reading = romanized ?? ((isGerman && [withArticle(e), ipa].filter(Boolean).join(" · ")) || ipa);
+    const wordClass = ({ noun: "noun", name: "noun", verb: "verb", adj: "adjective", adv: "adverb", phrase: "expression", proverb: "expression", intj: "expression" } as Record<string, string>)[e.pos] ?? "other";
+    w.entry({ word, wordClass, senses, labels, examples, forms: [{ form: word, reading, rank: (dated ? 20 : 0) + (w.language === "Indonesian" ? indonesianRank(word, e.pos, senses) : isGerman ? (isPronoun ? (e.pos === "article" ? -4 : -3) : germanRank(word, e.pos, senses) + (place || senses.every((s) => pointsTo(s)) ? 5 : 0)) : 0) }] });
   },
 };
 
