@@ -14,11 +14,11 @@ const likeEnglish = (lang: string) => language(lang).latin && !language(lang).ex
 // Typed in Latin letters, with the marks of romaji or pinyin: rāmen, nǐ hǎo. In a language with Latin letters, é and ö are its own.
 const inLatin = (text: string, lang: string) => /[a-z]/i.test(text) && (language(lang).latin ? /^[\x20-\x7Eāēōūâêôû]*$/i : /^[\x20-\x7E\p{Script=Latin}\p{M}’ʹʺ]*$/u).test(text);
 
-// A word that the language itself writes in Latin letters: DVD. Wiktionary also lists some words by how they sound, such as boda.
+// A word that the language itself writes in Latin letters: DVD. Wiktionary also lists some words by how they sound, such as saram, in small letters.
 async function ownInLatin(word: string, lang: string) {
   const own = await listed(word, lang);
   if (!own || !rules(lang).wiktionary) return own;
-  return (await findEntries([own], lang)).get(own)!.some((e) => e.word.toLowerCase() === word.toLowerCase()) ? own : null;
+  return (await findEntries([own], lang)).get(own)!.some((e) => /[A-Z]/.test(e.word) && e.word.toLowerCase() === word.toLowerCase()) ? own : null;
 }
 
 async function lookupWord(word: string, lang: string | null, entry?: number) {
