@@ -40,3 +40,20 @@ test('Chinese characters have strokes of their own', async () => {
 	assert.match((await strokes('直', 'Chinese')).error, /install Stroke order under/);
 	assert.deepEqual(await strokes('直', 'Japanese'), ['M1,1c1,1']);
 });
+
+test('traditional characters are drawn as in Taiwan, and simplified ones as in China', async () => {
+	const { importPack } = await load('/src/lib/server/dictionaries.ts');
+	const file = (name, ...drawings) => {
+		writeFileSync(join(dir, name), drawings.map(([character, n]) => JSON.stringify({ character, strokes: Array(n).fill('M 0 900 Z'), medians: Array(n).fill([[0, 900], [512, 900]]) })).join('\n'));
+		return join(dir, name);
+	};
+	const n = await importPack('chinese-strokes', [
+		{ format: 'brush-traditional', path: file('hant.txt', ['過', 13], ['骨', 10]) },
+		{ format: 'brush', path: file('hans.txt', ['過', 11], ['骨', 9], ['过', 6]) },
+		{ format: 'brush', path: file('more.txt', ['过', 7], ['聖', 13]) }
+	]);
+	assert.equal(n, 4, 'each character counts once');
+	const counts = [];
+	for (const c of '過骨过聖') counts.push((await strokes(c, 'Chinese')).length);
+	assert.deepEqual(counts, [13, 9, 6, 13]);
+});

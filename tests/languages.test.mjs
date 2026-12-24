@@ -97,13 +97,18 @@ test('makes a deck of the words used most', async () => {
 });
 
 test('Chinese decks have character pages, other languages none', async () => {
-	const lines = '好 好 [hao3] /good/well/\n好 好 [hao4] /to be fond of/\n你好 你好 [ni3 hao3] /hello/\n好人 好人 [hao3 ren2] /good person/';
+	const lines = '好 好 [hao3] /good/well/\n好 好 [hao4] /to be fond of/\n你好 你好 [ni3 hao3] /hello/\n好人 好人 [hao3 ren2] /good person/\n發 发 [fa1] /to send out/\n髮 发 [fa4] /hair/\n發明 发明 [fa1 ming2] /to invent/\n頭髮 头发 [tou2 fa5] /hair/';
 	await (await load('/src/lib/server/dictionaries.ts')).importPack('cc-cedict', [{ format: 'cedict', path: dictFile('zh.gz', lines) }]);
 	const { body: { id } } = await call('decks', 'POST', { body: { name: 'Z', language: 'Chinese' } });
 	await call('dictionary', 'POST', { body: { word: '你好', deck_id: id } });
 	assert.deepEqual((await call('kanji', 'GET', { query: { deck_id: id } })).body, [{ literal: '好', meanings: 'good, well, to be fond of', words: 1 }]);
 	const { body } = await call('kanji', 'GET', { query: { deck_id: id, char: '好' } });
 	assert.deepEqual([body.language, body.readings, body.words.map((w) => [w.word, w.in_deck]).sort()], ['Chinese', 'hǎo、hào', [['你好', true], ['好人', false]]]);
+	assert.deepEqual(body.written, [], 'written the same in traditional Chinese');
+	// 发 is 發 or 髮, and each has its own words
+	const page = async (char) => { const { written, words } = (await call('kanji', 'GET', { query: { deck_id: id, char } })).body; return [written.map((w) => [w.label, ...w.characters]), words.map((w) => w.word).sort()]; };
+	assert.deepEqual(await page('发'), [[['Traditional', '發', '髮']], ['发明', '头发']]);
+	assert.deepEqual(await page('髮'), [[['Simplified', '发']], ['頭髮']]);
 });
 
 test('Russian words are found without their stress marks', async () => {

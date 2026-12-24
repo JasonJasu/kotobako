@@ -5,7 +5,7 @@ import { findEntries } from "#lib/server/entries.ts";
 import { levels } from "#lib/server/packs.ts";
 import type { Character, CharacterWord, LanguageRules } from "../server";
 import { GRAMMAR } from "./grammar";
-import { strokeOrder } from "./strokes";
+import { strokeOrder, traditionalStrokes } from "./strokes";
 import { USUAL } from "./usual";
 
 const MAX_WORD = 8;
@@ -65,12 +65,22 @@ async function existing(forms: string[]): Promise<Set<string>> {
 // What single characters mean and how they are read
 async function characters(text: string): Promise<Character[]> {
   const list = [...new Set(text.match(/\p{Script=Han}/gu) ?? [])], found = await findEntries(list, "Chinese");
-  const drawn = (await (await getDictDB()).execute({ sql: "SELECT literal, json_array_length(paths) n FROM strokes WHERE language=? AND literal IN (SELECT value FROM json_each(?))", args: ["Chinese", JSON.stringify(list)] })).rows;
+  const db = await getDictDB();
+  const drawn = (await db.execute({ sql: "SELECT literal, json_array_length(paths) n FROM strokes WHERE language=? AND literal IN (SELECT value FROM json_each(?))", args: ["Chinese", JSON.stringify(list)] })).rows;
   const strokes = new Map(drawn.map((r) => [r.literal, Number(r.n)]));
+  // Other ways to write them: 发 is 發 or 髮 in traditional Chinese
+  const ids = [...found].flatMap(([literal, entries]) => entries.filter((e) => e.word === literal).map((e) => e.id));
+  const traditional = (await db.execute({
+    sql: "SELECT DISTINCT e.word, f.form FROM forms f JOIN entries e ON e.id=f.entry_id WHERE f.language=? AND length(f.form)=1 AND f.rank<10 AND f.form<>e.word AND f.entry_id IN (SELECT value FROM json_each(?)) ORDER BY f.rank, e.id",
+    args: ["Chinese", JSON.stringify(ids)],
+  })).rows;
   return list.flatMap((literal) => {
     const entries = (found.get(literal) ?? []).slice(0, 3);
     if (!entries.length) return [];
-    return [{ literal, meanings: entries.flatMap((e) => JSON.parse(e.senses).slice(0, 3)).join(", "), readings: [...new Set(entries.map((e) => e.reading))].join("、"), strokes: strokes.get(literal) }];
+    return [{ literal, meanings: entries.flatMap((e) => JSON.parse(e.senses).slice(0, 3)).join(", "), readings: [...new Set(entries.map((e) => e.reading))].join("、"), strokes: strokes.get(literal), written: [
+      { label: "Traditional", characters: traditional.filter((r) => r.word === literal).map((r) => String(r.form)) },
+      { label: "Simplified", characters: [...new Set(entries.map((e) => e.word))].filter((word) => word !== literal) },
+    ].filter((w) => w.characters.length) }];
   });
 }
 
@@ -79,7 +89,11 @@ async function wordsWith(literal: string): Promise<CharacterWord[]> {
   const { rows } = await (await getDictDB()).execute({
     sql: "SELECT DISTINCT word FROM entries WHERE pack='cc-cedict' AND word LIKE ? AND length(word) BETWEEN 2 AND 3 LIMIT 400", args: [`%${literal}%`],
   });
-  const words = rows.map((r) => String(r.word)), points = await commonness(words), found = await findEntries(words, "Chinese");
+  // 學 is only in the traditional spelling of words
+  const traditional = (await (await getDictDB()).execute({
+    sql: "SELECT DISTINCT f.form FROM forms f JOIN entries e ON e.id=f.entry_id WHERE f.language=? AND f.form LIKE ? AND length(f.form) BETWEEN 2 AND 3 AND e.word NOT LIKE ? LIMIT 400", args: ["Chinese", `%${literal}%`, `%${literal}%`],
+  })).rows;
+  const words = [...new Set([...rows.map((r) => String(r.word)), ...traditional.map((r) => String(r.form))])], points = await commonness(words), found = await findEntries(words, "Chinese");
   return words.map((word, i) => ({ word, points: points[i] })).sort((a, b) => b.points - a.points).slice(0, 24).map(({ word }) => {
     const e = found.get(word)![0];
     return { id: e.id, word, reading: e.reading, translation: JSON.parse(e.senses)[0] };
@@ -127,6 +141,7 @@ const levelList: Parser = (line, w) => {
   if (line.startsWith("[")) for (const { s, q } of JSON.parse(line)) w.grade(s, w.level, q);
 };
 const HSK = "https://raw.githubusercontent.com/drkameleon/complete-hsk-vocabulary/ca50123cd46c251820c2969a9657879a550df292/wordlists/exclusive/newest";
+const ANIMCJK = "https://raw.githubusercontent.com/parsimonhi/animCJK/master";
 
 // "hao3" → "hǎo"
 function toneMark(syllable: string): string {
@@ -163,14 +178,18 @@ export const chinese: LanguageRules = {
     id: "chinese-strokes",
     language: "Chinese",
     name: "Stroke order",
-    downloadMB: 11,
-    credit: "AnimCJK by FM&SH, from the fonts of Arphic Technology, Arphic Public License",
+    downloadMB: 26,
+    credit: "AnimCJK by FM&SH and Make Me a Hanzi by Shaunak Kishore, from the fonts of Arphic Technology, Arphic Public License",
     extra: true,
     strokes: true,
-    sources: [{ format: "brush", url: "https://raw.githubusercontent.com/parsimonhi/animCJK/master/graphicsZhHans.txt" }],
+    sources: [
+      { format: "brush-traditional", url: `${ANIMCJK}/graphicsZhHant.txt` },
+      { format: "brush", url: `${ANIMCJK}/graphicsZhHans.txt` },
+      { format: "brush", url: "https://raw.githubusercontent.com/skishore/makemeahanzi/master/graphics.txt" }, // more traditional characters
+    ],
   }],
-  parsers: { cedict, levels: levelList, brush: strokeOrder },
-  textFiles: ["levels", "brush"],
+  parsers: { cedict, levels: levelList, brush: strokeOrder, "brush-traditional": traditionalStrokes },
+  textFiles: ["levels", "brush", "brush-traditional"],
   explain,
   grammar: GRAMMAR,
   segment: segmentChinese,

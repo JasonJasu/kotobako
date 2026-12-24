@@ -20,7 +20,7 @@ import { ukrainian } from "./ukrainian/server";
 
 type Card = { word: string; reading: string | null; language: string; translation: string; word_class: string; examples: string[]; id?: string; deck_id?: string; entry_id?: number };
 
-export interface Character { literal: string; meanings: string; readings: string; grade?: number | null; strokes?: number | null }
+export interface Character { literal: string; meanings: string; readings: string; grade?: number | null; strokes?: number | null; written?: { label: string; characters: string[] }[] } // `written`: the same character in another way of writing
 export interface CharacterWord { id: number; word: string; reading: string | null; level?: number | null; translation: string }
 
 export interface LanguageRules {

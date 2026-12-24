@@ -106,8 +106,11 @@ export class PackWriter {
     this.push("contrasts", [this.synset, opposite, this.pack.id]);
   }
   drawing = { literal: "", paths: [] as Stroke[] }; // the character being read from the stroke file
+  private drawn = new Set<string>();
+  // Where several files draw a character, the first one counts
   strokes() {
-    if (this.drawing.literal && this.drawing.paths.length) {
+    if (this.drawing.literal && this.drawing.paths.length && !this.drawn.has(this.drawing.literal)) {
+      this.drawn.add(this.drawing.literal);
       this.entries++;
       this.push("strokes", [this.pack.language, this.drawing.literal, JSON.stringify(this.drawing.paths), this.pack.id]);
     }

@@ -19,12 +19,13 @@
     const char = page.params.char ?? '', deckId = app.deckId;
     if (char !== shown) { kanji = null; shown = char; }
     error = ''; added = {};
+    const current = () => char === page.params.char && deckId === app.deckId; // not an answer for the page or deck before
     api(`/api/kanji?char=${encodeURIComponent(char)}&deck_id=${deckId}`)
       .then((k) => {
-        if (char !== page.params.char || deckId !== app.deckId) return;
+        if (!current()) return;
         if (kanji?.literal !== k.literal) record({ kind: 'kanji', detail: k.literal, language: k.language });
         kanji = k;
-      }).catch((e) => { error = e.message; });
+      }).catch((e) => { if (current()) error = e.message; });
   });
   // On readings are written in katakana, kun readings in hiragana
   const readings = (on: boolean) => kanji.readings.split('、').filter((r: string) => /[\u30A1-\u30F6]/.test(r) === on).join('、');
@@ -48,6 +49,7 @@
         {#if kanji.language !== 'Japanese'}<dt>Reading</dt><dd>{kanji.readings}</dd>
         {:else}{#if readings(true)}<dt>On</dt><dd class="jp">{readings(true)}</dd>{/if}
         {#if readings(false)}<dt>Kun</dt><dd class="jp">{readings(false)}</dd>{/if}{/if}
+        {#each kanji.written as w}<dt>{w.label}</dt><dd class="jp written">{#each w.characters as c}<a href="/writing/{c}">{c}</a>{/each}</dd>{/each}
         {#if kanji.strokes}<dt>Strokes</dt><dd>{kanji.strokes}</dd>{/if}
         {#if kanji.grade}<dt>Taught</dt><dd>{kanji.grade <= 6 ? `Grade ${kanji.grade}` : 'Secondary school or later'}</dd>{/if}
       </dl>
@@ -79,6 +81,8 @@
   dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; }
   dt { color:var(--ctp-overlay2); }
   dd { color:var(--ctp-text); }
+  .written { display:flex; flex-wrap:wrap; gap:4px 14px; }
+  .written a { font-size:20px; line-height:1.3; color:var(--ctp-blue); }
   .row { flex-wrap:nowrap; border-top:1px solid var(--ctp-surface0); }
   .text { min-width:0; }
   .word { font-size:19px; color:var(--ctp-text); }
