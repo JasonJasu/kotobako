@@ -4,7 +4,6 @@ import type { Parser } from "#lib/server/pack-writer.ts";
 import type { Pack } from "#lib/server/packs.ts";
 import type { EnglishMatch, FoundWord, Hit, WordPart } from "#lib/server/entries.ts";
 import type { WordData } from "#lib/server/lookup.ts";
-import type { Explanation } from "./japanese/server/explanations";
 import type { GrammarPoint } from "./japanese/server/grammar";
 import type { Name } from "./japanese/server/names";
 import type { Similar } from "./japanese/server/similar";
@@ -18,7 +17,7 @@ import { korean } from "./korean/server";
 import { russian } from "./russian/server";
 import { spanish } from "./spanish/server";
 
-type Card = { word: string; reading: string | null; language: string; examples: string[]; id?: string; deck_id?: string };
+type Card = { word: string; reading: string | null; language: string; translation: string; word_class: string; examples: string[]; id?: string; deck_id?: string; entry_id?: number };
 
 export interface LanguageRules {
   packs: Pack[]; // its dictionaries
@@ -32,7 +31,6 @@ export interface LanguageRules {
   explain?(senses: string[]): Promise<string[]>; // completes meanings that only point to another word
   parts?(word: string, suggestions: string[]): Promise<WordPart[]>; // the words inside one the dictionary doesn't have
   alike?(typed: string, word: string): Promise<FoundWord[]>; // words that are easily confused with it
-  explanations?(data: { word: string; reading: string | null; word_class: string; entry_id?: number }): Promise<Explanation[]>; // its meaning in the language itself
   similar?(entryId: number, reading: string | null, word: string): Promise<Similar>;
   soundsLike?(word: string, forms: string[]): Promise<Set<string>>; // which of these a typo of the word may have meant
   neighbours?(words: string[]): Promise<string[]>; // words to discover beside these

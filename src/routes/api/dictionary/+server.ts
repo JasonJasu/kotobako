@@ -60,7 +60,7 @@ export async function GET({ url }) {
   }
   if (words.length === 1) {
     const data = await lookupWord(words[0], lang, Number(url.searchParams.get("entry")) || undefined);
-    const { alike, explanations, names: known, similar } = rules(data.language);
+    const { alike, names: known, similar } = rules(data.language);
     const names = (await known?.find(words[0])) ?? [];
     if ("error" in data) {
       const found = names.length && data.code === "not_found" ? { ...data, code: "name", suggestions: [], parts: [] } : data;
@@ -69,7 +69,7 @@ export async function GET({ url }) {
     // "cat" is paint in Indonesian, but may have been meant in English
     const english = likeEnglish(data.language) ? (await searchEnglish(query, data.language)).filter((m) => m.exact && m.entry_id !== data.entry_id).slice(0, 5) : [];
     return json({
-      ...data, explanations: (await explanations?.(data)) ?? [], similar: (data.entry_id && (await similar?.(data.entry_id, data.reading, data.word))) || null, names, english,
+      ...data, similar: (data.entry_id && (await similar?.(data.entry_id, data.reading, data.word))) || null, names, english,
       alike: (await alike?.(words[0], data.word)) ?? [], containing: await containing(data.word, data.language, data.entry_id),
     });
   }

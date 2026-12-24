@@ -7,8 +7,8 @@
   import { tokenize } from '#lib/tokenize.ts';
   import { AGAIN, HARD, GOOD, EASY, intervalLabel, type Quality } from '#lib/srs.ts';
 
-  let { card, height, mode, flipped = $bindable(false), active, marked, showReading, furigana, practice, hint, onreview, onhint, onedit, onlookup }: {
-    card: any; height: number; mode: string; flipped?: boolean; active: boolean; marked: boolean; showReading: boolean; furigana: boolean; practice: boolean;
+  let { card, height, mode, flipped = $bindable(false), active, marked, showReading, furigana, explain, practice, hint, onreview, onhint, onedit, onlookup }: {
+    card: any; height: number; mode: string; flipped?: boolean; active: boolean; marked: boolean; showReading: boolean; furigana: boolean; explain: boolean; practice: boolean;
     hint?: string; onreview: (q: Quality) => void; onhint: () => void; onedit: (note: boolean) => void; onlookup: (e: MouseEvent, word: string) => void;
   } = $props();
 
@@ -149,6 +149,14 @@
               <div class="meaning-text jp"><Sentence tokens={meaning} lang={card.language} {furigana} onword={onlookup} /></div>
               {#if card.translation && !card.meaning?.includes(card.translation)}<div class="ex-en">{card.translation}</div>{/if}
             </div>
+            {#if explain && card.explanations?.length}
+              <div class="meaning-sect">
+                <div class="sect-lbl" style="color:var(--ctp-teal)">説明</div>
+                {#each card.explanations.slice(0, 2) as e}
+                  <div class="ex-text jp">{#if e.label}<small class="explain-lbl">{e.label}</small>{/if}<Sentence tokens={e.tokens} lang={card.language} {furigana} onword={onlookup} /></div>
+                {/each}
+              </div>
+            {/if}
             {#if hint}<div class="mnem-sect"><span class="mnem-ic">💡</span><span class="mnem-txt">{hint}</span></div>{/if}
             {#if card.notes}<div class="mnem-sect note"><span class="mnem-ic" aria-hidden="true">✎</span><span class="mnem-txt jp"><span class="sr-only">My note: </span>{card.notes}</span></div>{/if}
             {#if examples.length}
@@ -221,6 +229,7 @@
 .mnem-txt { font-size:14px; color:var(--ctp-subtext1); line-height:1.6; }
 .ex-sect { display:flex; flex-direction:column; gap:4px; }
 .ex-line { display:flex; gap:5px; align-items:flex-start; }
+.explain-lbl { margin-right:6px; padding:1px 5px; border:1px solid var(--ctp-surface1); border-radius:4px; font-size:11px; color:var(--ctp-subtext0); }
 .ex-dash { color:var(--ctp-subtext0); font-size:13px; flex-shrink:0; padding-top:3px; }
 .ex-text { font-size:16px; color:var(--ctp-subtext1); line-height:1.9; }
 .easier-row { display:flex; gap:6px; padding:0 10px 4px; flex-shrink:0; }

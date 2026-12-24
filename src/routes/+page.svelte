@@ -301,7 +301,7 @@
           {#if slot}
             {#key slot.card.id}
               <Card bind:this={cardRefs[i]} card={slot.card} height={grid.h} {mode} bind:flipped={slot.flipped} active={selected === i} marked={selected === i && slots.length > 1}
-                showReading={app.settings.show_reading} furigana={app.settings.furigana} {practice} hint={hints[slot.card.id]}
+                showReading={app.settings.show_reading} furigana={app.settings.furigana} explain={app.settings.explanations} {practice} hint={hints[slot.card.id]}
                 onreview={(q) => review(i, q)} onhint={() => showHint(slot.card.id)} onedit={(note) => { popup = null; editNote = note; editing = slot.card; }} onlookup={(e, w) => lookUp(e, w, slot.card.language)} />
             {/key}
           {/if}

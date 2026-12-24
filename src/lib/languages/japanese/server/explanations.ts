@@ -85,9 +85,29 @@ const KINDS: Record<string, string[]> = {
   other: ["conj", "particle", "counter", "num", "suffix", "prefix", "affix", "adnominal", "intj", "phrase", "adv", "contraction"],
 };
 
-export async function explanations(data: { word: string; reading: string | null; word_class: string; entry_id?: number }): Promise<Explanation[]> {
+interface Word { word: string; reading: string | null; translation?: string; word_class: string; entry_id?: number }
+
+// The entry a card was made from: read the same way, and with the same meaning if there are several
+async function entryOf({ word, reading, translation, word_class }: Word): Promise<number | undefined> {
+  if (word_class === "grammar") return;
   const db = await getDictDB();
-  const { word, entry_id: id } = data;
+  const { rows } = await db.execute({
+    sql: `SELECT e.id, e.senses, f.reading, (SELECT group_concat(r.reading) FROM readings r WHERE r.word=f.form AND r.entry_id=e.id) more
+          FROM forms f JOIN entries e ON e.id=f.entry_id WHERE f.language='Japanese' AND f.form=? ORDER BY f.rank, e.id`, args: [word],
+  });
+  const sound = toHiragana(reading ?? word);
+  const same = rows.filter((r) => [r.reading ?? word, ...String(r.more ?? "").split(",")].some((x) => toHiragana(String(x)) === sound));
+  const exact = same.find((r) => JSON.parse(String(r.senses))[0] === translation);
+  if (exact || !same.length) return exact && Number(exact.id);
+  // さくら saved as someone's name isn't the tree
+  const names = (await db.execute({ sql: "SELECT meaning FROM names WHERE word=?", args: [word] })).rows;
+  return names.some((n) => translation === n.meaning || translation?.startsWith(`${n.meaning} (`)) ? undefined : Number(same[0].id);
+}
+
+export async function explanations(data: Word): Promise<Explanation[]> {
+  const db = await getDictDB();
+  if (!(await db.execute("SELECT 1 FROM explanations LIMIT 1")).rows.length) return [];
+  const { word } = data, id = data.entry_id ?? (await entryOf(data));
   if (!id) return [];
   const all = async (sql: string, ...args: (string | number)[]) => (await db.execute({ sql, args })).rows as any[];
   const list = (n: number) => Array(n).fill("?").join(",");

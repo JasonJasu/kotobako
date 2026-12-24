@@ -178,7 +178,7 @@
       <input type="checkbox" checked={app.settings.show_reading} onchange={(e) => save({ show_reading: e.currentTarget.checked })} /></label>
     <label class="row"><span>Furigana on example sentences <small>Japanese</small></span>
       <input type="checkbox" checked={app.settings.furigana} onchange={(e) => save({ furigana: e.currentTarget.checked })} /></label>
-    <label class="row"><span>Explain words in Japanese too <small>on the Dictionary page, below the English meaning{#if !app.packs.some((p: any) => p.id === 'japanese-explanations' && p.installed)}. Needs <a href="/dictionary#dictionaries">Explanations in Japanese</a>{/if}</small></span>
+    <label class="row"><span>Explain words in Japanese too <small>on the Dictionary page and the back of cards{#if !app.packs.some((p: any) => p.id === 'japanese-explanations' && p.installed)}. Needs <a href="/dictionary#dictionaries">Explanations in Japanese</a>{/if}</small></span>
       <input type="checkbox" checked={app.settings.explanations} onchange={(e) => save({ explanations: e.currentTarget.checked })} /></label>
     {@render result('study')}
   </section>

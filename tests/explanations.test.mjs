@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { call, cleanup, dictFile, installJapanese, load, openDatabase } from './setup.mjs';
+import { call, cleanup, dictFile, installJapanese, installNames, load, openDatabase } from './setup.mjs';
 
 let dictionaries;
 const look = async (word, entry) => (await call('dictionary', 'GET', { query: { word, lang: 'Japanese', ...(entry && { entry }) } })).body;
@@ -51,6 +51,24 @@ test('words in an explanation have furigana and can be looked up', async () => {
 	const [first] = (await look('行く')).explanations;
 	assert.deepEqual(first.tokens.filter((t) => t.click).map((t) => t.t), ['目的', '地', '移動', 'する']);
 	assert.deepEqual(first.tokens.find((t) => t.t === '移動').ruby, [['移動', 'いどう']]);
+});
+
+test('cards show the explanation of the word they were made from', async () => {
+	const { id: deck_id } = (await call('decks', 'POST', { body: { name: 'Cards', language: 'Japanese' } })).body;
+	const spicy = await reading('辛い', 'からい'), painful = await reading('辛い', 'つらい');
+	for (const entry of [spicy.entry_id, painful.entry_id]) await call('dictionary', 'POST', { body: { word: '辛い', deck_id, entry } });
+	await call('dictionary', 'POST', { body: { word: '猫', deck_id, edits: { translation: 'kucing' } } });
+	await installNames();
+	await call('dictionary', 'POST', { body: { word: '上手', deck_id } });
+	const db = (await load('/src/lib/server/db.ts')).getDB();
+	const cards = async () => new Map((await call('cards', 'GET', { query: { deck_id, queue: 'due' } })).body.map((c) => [c.reading, texts(c)]));
+	const shown = await cards();
+	assert.deepEqual([shown.get('からい'), shown.get('つらい')], [['舌を刺激するような味。'], ['苦しい。']]);
+	assert.deepEqual(shown.get('ねこ'), ['動物の一つ。', '人になつく。'], 'also when the meaning was reworded');
+	await db.execute("UPDATE cards SET translation='Neko (female name)' WHERE word='猫'");
+	assert.deepEqual((await cards()).get('ねこ'), [], 'a name is not the animal');
+	await db.execute("UPDATE cards SET word_class='grammar' WHERE word='猫'");
+	assert.deepEqual((await cards()).get('ねこ'), []);
 });
 
 test('removing it takes the explanations away and nothing else', async () => {
