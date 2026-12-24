@@ -18,10 +18,18 @@ export function withArticle(e: any): string | null {
 
 // Everyday words that aren't the ones listed first
 const USUAL_SENSE: Record<string, RegExp> = { Bank: /financial/ };
-const USUAL_POS: Record<string, string> = { wollen: "verb" };
+const USUAL_POS: Record<string, string> = {
+  wollen: "verb", passiert: "verb", endlich: "adv", wirklich: "adv", gar: "adv", eben: "adv", mehr: "adv", früher: "adv",
+};
 // Everyday meanings that Wiktionary puts further down, by word and part of speech
 const PLAIN: Record<string, string> = {
   "der article": "the", "sein verb": "to be", "haben verb": "to have", "werden verb": "to become; will (future)", "müssen verb": "to have to; must",
+  "bleiben verb": "to stay; to remain", "fahren verb": "to go (by vehicle); to drive; to ride", "legen verb": "to lay; to put", "setzen verb": "to set; to put", "verstehen verb": "to understand",
+  "gerade adv": "right now; just now; exactly", "natürlich adv": "of course; naturally", "halt adv": "just; simply", "mal adv": "once; sometime; just (softens a request)", "immer adv": "always",
+  "wohl adv": "probably; well", "zwar adv": "admittedly; it is true that", "eher adv": "rather; sooner", "darum adv": "therefore; that's why", "ja intj": "yes",
+  "um prep": "around; at (a time)", "ab prep": "from; as of", "ob conj": "whether; if", "sondern conj": "but rather",
+  "Arbeit noun": "work; job", "Bild noun": "picture; image", "Film noun": "film; movie", "Gesetz noun": "law", "Grund noun": "reason; ground", "Leben noun": "life", "Platz noun": "place; seat; square",
+  "Punkt noun": "point; dot", "Tisch noun": "table", "Uhr noun": "clock; watch; o'clock",
 };
 export const plainMeaning = (word: string, pos: string): string | undefined => PLAIN[`${word} ${pos}`];
 export const germanRank = (word: string, pos: string, senses: string[]) =>

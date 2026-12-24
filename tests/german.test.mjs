@@ -13,7 +13,7 @@ before(async () => {
 		noun('Teil', 'm or n', 'Teile', 'part'), noun('Arbeit', 'f', 'Arbeiten', 'work'), noun('Zeit', 'f', 'Zeiten', 'time'), noun('Karte', 'f', 'Karten', 'card'), entry('fahren', 'verb', ['to go, to drive'], ['fuhr']),
 		entry('machen', 'verb', ['to make', 'to do', 'to matter'], ['macht']), noun('Macht', 'f', 'Mächte', 'power'), entry('schon', 'adv', ['already']), entry('schön', 'adj', ['beautiful, lovely']), entry('groß', 'adj', ['big']),
 		entry('aufstehen', 'verb', ['to get up'], ['steht auf', 'werde aufstehen']), entry('essen', 'verb', ['to eat']), noun('Essen', 'n', '', 'food'), noun('Bank', 'f', 'Bänke', 'bench'), noun('Bank', 'f', 'Banken', 'bank (financial institution)'),
-		noun('Lehrer', 'm', 'Lehrer', 'teacher'), entry('Deutschland', 'name', ['Germany (a country in Central Europe)']), entry('Müller', 'name', ['a surname']), noun('Strass', 'm', 'Strasse', 'rhinestone', 'b'), entry('sein', 'verb', ['forms the perfect', 'to exist'], ['war']), entry('sein', 'det', ['his']), entry('ich', 'pron', ['I'], ['mich', 'dich']), entry('du', 'pron', ['you'], ['mich']),
+		noun('Lehrer', 'm', 'Lehrer', 'teacher'), entry('gerade', 'adj', ['even']), entry('gerade', 'adv', ['now']), entry('gar', 'adj', ['cooked']), entry('gar', 'adv', ['at all']), entry('Deutschland', 'name', ['Germany (a country in Central Europe)']), entry('Müller', 'name', ['a surname']), noun('Strass', 'm', 'Strasse', 'rhinestone', 'b'), entry('sein', 'verb', ['forms the perfect', 'to exist'], ['war']), entry('sein', 'det', ['his']), entry('ich', 'pron', ['I'], ['mich', 'dich']), entry('du', 'pron', ['you'], ['mich']),
 		stub('mich', 'pron', 'accusative of ich: me', 'ich'), stub('seine', 'det', 'plural', 'sein'), stub('das', 'article', 'neuter singular of der: the', 'der'), entry('das', 'pron', ['who, that']), entry('der', 'article', ['masculine article']),
 		{ ...stub('Strasse', 'noun', 'Switzerland and Liechtenstein standard spelling of Straße', ''), senses: [{ glosses: ['Switzerland and Liechtenstein standard spelling of Straße'], alt_of: [{ word: 'Straße' }] }] }, noun('Straße', 'f', 'Straßen', 'street'),
 		{ ...noun('Tag', 'm', 'Tage', 'day', 'daylight', 'era', 'c', 'd') }, noun('Tage', 'pl', '', 'period'), entry('führen', 'verb', ['to lead', 'b', 'c', 'd', 'e'], ['führt']), entry('fahren', 'verb', ['a', 'b', 'c', 'd', 'e', 'f'], ['führt']), { ...noun('Lehrerin', 'f', 'Lehrerinnen'), senses: [{ glosses: ['female equivalent of Lehrer'], form_of: [{ word: 'Lehrer' }] }] }];
@@ -46,6 +46,8 @@ test('pronouns and small words keep their own meaning', async () => {
 	const meaning = async (word) => (await look(word)).translation;
 	assert.deepEqual([await meaning('mich'), await meaning('seine'), await meaning('das'), await meaning('sein')], ['accusative of ich: me', 'form of sein: his, its', 'neuter singular of der: the', 'to be']);
 	assert.equal(await meaning('der'), 'the');
+	const gerade = await look('gerade');
+	assert.deepEqual([gerade.translation, gerade.others.map((o) => o.translation), await meaning('gar')], ['right now; just now; exactly', ['even'], 'at all']);
 	assert.equal(await meaning('Deutschland'), 'Germany (a country in Central Europe)');
 	assert.ok((await look('Müller')).error);
 	assert.ok((await look('Tage')).own_entry, 'the rare word stays one click away');
