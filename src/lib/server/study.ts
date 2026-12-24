@@ -1,9 +1,10 @@
 // What to study now, recording reviews, and undoing them.
-import { toHiragana } from "#lib/romaji.ts";
+import { toHiragana } from "#lib/languages/japanese/romaji.ts";
 import { randomUUID } from "node:crypto";
 import { AGAIN, RELEARN_MINUTES, schedule, type Quality } from "#lib/srs.ts";
+import { language } from "#lib/languages/index.ts";
 import { getDB } from "./db";
-import { getDictDB } from "./dictionaries";
+import { getDictDB } from "./dict-db";
 import { getSettings, readValue, writeValue } from "./settings";
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -21,11 +22,11 @@ export async function findCard(deckId: string, word: string, reading?: string | 
   return rows.find((r) => !reading || !r.reading || toHiragana(String(r.reading)) === toHiragana(reading)) ?? null;
 }
 
-// Whether importing a dictionary word would repeat a card. In Japanese another reading is another word,
+// Whether importing a dictionary word would repeat a card. Where words have readings, another reading is another word,
 // unless both belong to the same entry: 日本 is にほん and にっぽん.
 export async function hasCard(deckId: string, d: { word: string; language: string; reading: string | null; entry_id?: number }): Promise<boolean> {
   const { rows } = await getDB().execute({ sql: "SELECT reading FROM cards WHERE deck_id=? AND word=?", args: [deckId, d.word] });
-  if (!rows.length || d.language !== "Japanese" || !d.reading) return rows.length > 0;
+  if (!rows.length || !language(d.language).readings || !d.reading) return rows.length > 0;
   const alike = await (await getDictDB()).execute({ sql: "SELECT reading FROM readings WHERE word=? AND entry_id=?", args: [d.word, d.entry_id ?? 0] });
   const same = new Set([d.reading, ...alike.rows.map((r) => String(r.reading))].map(toHiragana));
   return rows.some((r) => !r.reading || same.has(toHiragana(String(r.reading))));

@@ -4,6 +4,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { api } from '#lib/api.ts';
+  import { language } from '#lib/languages/index.ts';
   import { playWord } from '#lib/audio.ts';
   import { rememberSearch } from '#lib/searches.ts';
   import SpeakerIcon from '#lib/components/SpeakerIcon.svelte';
@@ -119,7 +120,7 @@
 <div class="panel-page" bind:this={pageEl}>
   <form class="search" onsubmit={submit} role="search">
     <input bind:this={input} bind:value={query} class="jp" type="search" enterkeyhint="search" aria-label="Look up a word" autocomplete="off" autocapitalize="off" spellcheck="false"
-      placeholder={lang === 'Japanese' ? 'Japanese, romaji or English' : lang === 'English' ? 'English' : `${lang} or English`} />
+      placeholder={language(lang).searchHint ?? `${lang} or English`} />
     <button class="btn">Look up</button>
   </form>
   <div class="deck"><span>Save words to</span><DeckPicker label="Save words to" /><span>{lang}</span>{#if q}<a href="/dictionary">Search history</a>{/if}</div>

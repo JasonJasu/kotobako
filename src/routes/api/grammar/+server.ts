@@ -2,9 +2,9 @@ import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
 import { randomUUID } from "node:crypto";
 import { getDB } from "#lib/server/db.ts";
-import { GRAMMAR, grammarCard } from "#lib/server/grammar.ts";
+import { GRAMMAR, grammarCard } from "#lib/languages/japanese/server/grammar.ts";
 import { cardInsert } from "#lib/server/lookup.ts";
-import { annotate } from "#lib/server/present.ts";
+import { annotate } from "#lib/languages/japanese/server/present.ts";
 
 let points: Promise<any[]> | null = null;
 const load = () => (points ??= Promise.all(GRAMMAR.map(async (p) => ({

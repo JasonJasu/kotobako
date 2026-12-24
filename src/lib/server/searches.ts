@@ -1,6 +1,6 @@
-import { toHiragana } from "#lib/romaji.ts";
+import { toHiragana } from "#lib/languages/japanese/romaji.ts";
 import { getDB } from "./db";
-import { findEntries } from "./lookup";
+import { findEntries } from "./entries";
 
 // Tells whether any deck has a card for a word; 辛い read からい and 辛い read つらい are different cards
 export async function cardFinder(language: string): Promise<(word: string, reading: string) => boolean> {

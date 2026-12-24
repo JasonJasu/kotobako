@@ -1,9 +1,7 @@
 import { record } from "./activity";
+import { language } from "./languages";
 
-// Pronunciation: the natural Japanese voice when its engine runs, then the device's own voice, then online audio.
-const TAGS: Record<string, string> = {
-  Japanese: "ja", Korean: "ko", Chinese: "zh", Russian: "ru", English: "en", French: "fr", Spanish: "es", Indonesian: "id", German: "de",
-};
+// Pronunciation: the natural voice when its engine runs, then the device's own voice, then online audio.
 let current: HTMLAudioElement | null = null;
 
 async function deviceVoice(lang: string): Promise<SpeechSynthesisVoice | undefined> {
@@ -17,7 +15,7 @@ async function deviceVoice(lang: string): Promise<SpeechSynthesisVoice | undefin
     });
     voices = speechSynthesis.getVoices();
   }
-  const matching = voices.filter((v) => v.lang.toLowerCase().startsWith(TAGS[lang] ?? "ja"));
+  const matching = voices.filter((v) => v.lang.toLowerCase().startsWith(language(lang).code ?? "ja"));
   return matching.find((v) => v.localService) ?? matching[0];
 }
 
@@ -41,10 +39,10 @@ export async function play(word: string, lang: string, reading = ""): Promise<vo
   const stopped = stops;
   // The reading settles how kanji are pronounced
   const clean = (s: string) => s.replace(/（.*?）|〜/g, " ").trim(); // grammar cards: 〜そうだ（様子）
-  const text = clean(lang === "Japanese" && reading ? reading : word);
-  if (lang === "Japanese") {
+  const text = clean(language(lang).readings && reading ? reading : word);
+  if (language(lang).naturalVoice) {
     try {
-      return await playUrl(`/api/audio?natural&lang=Japanese&word=${encodeURIComponent(clean(word))}&reading=${encodeURIComponent(clean(reading))}`);
+      return await playUrl(`/api/audio?natural&lang=${encodeURIComponent(lang)}&word=${encodeURIComponent(clean(word))}&reading=${encodeURIComponent(clean(reading))}`);
     } catch {
       if (stopped !== stops) return; // another word started meanwhile
     }

@@ -1,7 +1,7 @@
 import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
 import { FIELDS, toAnki, type AnkiCard } from "#lib/anki.ts";
-import { toHiragana } from "#lib/romaji.ts";
+import { toHiragana } from "#lib/languages/japanese/romaji.ts";
 import { getDB } from "#lib/server/db.ts";
 import { lookup, saveCard } from "#lib/server/lookup.ts";
 import { findCard, parseCard } from "#lib/server/study.ts";

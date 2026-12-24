@@ -1,5 +1,6 @@
 import { detectLanguage } from "#lib/server/lookup.ts";
-import { speak } from "#lib/server/voice.ts";
+import { language } from "#lib/languages/index.ts";
+import { rules } from "#lib/languages/server.ts";
 
 export async function GET({ url }) {
   const word = url.searchParams.get("word") ?? "";
@@ -9,19 +10,16 @@ export async function GET({ url }) {
 
   // The browser asks for the natural voice first, then tries its own voices, then the online one below
   if (url.searchParams.has("natural")) {
-    const audio = await speak(word, reading || null).catch((e) => { console.error("[voice]", e.message); return null; });
+    const audio = await rules(lang).speak?.(word, reading || null).catch((e) => { console.error("[voice]", e.message); return null; });
     if (!audio) return new Response("no natural voice", { status: 404 });
     return new Response(audio, { headers: { "Content-Type": "audio/wav", "Cache-Control": "no-store" } });
   }
 
-  // For Japanese: send hiragana reading to TTS, not kanji
-  const langCode: Record<string, string> = { Japanese: "ja", Korean: "ko", Chinese: "zh-CN", Russian: "ru", English: "en", French: "fr", Spanish: "es", Indonesian: "id", German: "de" }; // prettier-ignore
-  const tl = langCode[lang] ?? "ja";
+  const { code = "ja", onlineVoice = code, readings } = language(lang);
+  // The reading settles how kanji are pronounced
+  const ttsText = readings && reading ? reading : word;
 
-  // Use reading (hiragana) for Japanese TTS so it pronounces correctly
-  const ttsText = lang === "Japanese" && reading ? reading : word;
-
-  const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(ttsText)}&tl=${tl}&client=gtx&ttsspeed=0.85`;
+  const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(ttsText)}&tl=${onlineVoice}&client=gtx&ttsspeed=0.85`;
   try {
     const res = await fetch(ttsUrl, {
       headers: {

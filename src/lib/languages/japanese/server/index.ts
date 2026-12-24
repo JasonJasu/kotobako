@@ -1,0 +1,39 @@
+// Japanese: kana and kanji, words without spaces, inflection, names, pitch and grammar.
+import type { LanguageRules } from "../../server";
+import { GRAMMAR } from "./grammar";
+import { difficulty, kanjiHint, neighbours } from "./kanji";
+import { findNames, nameCard } from "./names";
+import { packs } from "./packs";
+import { parsers, textFiles } from "./parsers";
+import { conjugation, present } from "./present";
+import { getJapaneseReading } from "./reading";
+import { baseForm, searchRomaji, soundsLike } from "./search";
+import { similarWords } from "./similar";
+import { contentWords, findInSentence, findWords, wordParts } from "./text";
+import { speak } from "./voice";
+
+export const japanese: LanguageRules = {
+  packs, parsers, textFiles,
+  baseForm,
+  // A short kana word that resembles another is a typo, and splitting it gives nonsense
+  parts: async (word, suggestions) => (suggestions.length && /^[\u3040-\u30FF]{1,7}$/.test(word) ? [] : wordParts(word)),
+  similar: similarWords,
+  soundsLike,
+  neighbours,
+  names: { find: findNames, card: nameCard },
+  searchTyped: searchRomaji,
+  glossBreak: "; ",
+  present, conjugation,
+  hint: kanjiHint,
+  marksCommon: true,
+  difficulty,
+  grammar: GRAMMAR,
+  speak,
+  findWords, contentWords, findInSentence,
+  // 辛い（からい） asks for one of the word's readings
+  splitReading(typed) {
+    const m = typed.match(/^(.+?)[(（[［【]([\u3040-\u30FF]+)[)）\]］】]$/);
+    return m && [m[1], m[2]];
+  },
+  guessReading: getJapaneseReading,
+};

@@ -15,7 +15,7 @@ after(cleanup);
 const search = async (word, lang = 'Japanese') => (await call('dictionary', 'GET', { query: { word, lang } })).body;
 
 test('converts romaji', async () => {
-	const { romajiToKana } = await load('/src/lib/romaji.ts');
+	const { romajiToKana } = await load('/src/lib/languages/japanese/romaji.ts');
 	const pairs = { neko: 'ねこ', konnichiwa: 'こんにちわ', "kin'en": 'きんえん', gakkou: 'がっこう', matcha: 'まっちゃ', tsuduku: 'つづく', syashin: 'しゃしん', 'ra-men': 'らーめん', 'tōkyō': 'とうきょう', hon: 'ほん', zasshi: 'ざっし', ryokou: 'りょこう', jisho: 'じしょ' };
 	for (const [r, k] of Object.entries(pairs)) assert.equal(romajiToKana(r), k);
 	for (const bad of ['library', 'cat', '', 'x']) assert.equal(romajiToKana(bad), null);

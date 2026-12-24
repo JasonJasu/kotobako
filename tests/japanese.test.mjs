@@ -6,7 +6,7 @@ let db, deck, present;
 before(async () => {
 	db = await openDatabase();
 	deck = (await db.execute('SELECT id FROM decks')).rows[0].id;
-	present = await load('/src/lib/server/present.ts');
+	present = await load('/src/lib/languages/japanese/server/present.ts');
 });
 after(cleanup);
 
@@ -35,7 +35,7 @@ test('reads numbers with their counters, and other known trouble spots', async (
 
 test('pitch accent is optional and matches the reading', async () => {
 	const { installedLanguages } = await load('/src/lib/server/dictionaries.ts');
-	const { pitchAccent } = await load('/src/lib/server/lookup.ts');
+	const { pitchAccent } = await load('/src/lib/languages/japanese/server/pitch.ts');
 	assert.equal(await pitchAccent('猫', 'ねこ'), null);
 	assert.equal(await installPitch(), 6);
 	assert.deepEqual(await installedLanguages(), [], 'it is not a dictionary');
@@ -49,7 +49,7 @@ test('pitch accent is optional and matches the reading', async () => {
 });
 
 test('every grammar point is complete and can be asked as a blank', async () => {
-	const { GRAMMAR, grammarCard } = await load('/src/lib/server/grammar.ts');
+	const { GRAMMAR, grammarCard } = await load('/src/lib/languages/japanese/server/grammar.ts');
 	const { makeCloze } = await load('/src/lib/server/cloze.ts');
 	assert.equal(new Set(GRAMMAR.map((p) => p.pattern)).size, GRAMMAR.length, 'no duplicates');
 	assert.equal(GRAMMAR.length, 90);
@@ -86,7 +86,7 @@ test('finds する verbs under their noun', async () => {
 });
 
 test('conjugates verbs and adjectives', async () => {
-	const { conjugate } = await load('/src/lib/conjugate.ts');
+	const { conjugate } = await load('/src/lib/languages/japanese/conjugate.ts');
 	const forms = (word, kind) => Object.fromEntries(conjugate(word, kind).map((f) => [f.name, [f.yes, f.no]]));
 	const te = { 書く: '書いて', 泳ぐ: '泳いで', 話す: '話して', 待つ: '待って', 死ぬ: '死んで', 遊ぶ: '遊んで', 読む: '読んで', 帰る: '帰って', 買う: '買って' };
 	for (const [word, form] of Object.entries(te)) assert.equal(forms(word, 'godan')['て form'][0], form);
@@ -159,7 +159,7 @@ test("conjugation follows the dictionary's word types", async () => {
 	assert.ok(await table('勉強', 'べんきょう'));
 	assert.equal(await table('お手洗い', 'おてあらい'), null);
 	// Another reading, and another word with the same spelling and reading, don't take する from it
-	const db = await (await load('/src/lib/server/dictionaries.ts')).getDictDB();
+	const db = await (await load('/src/lib/server/dict-db.ts')).getDictDB();
 	await db.execute("INSERT INTO forms (language, form, rank, entry_id, reading, pack) VALUES ('Japanese','勉強',50,9001,'べつよみ','x'), ('Japanese','勉強',51,9002,'べんきょう','x')");
 	assert.equal(await table('勉強', 'べつよみ'), null);
 	assert.equal(await present.conjugation({ word: '勉強', reading: 'べんきょう', word_class: 'noun', entry_id: 9002 }), null);

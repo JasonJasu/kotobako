@@ -1,7 +1,7 @@
 <script lang="ts">
   import { play } from '#lib/audio.ts';
   import Strokes from '#lib/components/Strokes.svelte';
-  import { toKatakana } from '#lib/romaji.ts';
+  import { toKatakana } from '#lib/languages/japanese/romaji.ts';
 
   // Rows of kana=romaji; - leaves a gap
   const TABLES: [string, number, string][] = [

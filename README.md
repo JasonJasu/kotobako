@@ -174,10 +174,16 @@ Built with [SvelteKit](https://svelte.dev), TypeScript and SQLite.
 | --- | --- |
 | `src/routes` | Pages, and the API under `api/` |
 | `src/lib/components` | Parts of the pages |
-| `src/lib/server` | Dictionaries, look-ups, studying and backups |
+| `src/lib/languages` | One folder per language: its dictionaries, writing, grammar and look-up rules |
+| `src/lib/server` | Look-ups, installing dictionaries, studying and backups, for every language |
 | `tests` | Tests |
 
-Dictionaries are defined in `src/lib/server/dictionaries.ts`. To support another one, add it to `PACKS`, plus a parser if its format is new. A new language also goes in `src/lib/languages.ts`.
+To add a language that has a Wiktionary dictionary on [kaikki.org](https://kaikki.org):
+
+1. Make a folder for it in `src/lib/languages`. `index.ts` says how it is written, and `server.ts` lists its dictionaries. `french` is the smallest example.
+2. Add it to `src/lib/languages/index.ts` and `src/lib/languages/server.ts`.
+
+A language works with just that. When it needs rules of its own, such as finding the base form of a word, add them to its `server.ts`; `src/lib/languages/server.ts` lists what is possible. A dictionary in another format also needs a parser there.
 
 ## Dictionary sources
 

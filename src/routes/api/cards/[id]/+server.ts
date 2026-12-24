@@ -2,7 +2,7 @@ import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
 import { AGAIN, EASY, GOOD, HARD, startingEase } from "#lib/srs.ts";
 import { getDB } from "#lib/server/db.ts";
-import { kanjiHint } from "#lib/server/lookup.ts";
+import { rules } from "#lib/languages/server.ts";
 import { dayStart, reviewCard } from "#lib/server/study.ts";
 
 // Column names can't be bound as SQL parameters, so PATCH only accepts these.
@@ -24,7 +24,7 @@ export async function POST({ params, url, request }) {
   if (!card) return json({ error: "Card not found" }, { status: 404 });
 
   if (action === "hint") {
-    return json({ hint: card.language === "Japanese" ? await kanjiHint(String(card.word)) : null });
+    return json({ hint: (await rules(String(card.language)).hint?.(String(card.word))) ?? null });
   }
   if (action === "mark-forgotten") {
     await db.execute({

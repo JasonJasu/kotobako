@@ -1,5 +1,10 @@
 // Indonesian builds words with prefixes and endings: buku → bukunya, kirim → mengirimkan. The dictionary has only some of them.
 
+import { baseWords, commonInExamples, explain, findEntries, formOf, listed, pointsTo } from "#lib/server/entries.ts";
+import { wiktionary } from "#lib/server/packs.ts";
+import type { LanguageRules } from "../server";
+
+const LANG = "Indonesian";
 const VOWEL = /^[aeiou]/;
 
 // me- and pe- change with the first letter of the word, which may disappear: tulis → menulis, sapu → menyapu
@@ -30,7 +35,7 @@ function peel(word: string): string[] {
 }
 
 // Every shorter word it may come from, those with the least taken off first
-export function possibleRoots(word: string): string[] {
+function possibleRoots(word: string): string[] {
   const found = new Set<string>();
   let level = [word.toLowerCase()];
   for (let step = 0; step < 4 && level.length; step++) {
@@ -40,19 +45,37 @@ export function possibleRoots(word: string): string[] {
   return [...found];
 }
 
-// "active of baca", "alternative spelling of gua": a meaning that only points at another word
-export function pointsTo(sense: string): string | null {
-  const m = sense.match(/^(?:\([^)]*\) )?([a-z][a-z,\/ -]*) of [“"]?([\p{L}-]+)[”"]?[.;]?$/iu);
-  const words = /^(active|passive|basic|imperative|infinitive|informal|colloquial|alternative|nonstandard|superseded|obsolete|archaic|dated|synonym|contraction|clipping|apocopic|syncopic|apheretic|prokem|misspelling|stative|causative|jussive|reflexive|plural|female equivalent|feminine equivalent|nominalization|gerund|equative|superlative)\b/i;
-  return m && words.test(m[1]) ? m[2] : null;
-}
-
 // Words whose everyday meaning isn't the one listed first
-export const USUAL_CLASS: Record<string, string> = {
+const USUAL_CLASS: Record<string, string> = {
   bisa: "verb", suka: "verb", ini: "det", gua: "pron", kok: "particle", sedang: "adv", dalam: "prep", sampai: "prep", menurut: "prep", atas: "prep", per: "prep",
   benar: "adj", baku: "adj", pas: "adj", lalu: "adv", rapat: "noun",
 };
 // Plainer than Wiktionary's "abode" and "progressive aspect", and what people type to find them. Added to the everyday entry.
-export const PLAIN_MEANING: Record<string, string> = { rumah: "house; home", sedang: "in the middle of doing something; currently" };
+const PLAIN_MEANING: Record<string, string> = { rumah: "house; home", sedang: "in the middle of doing something; currently" };
 // Listed as a spelling of another word that it isn't
-export const NOT_A_FORM = new Set(["sih"]);
+const NOT_A_FORM = new Set(["sih"]);
+
+async function indonesianRoot(word: string): Promise<string | null> {
+  const roots = word.length > 40 ? [] : possibleRoots(word);
+  if (!roots.length) return null;
+  const known = await findEntries(roots, LANG);
+  for (const root of roots) {
+    if (known.has(root)) return root;
+    const [base] = await baseWords(root, LANG); // dibukakannya: dibukakan is listed as a form
+    if (base) return base;
+  }
+  return null;
+}
+
+export const indonesian: LanguageRules = {
+  packs: [wiktionary(LANG, 11)],
+  baseForm: async (word, guess) => (await listed(word, LANG)) ?? (await formOf(word, LANG)) ?? (guess ? indonesianRoot(word) : null),
+  explain: (senses) => explain(senses, LANG),
+  commonness: (words) => commonInExamples(words, LANG, (w) => w.replace(/(?<=.{3})nya$/, "")),
+  wiktionary: {
+    ownMeaning: /^(female|feminine|equative|superlative)/, // siswi is a female siswa
+    notForms: NOT_A_FORM,
+    plainMeaning: (word, pos) => ((USUAL_CLASS[word] ?? pos) === pos ? PLAIN_MEANING[word] : undefined),
+    rank: (word, pos, senses) => (USUAL_CLASS[word] === pos ? -3 : 0) + (senses.every((s) => pointsTo(s)) ? 5 : 0),
+  },
+};

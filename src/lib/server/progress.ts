@@ -1,7 +1,7 @@
 // Numbers for the progress page. Without a deck they cover every deck that isn't in the trash.
 import { AGAIN } from "#lib/srs.ts";
 import { getDB } from "./db";
-import { getDictDB } from "./dictionaries";
+import { getDictDB } from "./dict-db";
 import { IN_ALL_DECKS, dayStart, repeatedReviews } from "./study";
 
 const HISTORY = 30, FORECAST = 14, CALENDAR = 53 * 7;

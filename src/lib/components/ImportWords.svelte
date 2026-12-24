@@ -21,6 +21,7 @@
 
 <script lang="ts">
   import { getContext } from 'svelte';
+  import { language } from '#lib/languages/index.ts';
   import { sse } from '#lib/sse.ts';
   const app: any = getContext('app');
 
@@ -60,7 +61,7 @@
   }
 
   // Article import: find the new words in a text, then add the ticked ones
-  const canGradeWords = $derived(app.deck?.language === 'Japanese'); // only Japanese data has difficulty levels
+  const canGradeWords = $derived(language(app.deck?.language ?? '').levels);
   const articleKnown = $derived((articleFound?.words ?? []).filter(w => w.known));
   const articleVisible = $derived((articleFound?.words ?? []).filter(w => !w.known && !(canGradeWords && articleHideEasy && w.difficulty_hint === 'beginner')));
   const articleChosen = $derived(articleVisible.filter(w => articlePicked.has(w.entry_id)));
@@ -185,7 +186,7 @@
   {:else}
   <textarea bind:value={importText}
     placeholder="不審者　極寒　爽やか&#10;One per line, or separated by spaces or commas" rows="5"></textarea>
-  <div class="meta">Looked up in the {app.deck?.language ?? ''} dictionary. Words you already have are skipped.{#if app.deck?.language === 'Japanese'}{' '}To pick a reading, write <span class="jp">辛い（からい）</span>.{/if}</div>
+  <div class="meta">Looked up in the {app.deck?.language ?? ''} dictionary. Words you already have are skipped.{#if language(app.deck?.language ?? '').readings}{' '}To pick a reading, write <span class="jp">辛い（からい）</span>.{/if}</div>
   {#if app.deck && !app.hasPack(app.deck.language)}
     <a class="btn" href="/dictionary#dictionaries">Install the {app.deck.language} dictionary first →</a>
   {/if}

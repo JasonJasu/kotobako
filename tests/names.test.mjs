@@ -35,7 +35,8 @@ test('finds names, the usual reading first', async () => {
 test('names stay out of the ordinary words', async () => {
 	const cat = await look('猫');
 	assert.deepEqual([cat.word, cat.reading, cat.names[0].reading], ['猫', 'ねこ', 'ねこ']);
-	const { extractWords, wordParts } = await load('/src/lib/server/article.ts');
+	const { extractWords } = await load('/src/lib/server/article.ts');
+	const { wordParts } = await load('/src/lib/languages/japanese/server/text.ts');
 	assert.deepEqual((await extractWords('山田は猫。', 'Japanese')).map((w) => w.word), ['猫']);
 	assert.deepEqual((await wordParts('山田は猫')).map((p) => [p.word, !!p.name]), [['山田', true], ['猫', false]]);
 	const { suggest } = await load('/src/lib/server/lookup.ts');

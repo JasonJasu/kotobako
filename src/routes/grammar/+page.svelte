@@ -4,7 +4,7 @@
   import { api } from '#lib/api.ts';
   import DeckPicker from '#lib/components/DeckPicker.svelte';
   import Sentence from '#lib/components/Sentence.svelte';
-  import { romajiToKana } from '#lib/romaji.ts';
+  import { romajiToKana } from '#lib/languages/japanese/romaji.ts';
 
   const app: any = getContext('app');
   let points: any[] = $state([]);

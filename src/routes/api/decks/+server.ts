@@ -1,5 +1,5 @@
 import { readBody } from "#lib/server/body.ts";
-import { LANGUAGES } from "#lib/languages.ts";
+import { LANGUAGES } from "#lib/languages/index.ts";
 import { json } from "@sveltejs/kit";
 import { getDB } from "#lib/server/db.ts";
 import { randomUUID } from "node:crypto";

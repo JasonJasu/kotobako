@@ -1,13 +1,16 @@
 // What is special about German: articles, capital letters, umlauts and words joined into one.
-import { getDictDB } from "./dictionaries";
-import { findEntries, type Entry } from "./lookup";
-import type { WordPart } from "./article";
+import { getDictDB } from "#lib/server/dict-db.ts";
+import { baseWords, commonInExamples, contentSize, explain, findEntries, firstEntry, isForm, pointsTo, type BaseRow, type Entry, type FoundWord, type WordPart } from "#lib/server/entries.ts";
+import { wiktionary } from "#lib/server/packs.ts";
+import type { LanguageRules } from "../server";
+
+const LANG = "German";
 
 const ARTICLES: Record<string, string> = { m: "der", f: "die", n: "das" };
-export const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
 // "das Haus, die Häuser" from a Wiktionary entry, or null when it isn't a noun with a known gender
-export function withArticle(e: any): string | null {
+function withArticle(e: any): string | null {
   if (e.pos !== "noun") return null;
   const genders = String(e.head_templates?.[0]?.expansion ?? "").slice(e.word.length).match(/^ (pl|[mfn](?: or [mfn])*)\b/)?.[1];
   if (!genders) return null;
@@ -31,40 +34,40 @@ const PLAIN: Record<string, string> = {
   "Arbeit noun": "work; job", "Bild noun": "picture; image", "Film noun": "film; movie", "Gesetz noun": "law", "Grund noun": "reason; ground", "Leben noun": "life", "Platz noun": "place; seat; square",
   "Punkt noun": "point; dot", "Tisch noun": "table", "Uhr noun": "clock; watch; o'clock",
 };
-export const plainMeaning = (word: string, pos: string): string | undefined => PLAIN[`${word} ${pos}`];
-export const germanRank = (word: string, pos: string, senses: string[]) =>
+const plainMeaning = (word: string, pos: string): string | undefined => PLAIN[`${word} ${pos}`];
+const germanRank = (word: string, pos: string, senses: string[]) =>
   plainMeaning(word, pos) ? -5 : USUAL_POS[word] === pos || senses.some((s) => USUAL_SENSE[word]?.test(s)) ? -2 : 0;
 
 const POSSESSIVES: Record<string, string> = { mein: "my", dein: "your", sein: "his, its", ihr: "her, their", Ihr: "your (polite)", unser: "our", euer: "your (plural)", kein: "no, not a" };
 // What a form says itself: "accusative of ich: me", "form of sein: his, its". Other forms only lead to the word they come from.
-export function formMeaning(pos: string, gloss: string, base: string): string | null {
+function formMeaning(pos: string, gloss: string, base: string): string | null {
   if ((pos === "det" || base === "kein") && POSSESSIVES[base]) return `form of ${base}: ${POSSESSIVES[base]}`;
   if (["pron", "article"].includes(pos) && / of \p{L}+(?:[:;]| \() ?/u.test(gloss)) return gloss;
   return /^(female|feminine) equivalent/.test(gloss) ? gloss : null;
 }
 
 // Countries, cities and rivers: "Germany (a country in Central Europe)". Surnames and first names have no meaning to learn.
-export const isPlace = (e: any): boolean =>
+const isPlace = (e: any): boolean =>
   e.pos === "name" && (e.senses ?? []).some((s: any) => /^\p{Lu}[\p{L} -]+ \((?:an? |the |[^)]*(?:country|city|river|state|capital|continent))/u.test(s.glosses?.at(-1) ?? "") && !/surname|given name/.test(s.glosses.at(-1)));
 
 // The table of each personal pronoun lists all the others
-export const PERSONAL = new Set(["ich", "du", "er", "sie", "es", "wir", "ihr", "Sie"]);
+const PERSONAL = new Set(["ich", "du", "er", "sie", "es", "wir", "ihr", "Sie"]);
 
 // "Formerly standard spelling of muss which was…", "Switzerland … standard spelling of groß" → muss, groß.
 // "Dative singular … forms of alles" is only a form too.
-export function onlyAnother(gloss: string): string | null {
+function onlyAnother(gloss: string): string | null {
   return gloss.match(/^(?:former(?:ly)?|obsolete|superseded|nonstandard|archaic|dated|switzerland)\b[^:]*? spelling of (\p{L}+)/iu)?.[1]
     ?? gloss.match(/^(?:genitive|dative|accusative|nominative)\b[^:;]* of (\p{L}+) \(["“]/iu)?.[1] ?? null;
 }
 
 const UMLAUT: Record<string, string> = { a: "ä", o: "ö", u: "ü", A: "Ä", O: "Ö", U: "Ü" };
 // The same word with one letter spelled in full: schon → schön
-export const nearSpellings = (word: string) => [
+const nearSpellings = (word: string) => [
   ...[...word].flatMap((c, i) => (UMLAUT[c] ? [word.slice(0, i) + UMLAUT[c] + word.slice(i + 1)] : [])),
   ...[...word.matchAll(/ss/g)].map((m) => `${word.slice(0, m.index)}ß${word.slice(m.index + 2)}`),
 ];
 // How a word typed without ä, ö, ü and ß may be meant: schoen, gross, Maedchen, uber
-export function fullSpellings(word: string): string[] {
+function fullSpellings(word: string): string[] {
   let all = [word];
   for (const [typed, letter] of [["ae", "ä"], ["oe", "ö"], ["ue", "ü"], ["Ae", "Ä"], ["Oe", "Ö"], ["Ue", "Ü"], ["ss", "ß"]]) {
     all = all.flatMap((w) => (w.includes(typed) ? [w.replaceAll(typed, letter), w] : [w]));
@@ -76,7 +79,7 @@ export function fullSpellings(word: string): string[] {
 const LINKS = ["", "s", "es", "n", "en", "er", "e"];
 
 // The words joined into one: Krankenhausbett → Krankenhaus, Bett
-export async function compoundParts(word: string): Promise<WordPart[]> {
+async function compoundParts(word: string): Promise<WordPart[]> {
   const w = word.toLowerCase(), n = w.length;
   if (n < 6 || n > 60 || !/^[a-zäöüß]+$/.test(w)) return [];
   const pieces = new Set<string>();
@@ -131,8 +134,8 @@ const PARTICLES = new Set(`ab an auf aus bei dar durch ein empor entgegen fern f
 const NEXT_CLAUSE = new Set(["und", "oder", "aber", "sondern", "denn", "doch", "als", "wie", "bis", "zu"]); // er fängt an zu weinen
 const STARTING_POINT = /^(hier|dort|da|jetzt|nun|heute|morgen|anfang|beginn|klein|grund|haus|kind|kindheit|natur|vornherein|weitem|außen|innen|oben|unten|vorn|hinten|\p{L}+tag)$/iu;
 
-// The words of a sentence, with split verbs put together: "stehe … auf" is one word whose `verb` is aufstehen
-export async function joinVerbs(sentence: string, words: { text: string; index: number }[]): Promise<{ text: string; verb?: string }[]> {
+// The words of a sentence, with split verbs put together: "stehe … auf" is one word whose `base` is aufstehen
+async function joinVerbs(sentence: string, words: { text: string; index: number }[]): Promise<{ text: string; base?: string }[]> {
   const gap = (i: number) => sentence.slice(i < 0 ? 0 : words[i].index + words[i].text.length, words[i + 1]?.index ?? sentence.length); // after word i
   const endsClause = (i: number) => {
     const next = words[i + 1]?.text;
@@ -178,5 +181,97 @@ export async function joinVerbs(sentence: string, words: { text: string; index: 
     verbs.set(verb, lemmas.get(form(verb, end))!);
     used.add(end);
   }
-  return words.flatMap(({ text }, i) => (used.has(i) ? [] : [{ text, verb: verbs.get(i) }]));
+  return words.flatMap(({ text }, i) => (used.has(i) ? [] : [{ text, base: verbs.get(i) }]));
 }
+
+// führt is from führen before fahren, though fahren has the longer entry
+function closest(rows: BaseRow[], form: string): BaseRow | undefined {
+  const shared = (r: BaseRow) => {
+    const lemma = String(r.lemma).replaceAll("ß", "ss"), typed = form.replaceAll("ß", "ss");
+    let n = 0;
+    while (n < lemma.length && lemma[n] === typed[n]) n++;
+    return n;
+  };
+  return rows.find((r) => String(r.lemma).replaceAll("ß", "ss") === form) ?? rows.find((r) => Number(r.size) >= 3 && shared(r) >= shared(rows[0]) + 2);
+}
+const bases = (form: string) => baseWords(form, LANG, closest);
+
+// Whether a German form is likelier to be meant as part of `base` than as its own entry
+async function outweighs(base: string, form: string): Promise<boolean> {
+  if ((base === base.toLowerCase()) !== (form === form.toLowerCase())) return false;
+  const { rows } = await (await getDictDB()).execute({
+    sql: "SELECT e.word_class, f.rank FROM forms f JOIN entries e ON e.id=f.entry_id WHERE f.language='German' AND f.form=? ORDER BY f.rank, e.id LIMIT 1", args: [form],
+  });
+  if (rows[0].rank as number < 0 || !["noun", "verb", "adjective"].includes(String(rows[0].word_class))) return false;
+  return (await contentSize(base, LANG)) >= 4 * (await contentSize(form, LANG));
+}
+
+async function baseForm(word: string, guess: boolean): Promise<string | null> {
+  const lower = word.toLowerCase(), noun = capital(lower);
+  for (const form of new Set([word, lower])) {
+    // Tage is far more often days than the rare word with this spelling, and Jungen are boys, not jungen
+    const [base] = await bases(form), own = await isForm(form, LANG);
+    if (base && (own ? await outweighs(base, form) : form !== lower)) return base;
+    if (own) return form;
+  }
+  // Nouns have a capital, which is often left out. "macht" is still a form of machen first, and "haus" is hardly one of hausen.
+  const [verb] = word === lower ? await bases(lower) : [];
+  if (word !== noun && (await isForm(noun, LANG)) && (!verb || (await contentSize(noun, LANG)) > (await contentSize(verb, LANG)))) return noun;
+  for (const form of new Set([word, lower, noun])) {
+    const [base] = await bases(form);
+    if (base) return base;
+  }
+  if (!guess) return null;
+  const spellings = fullSpellings(word).flatMap((s) => [...new Set([s, capital(s)])]);
+  const known = await findEntries(spellings, LANG);
+  for (const s of spellings) if (known.has(s)) return s;
+  for (const s of spellings) {
+    const [base] = await bases(s); // Haeuser
+    if (base) return base;
+  }
+  return null;
+}
+
+// German words that differ from what was typed only in a capital or an umlaut: schon and schön, essen and das Essen
+async function lookAlikes(typed: string, word: string): Promise<FoundWord[]> {
+  const swap = (w: string) => (w === w.toLowerCase() ? capital(w) : w.toLowerCase());
+  const tries = [...new Set([typed, word].flatMap((w) => [w, swap(w), ...nearSpellings(w), ...nearSpellings(swap(w))]))].filter((w) => w !== word && w !== typed);
+  const entries = await findEntries(tries, LANG);
+  return tries.flatMap((w) => (entries.has(w) ? [entries.get(w)![0]] : [])).filter((e) => !pointsTo(JSON.parse(e.senses)[0])).slice(0, 4)
+    .map((e) => ({ entry_id: e.id, word: e.word, reading: e.reading, translation: JSON.parse(e.senses)[0] }));
+}
+
+export const german: LanguageRules = {
+  packs: [wiktionary(LANG, 99)],
+  baseForm,
+  isPhrase: async (text) => (await bases(text)).length > 0, // steht auf
+  async related(word, base) {
+    if (base === word) return { form_of: (await bases(word)).filter((b) => b !== "der").slice(0, 2) }; // weiß: also from wissen
+    const own = await firstEntry(word, LANG);
+    return own ? { own_entry: own } : {};
+  },
+  explain: (senses) => explain(senses, LANG, bases),
+  parts: compoundParts,
+  alike: lookAlikes,
+  commonness: (words) => commonInExamples(words, LANG),
+  joinWords: joinVerbs,
+  wiktionary: {
+    keepsName: isPlace,
+    formMeaning,
+    onlyAnother,
+    hiddenLabel: /infinitive/,
+    plainMeaning,
+    // Tables repeat the same form for every case
+    forms(e, word) {
+      const seen = new Set<string>();
+      return e.pos === "pron" && PERSONAL.has(word) ? [] : (e.forms ?? []).filter((f: any) => !seen.has(f.form) && seen.add(f.form));
+    },
+    isSplitForm(pos, form, word) {
+      const apart = form.match(/^[^\s]+ ([^\s]+)$/)?.[1]; // aufstehen: er steht auf
+      return (pos === "verb" && !!apart && apart.length > 1 && word.startsWith(apart)) || (pos === "adj" && /^am [^\s]+$/.test(form)); // am besten
+    },
+    reading: (e, ipa) => [withArticle(e), ipa].filter(Boolean).join(" · ") || null,
+    rank: (word, pos, senses, { form, name }) =>
+      form && pos !== "noun" ? (pos === "article" ? -4 : -3) : germanRank(word, pos, senses) + (name || senses.every((s) => pointsTo(s)) ? 5 : 0),
+  },
+};

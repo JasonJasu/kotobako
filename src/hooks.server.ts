@@ -5,7 +5,7 @@ import { isAllowed, isCrossSite } from "#lib/server/auth.ts";
 import { dailyBackup, getDB, initializeDB } from "#lib/server/db.ts";
 import { autoUpdate } from "#lib/server/dictionary-updates.ts";
 import { saveSecondBackup, secondBackup } from "#lib/server/second-backup.ts";
-import { startVoice } from "#lib/server/voice.ts";
+import { startVoice } from "#lib/languages/japanese/server/voice.ts";
 
 let lastRequest = Date.now();
 

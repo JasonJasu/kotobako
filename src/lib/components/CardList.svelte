@@ -4,7 +4,7 @@
   import CardHistory from './CardHistory.svelte';
   import CardForm, { draftOf, type Draft } from './CardForm.svelte';
   import { formatDays } from '#lib/srs.ts';
-  import { romajiToKana, toHiragana } from '#lib/romaji.ts';
+  import { romajiToKana, toHiragana } from '#lib/languages/japanese/romaji.ts';
 
   const app: any = getContext('app');
   const PAGE = 100;

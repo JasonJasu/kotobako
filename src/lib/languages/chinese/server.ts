@@ -1,0 +1,115 @@
+// Chinese: words without spaces between them, and pinyin.
+import { getDictDB } from "#lib/server/dict-db.ts";
+import type { Parser } from "#lib/server/pack-writer.ts";
+import type { LanguageRules } from "../server";
+
+const MAX_WORD = 8;
+const MAX_JOIN = 3;
+const segmenter = new Intl.Segmenter("zh", { granularity: "word" });
+
+// Splits text into dictionary words
+async function segmentChinese(texts: string[]): Promise<string[][]> {
+  const segments = texts.map((t) => (t.match(/\p{Script=Han}+/gu) ?? []).flatMap((run) => [...segmenter.segment(run)].map((s) => s.segment)));
+  // Segments the dictionary doesn't have (很好) are split into the longest words it does have
+  const candidates = new Set<string>();
+  for (const s of segments.flat()) {
+    const chars = [...s];
+    chars.forEach((_, i) => { for (let n = 1; n <= MAX_WORD && i + n <= chars.length; n++) candidates.add(chars.slice(i, i + n).join("")); });
+  }
+  // and neighbours that form one word (图书 + 馆) are joined
+  for (const list of segments) list.forEach((_, i) => { for (let n = 2; n <= MAX_JOIN && i + n <= list.length; n++) candidates.add(list.slice(i, i + n).join("")); });
+  const known = await existing([...candidates]);
+  const joined = segments.map((list) => {
+    const out: string[] = [];
+    for (let i = 0; i < list.length;) {
+      let n = Math.min(MAX_JOIN, list.length - i);
+      while (n > 1 && !known.has(list.slice(i, i + n).join(""))) n--;
+      out.push(list.slice(i, i + n).join(""));
+      i += n;
+    }
+    return out;
+  });
+  return joined.map((list) => list.flatMap((s) => {
+    if (known.has(s)) return [s];
+    const chars = [...s];
+    const out: string[] = [];
+    for (let i = 0; i < chars.length;) {
+      let n = Math.min(MAX_WORD, chars.length - i);
+      while (n > 1 && !known.has(chars.slice(i, i + n).join(""))) n--;
+      out.push(chars.slice(i, i + n).join(""));
+      i += n;
+    }
+    return out;
+  }));
+}
+
+async function existing(forms: string[]): Promise<Set<string>> {
+  const db = await getDictDB();
+  const found = new Set<string>();
+  for (let i = 0; i < forms.length; i += 500) {
+    const chunk = forms.slice(i, i + 500);
+    const { rows } = await db.execute({
+      sql: `SELECT DISTINCT form FROM forms WHERE language='Chinese' AND form IN (${chunk.map(() => "?").join(",")})`,
+      args: chunk,
+    });
+    for (const r of rows) found.add(String(r.form));
+  }
+  return found;
+}
+
+const cedict: Parser = (line, w) => {
+  const m = line.match(/^(\S+) (\S+) \[([^\]]*)\] \/(.*)\/\s*$/);
+  if (!m) return;
+  const [, traditional, simplified, pinyin, defs] = m;
+  const senses = defs.split("/").filter((d) => d && !d.startsWith("CL:"));
+  if (!senses.length) return;
+  const reading = pinyin.split(" ").map(toneMark).join(" ");
+  // Names and bound or literary uses are rarely the meaning someone is looking for
+  const rank = /^[A-Z]/.test(pinyin) || /^(surname|variant of|old variant|archaic|used in)/.test(senses[0]) ? 10
+    : /^\((bound form|literary|archaic|old)/.test(senses[0]) ? 5 : 0;
+  w.entry({
+    word: simplified,
+    wordClass: senses[0].startsWith("to ") ? "verb" : "other",
+    senses,
+    forms: [...new Set([simplified, traditional])].map((form) => ({ form, rank, reading })),
+  });
+};
+
+// "hao3" → "hǎo"
+function toneMark(syllable: string): string {
+  const m = syllable.replace(/u:/g, "ü").replace(/U:/g, "Ü").match(/^([a-zü]+)([1-5])$/i);
+  if (!m) return syllable;
+  const [, s, tone] = m;
+  if (tone === "5") return s;
+  const at = /[ae]/i.test(s) ? s.search(/[ae]/i) : /ou/i.test(s) ? s.search(/o/i) : s.search(/[aeiouü](?!.*[aeiouü])/i);
+  if (at < 0) return s;
+  const mark = ["\u0304", "\u0301", "\u030C", "\u0300"][Number(tone) - 1];
+  return (s.slice(0, at + 1) + mark + s.slice(at + 1)).normalize("NFC");
+}
+
+export const chinese: LanguageRules = {
+  packs: [{
+    id: "cc-cedict",
+    language: "Chinese",
+    name: "CC-CEDICT",
+    downloadMB: 4,
+    credit: "CC-CEDICT via MDBG, CC BY-SA 4.0",
+    sources: [{ format: "cedict", url: "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz" }],
+  }],
+  parsers: { cedict },
+  segment: segmentChinese,
+  glossBreak: "; ",
+  // The Chinese dictionary doesn't say which words are common, but common words start many others: 吃, 吃饭, 吃惊…
+  async commonness(words) {
+    const db = await getDictDB();
+    const points = [];
+    for (const word of words) {
+      const { n } = (await db.execute({
+        sql: "SELECT COUNT(*) n FROM (SELECT 1 FROM forms WHERE language=? AND form>=? AND form<? LIMIT 200)",
+        args: ["Chinese", word, word + "\uFFFF"],
+      })).rows[0];
+      points.push(Math.log2(Number(n) + 1) * 4);
+    }
+    return points;
+  },
+};

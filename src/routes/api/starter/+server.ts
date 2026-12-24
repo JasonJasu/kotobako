@@ -2,7 +2,7 @@ import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
 import { randomUUID } from "node:crypto";
 import { getDB } from "#lib/server/db.ts";
-import { getDictDB } from "#lib/server/dictionaries.ts";
+import { getDictDB } from "#lib/server/dict-db.ts";
 import { cardInsert, lookup } from "#lib/server/lookup.ts";
 
 // How many words each JLPT level has; empty when the installed dictionary doesn't know the levels

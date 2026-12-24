@@ -2,7 +2,7 @@
   import { getContext } from 'svelte';
   import { goto } from '$app/navigation';
   import { api } from '#lib/api.ts';
-  import { LANGUAGES } from '#lib/languages.ts';
+  import { LANGUAGES } from '#lib/languages/index.ts';
   import { sse } from '#lib/sse.ts';
   import CardList from '#lib/components/CardList.svelte';
   import ImportWords, { importer } from '#lib/components/ImportWords.svelte';

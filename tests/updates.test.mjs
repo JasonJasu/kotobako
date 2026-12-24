@@ -15,7 +15,7 @@ before(async () => {
 	d = await load('/src/lib/server/dictionaries.ts');
 	u = await load('/src/lib/server/dictionary-updates.ts');
 	settings = await load('/src/lib/server/settings.ts');
-	db = await d.getDictDB();
+	db = await (await load('/src/lib/server/dict-db.ts')).getDictDB();
 	site = { version: 'Mon', entries: 10 };
 	downloads = 0;
 	globalThis.fetch = async (_url, init) => {

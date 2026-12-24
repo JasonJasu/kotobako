@@ -86,7 +86,7 @@ test('a word the dictionary lacks is split into the words inside it', async () =
 	assert.equal(status, 404);
 	assert.deepEqual(body.parts.map((p) => p.word), ['図書館', '猫']);
 	assert.ok(body.parts.every((p) => p.entry_id && p.translation));
-	const { wordParts } = await load('/src/lib/server/article.ts');
+	const { wordParts } = await load('/src/lib/languages/japanese/server/text.ts');
 	assert.deepEqual((await wordParts('図書館で昼食を食べた')).map((p) => p.word), ['図書館', '昼食', '食べる']);
 	assert.deepEqual((await wordParts('食べて行く')).map((p) => p.word), ['食べる', '行く']);
 	assert.deepEqual(await wordParts('ぬぬぬ'), []);

@@ -1,5 +1,5 @@
 import { json } from "@sveltejs/kit";
-import { getDictDB } from "#lib/server/dictionaries.ts";
+import { getDictDB } from "#lib/server/dict-db.ts";
 
 // The parts file uses whole kanji to stand for parts that are hard to type: [how it looks, strokes]
 const LOOKS: Record<string, [string, number]> = {

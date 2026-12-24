@@ -1,7 +1,7 @@
 // Words that mean nearly the same, and opposites. WordNet groups words by meaning; JMdict's editors link some by hand.
-import { toHiragana } from "#lib/romaji.ts";
-import { getDictDB } from "./dictionaries";
-import { findEntries, type Entry } from "./lookup";
+import { getDictDB } from "#lib/server/dict-db.ts";
+import { findEntries, type Entry } from "#lib/server/entries.ts";
+import { toHiragana } from "../romaji";
 import { OPPOSITES } from "./opposites";
 
 // The meanings of one entry. Any spelling of it counts: たくさん is listed as 沢山. Words read differently are other words.

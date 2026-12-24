@@ -27,7 +27,7 @@ after(() => { server.close(); return cleanup(); });
 const natural = (word, reading = '') => call('audio', 'GET', { query: { natural: '', lang: 'Japanese', word, reading } });
 
 test('marks the high and low sounds from the pitch accent', async () => {
-	const { prosody } = await load('/src/lib/server/voice.ts');
+	const { prosody } = await load('/src/lib/languages/japanese/server/voice.ts');
 	const marks = async (...args) => (await prosody(...args)).map((p) => p.map((m) => m.hira + m.accent).join(' ')).join(' | ');
 	assert.equal(await marks('図書館', 'としょかん'), 'と0 しょ1 か0 ん0');
 	assert.equal(await marks('上手', 'じょうず'), 'じょ0 お1 ず1');

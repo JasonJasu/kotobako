@@ -25,7 +25,7 @@ test('everyday opposites need no add-on', async () => {
 
 test('similar words share a meaning, common ones first', async () => {
 	assert.equal(await installSimilar(), 9);
-	const dict = await (await load('/src/lib/server/dictionaries.ts')).getDictDB();
+	const dict = await (await load('/src/lib/server/dict-db.ts')).getDictDB();
 	await dict.execute("UPDATE entries SET jlpt=5 WHERE word='怠い'");
 	const { similar } = await reading('辛い', 'つらい');
 	assert.deepEqual(names(similar.words), ['痛い']);

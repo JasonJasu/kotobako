@@ -1,8 +1,8 @@
 // People, places and other names, from an optional dictionary. They have their own table, so they stay out of ordinary searches.
-import { getDictDB } from "./dictionaries";
+import { getDictDB } from "#lib/server/dict-db.ts";
+import type { WordData } from "#lib/server/lookup.ts";
+import { romajiToKana, toHiragana } from "../romaji";
 import { analyzeJapanese } from "./reading";
-import type { WordData } from "./lookup";
-import { romajiToKana, toHiragana } from "#lib/romaji.ts";
 
 export interface Name { word: string; reading: string; meaning: string; kinds: string[]; usual: boolean }
 

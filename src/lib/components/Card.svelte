@@ -3,6 +3,7 @@
   import Pitch from './Pitch.svelte';
   import Sentence from './Sentence.svelte';
   import { alsoAccepted, isCorrect } from '#lib/answer.ts';
+  import { language } from '#lib/languages/index.ts';
   import { tokenize } from '#lib/tokenize.ts';
   import { AGAIN, HARD, GOOD, EASY, intervalLabel, type Quality } from '#lib/srs.ts';
 
@@ -22,15 +23,16 @@
     const [text, en] = e.split('\n');
     return { en, tokens: card.sentences?.[i] ?? tokenize(text, card.language, card.word, card.words) };
   }));
+  const about = $derived(language(card.language));
   // Definitions are in English, so only text in the card's own script can be looked up
-  const meaning = $derived(['French', 'Spanish', 'Russian', 'Indonesian', 'German'].includes(card.language)
+  const meaning = $derived(!about.pieces && !about.explainsItself
     ? [{ t: card.meaning ?? '', click: false }] : tokenize(card.meaning ?? '', card.language, card.word, card.words));
 
   // How this card is asked. Cards without a usable sentence or meaning fall back to a simpler question.
   const HAN = /\p{Script=Han}/u;
   const gloss = $derived(card.translation || card.meaning);
   const ask = $derived(mode === 'cloze' && card.cloze ? 'cloze' : ['reverse', 'cloze', 'type'].includes(mode) && !gloss ? 'flip' : mode === 'cloze' ? 'reverse' : mode);
-  const wantsReading = $derived(ask === 'type' && card.language === 'Japanese' && HAN.test(card.word) && !!card.reading);
+  const wantsReading = $derived(ask === 'type' && about.readings && HAN.test(card.word) && !!card.reading);
   const typed = $derived(ask === 'cloze' || ask === 'type');
   const accepted: string[] = $derived(ask === 'cloze' ? [...card.cloze.answers, ...alsoAccepted(card)] : wantsReading ? [card.reading, ...alsoAccepted(card)] : [card.word, card.reading ?? '']);
   let answer = $state('');
@@ -118,7 +120,7 @@
           {/if}
           {#if typed}
             <form class="answer" onsubmit={check}>
-              <input bind:this={input} bind:value={answer} class="jp" aria-label="Your answer" placeholder={card.language === 'Japanese' ? 'kana or romaji' : 'your answer'} autocomplete="off" autocapitalize="off" spellcheck="false" />
+              <input bind:this={input} bind:value={answer} class="jp" aria-label="Your answer" placeholder={about.answerHint ?? 'your answer'} autocomplete="off" autocapitalize="off" spellcheck="false" />
               <button aria-label="Check">↵</button>
             </form>
           {/if}
@@ -137,7 +139,7 @@
               {#if card.also_read?.length}<div class="cb-also">also read <span class="jp">{card.also_read.join('、')}</span></div>{/if}
               {#if verdict !== null}<div class={['verdict', { ok: verdict }]} role="status">{verdict ? '✓ Correct' : '✗ You typed'}{#if !verdict}{' '}<span class="jp">{answer}</span>{#if ask === 'cloze'}, the sentence has <span class="jp">{card.cloze.answers[0]}</span>{/if}{/if}</div>{/if}
             </div>
-            {#if card.language === 'Japanese' && HAN.test(card.word)}
+            {#if about.readings && HAN.test(card.word)}
               <div class="kanji-links jp">{#each new Set<string>(card.word.match(/\p{Script=Han}/gu)) as k}<a href="/kanji/{k}" title="About {k}">{k}</a>{/each}</div>
             {/if}
           </div>
