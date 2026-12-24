@@ -12,7 +12,7 @@ import { annotate, conjugation, present } from "./present";
 import { getJapaneseReading } from "./reading";
 import { baseForm, searchRomaji, soundsLike } from "./search";
 import { similarWords } from "./similar";
-import { contentWords, findInSentence, findWords, wordParts } from "./text";
+import { contentWords, findInSentence, findWords, wordParts, wordsIn } from "./text";
 import { speak } from "./voice";
 
 export const japanese: LanguageRules = {
@@ -39,7 +39,7 @@ export const japanese: LanguageRules = {
   grammar: GRAMMAR, annotate,
   characters: { info: kanjiInfo, words: kanjiWords },
   speak,
-  findWords, contentWords, findInSentence,
+  findWords, contentWords, findInSentence, wordsIn,
   // 辛い（からい） asks for one of the word's readings
   splitReading(typed) {
     const m = typed.match(/^(.+?)[(（[［【]([\u3040-\u30FF]+)[)）\]］】]$/);

@@ -110,7 +110,8 @@ export async function lookup(word: string, lang: string, entryId = 0, typed = fa
   const senses = (await explain?.(listedSenses)) ?? listedSenses;
   const own = (JSON.parse(top.examples) as Example[]).filter((x) => !NO_SENTENCE.test(x.text)); // older installs have some
   // Whole sentences with a translation come first, and pieces such as "в Росси́и" only when there is nothing else
-  const whole = own.filter((x) => x.en && x.text.trim().split(/\s+/).length > 2);
+  const { explainsItself, unspaced } = language(lang);
+  const whole = own.filter((x) => (x.en || explainsItself) && (unspaced || x.text.trim().split(/\s+/).length > 2));
   const examples = (whole.length > 1 ? whole : [...new Map([...whole, ...(await sentences(base, lang)), ...own].map((x) => [x.text, x])).values()]).slice(0, 2);
   const level = await levelOf(base, lang, top.jlpt);
   return {
@@ -127,7 +128,7 @@ export async function lookup(word: string, lang: string, entryId = 0, typed = fa
     examples: examples.map((x) => (x.en ? `${x.text}\n${x.en}` : x.text)),
     words: await keyWords(examples.map((x) => x.text), shown, lang),
     difficulty_hint: await difficulty(base, lang, !!top.common, level),
-    frequency_hint: !marksCommon ? "sometimes" : top.common ? "common" : examples.length ? "sometimes" : "rare",
+    frequency_hint: !marksCommon ? "sometimes" : top.common ? "common" : own.length ? "sometimes" : "rare",
     word_class: top.word_class,
     others: rest.map((r) => ({ entry_id: r.id, word: r.word, reading: r.reading, translation: JSON.parse(r.senses)[0] })),
   };

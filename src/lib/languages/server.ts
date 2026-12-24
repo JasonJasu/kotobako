@@ -65,6 +65,7 @@ export interface LanguageRules {
 
   // Reading text
   segment?(texts: string[]): Promise<string[][]>; // splits text without spaces
+  wordsIn?(text: string): Promise<string[]>; // the words of a sentence as the dictionary lists them, where they can't be told by their spaces
   joinWords?(sentence: string, words: { text: string; index: number }[]): Promise<{ text: string; base?: string }[]>; // puts words together that belong together
   findWords?(sentences: string[]): Promise<Hit[]>; // the dictionary words in a text
   contentWords?(texts: string[]): Promise<string[]>; // the words worth looking up in example sentences

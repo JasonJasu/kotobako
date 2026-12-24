@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { deflateRawSync } from 'node:zlib';
-import { call, cleanup, dictFile, dir, load, openDatabase } from './setup.mjs';
+import { call, cleanup, dictFile, dir, installJapanese, load, openDatabase } from './setup.mjs';
 
 // A small .zip with one stored and one compressed file
 function zip(files) {
@@ -83,7 +83,20 @@ test('languages with spaces between words find sentences by every form of a word
 test('only the easiest sentences are kept for each word', async () => {
 	const { easiest } = await load('/src/lib/server/sentences.ts'), short = 'der hund schläft heute sehr gut', pairs = new Map([['der hund schläft heute sehr gut und morgen auch wieder ganz lange', '-'], [short, '-']]);
 	for (let i = 0; i < 12; i++) pairs.set(`${short} ${'abcdefghijkl'[i]}`, '-');
-	const kept = [...easiest(pairs)];
+	const kept = await Array.fromAsync(easiest(pairs, 'German'));
 	assert.equal(kept[0].text, short);
 	assert.equal(kept.filter((s) => s.words.includes('hund')).length, 8);
+});
+
+test('Japanese finds sentences by dictionary form, and English needs no translation', async () => {
+	const { lookup } = await load('/src/lib/server/lookup.ts'), examples = async (word, language) => (await lookup(word, language)).examples;
+	const add = async (language, files) => { const path = join(dir, `${language}2.zip`), [s] = d.PACKS.find((p) => p.id === `${language}-sentences`).sources; writeFileSync(path, zip(s.zip.map((name, i) => [name, files[i].join('\n'), true]))); return d.importPack(`${language}-sentences`, [{ ...s, path }]); };
+	await installJapanese();
+	assert.deepEqual(await examples('行く', 'Japanese'), []);
+	assert.equal(await add('japanese', [['彼は毎朝公園へ行きます。', '私は毎晩パンを食べています。', 'はい。'], ['He goes to the park every morning.', 'I eat bread every night.', 'Yes.']]), 2);
+	assert.deepEqual(await examples('行く', 'Japanese'), ['彼は毎朝公園へ行きます。\nHe goes to the park every morning.']);
+	assert.deepEqual((await examples('食べる', 'Japanese')).map((x) => x.split('\n')[0]), ['昼食を食べた。', '私は毎晩パンを食べています。'], 'its own comes first');
+	await d.importPack('wiktionary-english', [{ format: 'wiktionary', path: dictFile('en2.gz', [{ word: 'notebook', pos: 'noun', senses: [{ glosses: ['a book to write in'] }], forms: [{ form: 'notebooks', tags: ['plural'] }] }].map((e) => JSON.stringify(e)).join('\n')) }]);
+	await add('english', [['She bought two notebooks.', 'Hello.']]);
+	assert.deepEqual(await examples('notebook', 'English'), ['She bought two notebooks.']);
 });

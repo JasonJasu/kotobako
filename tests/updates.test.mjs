@@ -32,6 +32,7 @@ test('a dictionary is called old after three months, unless it never changes', a
 	assert.equal((await pack()).old, false);
 	assert.equal((await pack(Date.now() + 91 * DAY)).old, true);
 	assert.equal((await d.listPacks()).find((p) => p.id === 'pitch-accent').changes, false);
+	assert.ok((await d.listPacks()).filter((p) => p.id.endsWith('-sentences')).every((p) => !p.changes), 'a dated release never changes');
 	assert.equal((await d.listPacks()).find((p) => p.id === 'jmdict').changes, true);
 });
 

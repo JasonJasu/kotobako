@@ -1,6 +1,6 @@
 // English forms: went → go, but building is also a word of its own (see ./forms).
 import { baseWords, findEntries, firstEntry, formOf, listed, pointsTo } from "#lib/server/entries.ts";
-import { levels, wiktionary } from "#lib/server/packs.ts";
+import { levels, sentences, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel, cells } from "../levels";
 import type { LanguageRules } from "../server";
@@ -39,7 +39,7 @@ const asName = (text: string) => text.toLowerCase().replace(/(?<![\p{L}'’])\p{
 
 export const english: LanguageRules = {
   packs: [wiktionary(LANG, 534), levels(LANG, "Word levels A1–C2", "CEFR-J Wordlist 1.5 © Tono Laboratory, Tokyo University of Foreign Studies, free to use. C1–C2: Octanove Vocabulary Profile, CC BY-SA 4.0",
-    [{ url: `${LISTS}/cefrj-vocabulary-profile-1.5.csv` }, { url: `${LISTS}/octanove-vocabulary-profile-c1c2-1.0.csv` }])],
+    [{ url: `${LISTS}/cefrj-vocabulary-profile-1.5.csv` }, { url: `${LISTS}/octanove-vocabulary-profile-c1c2-1.0.csv` }]), { ...sentences(LANG, 7, "en-ja", false), name: "More example sentences" }],
   parsers: { levels: levelList },
   textFiles: ["levels"],
   grammar: GRAMMAR,

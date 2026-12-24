@@ -22,6 +22,11 @@ function canJoin(t: JapaneseToken) {
   return ["動詞", "形容詞"].includes(t.pos) && t.pos_detail_1 === "自立";
 }
 
+// The words of a sentence as the dictionary lists them, without particles and endings
+export async function wordsIn(text: string): Promise<string[]> {
+  return (await analyzeJapanese(text)).filter((t) => !["助詞", "助動詞", "記号"].includes(t.pos)).map(base);
+}
+
 // The words used in some sentences
 export async function findWords(sentences: string[]): Promise<Hit[]> {
   const parsed = [];

@@ -23,8 +23,8 @@ export const PACKS = LANGUAGES.flatMap((l) => rules(l).packs);
 
 const REMIND_AFTER = 90 * 86400;
 const LARGE = 200; // MB; only updated automatically when that is allowed separately
-// A link to one fixed revision always gives the same file
-const isFixed = (s: Source) => "url" in s && /\/[0-9a-f]{40}\//.test(s.url);
+// A link to one fixed revision or dated release always gives the same file
+const isFixed = (s: Source) => "url" in s && /\/(?:[0-9a-f]{40}|v\d{4}-\d{2}-\d{2})\//.test(s.url);
 
 export async function listPacks(now = Date.now() / 1000) {
   const rows = (await (await getDictDB()).execute("SELECT * FROM packs")).rows;
@@ -213,7 +213,7 @@ export async function importPack(
       rest += text.decode();
       if (rest) read(rest);
     }
-    for (const { text, en, words } of easiest(w.pairs)) {
+    for await (const { text, en, words } of easiest(w.pairs, pack.language)) {
       w.sentence(text, en, words);
       if (w.pending >= 5000) await w.flush();
     }

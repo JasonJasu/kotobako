@@ -1,4 +1,5 @@
-// Example sentences with an English translation, for the words whose entry has none.
+// Example sentences, for the words whose entry has too few.
+import { language } from "#lib/languages/index.ts";
 import { rules } from "#lib/languages/server.ts";
 import { getDictDB, type Example } from "./dict-db";
 import { keep } from "./entries";
@@ -16,14 +17,20 @@ function keysOf(word: string): string[] {
 
 // Ich habe einen Hund. and its translation, with a tab between them
 export const sentencePairs: Parser = (line, w) => {
-  const [text = "", en = ""] = line.split("\t").map((s) => s.trim()), { length } = wordsOf(text);
-  if (en && length >= 2 && length <= 14) w.pairs.set(text, w.pairs.get(text) ?? en);
+  const [text = "", en = ""] = line.split("\t").map((s) => s.trim());
+  if (text && (en || language(w.language).explainsItself)) w.pairs.set(text, w.pairs.get(text) ?? en);
 };
 
 // The easiest sentences first, and only those that a word still needs: short ones made of words that are in many others
-export function* easiest(pairs: Map<string, string>): Generator<{ text: string; en: string; words: string[] }> {
-  const all = [...pairs].map(([text, en]) => ({ text, en, length: wordsOf(text).length, words: [...new Set(wordsOf(text).flatMap(keysOf))] }));
-  const uses = new Map<string, number>(), common = pairs.size / 5000;
+export async function* easiest(pairs: Map<string, string>, lang: string): AsyncGenerator<{ text: string; en: string; words: string[] }> {
+  const { wordsIn = wordsOf } = rules(lang), all: { text: string; en: string; length: number; words: string[] }[] = [];
+  let read = 0;
+  for (const [text, en] of pairs) {
+    const words = await wordsIn(text);
+    if (words.length >= 2 && words.length <= 14) all.push({ text, en, length: words.length, words: [...new Set(words.flatMap(keysOf))] });
+    if (++read % 2000 === 0) await new Promise((r) => setImmediate(r)); // let the server answer other requests
+  }
+  const uses = new Map<string, number>(), common = all.length / 5000;
   for (const { words } of all) for (const word of words) uses.set(word, (uses.get(word) ?? 0) + 1);
   const cost = all.map(({ words, length }) => words.reduce((sum, word) => sum + Math.max(0, Math.log2(common / uses.get(word)!)), Math.abs(length - 6) / 2));
   const kept = new Map<string, number>();
@@ -50,8 +57,9 @@ const formsIn = (lang: string) => keep("sentence forms", lang, async () => {
 export async function sentencesWith(word: string, lang: string): Promise<Example[]> {
   const db = await getDictDB();
   if (!(await db.execute({ sql: "SELECT 1 FROM sentence_words WHERE language=? LIMIT 1", args: [lang] })).rows.length) return [];
-  const [own] = keysOf(word), written = new Set([own, ...((await formsIn(lang)).get(word) ?? [])]);
-  if (rules(lang).attachedEndings) {
+  const { attachedEndings, wordsIn } = rules(lang), [own] = keysOf(word);
+  const written = new Set([own, ...((!wordsIn && (await formsIn(lang)).get(word)) || [])]);
+  if (attachedEndings) {
     const longer = await db.execute({ sql: "SELECT DISTINCT word FROM sentence_words WHERE language=? AND word>? AND word<? LIMIT 50", args: [lang, own, `${own}\uffff`] });
     for (const r of longer.rows) written.add(String(r.word));
   }
@@ -62,11 +70,11 @@ export async function sentencesWith(word: string, lang: string): Promise<Example
   // A form can belong to another word: Essen is food, and essen is to eat
   const known = new Map<string, boolean>(), found: (Example & { words: string[] })[] = [];
   for (const r of rows) {
-    const text = String(r.text), words = wordsOf(text);
+    const text = String(r.text), words = await (wordsIn ?? wordsOf)(text);
     for (const w of words.filter((w) => keysOf(w).some((k) => written.has(k)))) {
-      if (!known.has(w)) known.set(w, w === word || (await findBaseForm(w, lang, false)) === word);
+      if (!known.has(w)) known.set(w, !!wordsIn || w === word || (await findBaseForm(w, lang, false)) === word);
       if (!known.get(w)) continue;
-      found.push({ text, en: String(r.en), words });
+      found.push({ text, en: String(r.en) || undefined, words });
       break;
     }
     if (found.length === 6) break;

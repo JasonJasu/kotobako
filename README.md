@@ -51,7 +51,7 @@ The deck you choose decides which dictionary is searched.
 - See meanings, readings and usage labels such as "colloquial", with example sentences where the dictionary has them.
 - Go back over your search history by day, with suggestions for words you keep looking up but haven't saved.
 
-![The Dictionary page for 食べる: pitch accent, meanings, examples with furigana, similar words and conjugations](docs/screenshots/dictionary.png)
+![The Dictionary page for 覚える: pitch accent, meanings in English and Japanese, and conjugations](docs/screenshots/dictionary.png)
 
 ### Collect words
 
@@ -97,12 +97,12 @@ Each dictionary is a separate add-on under **Dictionary → Dictionaries**. You 
 
 | Language | Download | Notes |
 | --- | --- | --- |
-| Japanese | 16 MB | Includes JLPT levels. Add-ons: names (14 MB), pitch accent (3 MB), stroke order and kanji parts (4 MB), similar words (49 MB), explanations in Japanese (67 MB) |
-| English | 534 MB | Meanings in English. Forms lead to their word: went → go |
+| Japanese | 16 MB | Includes JLPT levels. Add-ons: names (14 MB), pitch accent (3 MB), stroke order and kanji parts (4 MB), similar words (49 MB), explanations in Japanese (67 MB), more example sentences (7 MB) |
+| English | 534 MB | Meanings in English. Forms lead to their word: went → go. Add-on: more example sentences (7 MB) |
 | German | 99 MB | Articles and plurals (das Haus, die Häuser), split verbs (steht … auf → aufstehen), long words taken apart, and typing without ä, ö, ü or ß. Add-on: example sentences (10 MB) |
-| Indonesian | 11 MB | Prefixes, endings and doubled words: bukunya → buku |
+| Indonesian | 11 MB | Prefixes, endings and doubled words: bukunya → buku. Add-on: example sentences (under 1 MB) |
 | Chinese | 4 MB | Everyday readings and meanings first. Simplified and traditional. Add-ons: stroke order (26 MB) and example sentences (2 MB) |
-| Korean | 22 MB | Finds words with their endings: 학교에서 → 학교. Add-on: example sentences (under 1 MB, only a few thousand) |
+| Korean | 22 MB | Finds words with their endings: 학교에서 → 학교. Words it lacks are taken apart: 공연하다 → 공연 + 하다. Add-on: example sentences (under 1 MB, only a few thousand) |
 | French | 59 MB | Finds words without their accents, and after l' and qu'. Answers may leave accents out too. Articles: la maison, l'eau (f), le cheval, les chevaux. Add-on: example sentences (8 MB) |
 | Spanish | 103 MB | Finds words without their accents, and answers may leave them out too. Articles: la casa, el agua (f). Add-on: example sentences (7 MB) |
 | Russian | 91 MB | Finds forms of words, with or without stress marks. Add-on: example sentences (14 MB) |
@@ -232,7 +232,7 @@ Kotoba stands on other people's work. Dictionaries are downloaded from their sou
 - Explanations in Japanese: [Japanese Wiktionary](https://ja.wiktionary.org) by its contributors, CC BY-SA 4.0, through [kaikki.org](https://kaikki.org/jawiktionary/).
 - Pitch accent: [Kanjium](https://github.com/mifunetoshiro/kanjium) by Uros O., CC BY-SA 4.0.
 - Chinese: [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cedict), CC BY-SA 4.0.
-- Example sentences in Chinese, French, German, Korean, Russian, Spanish and Ukrainian: [Tatoeba](https://tatoeba.org), CC BY 2.0, through [OPUS](https://opus.nlpl.eu) (J. Tiedemann, 2012, Parallel Data, Tools and Interfaces in OPUS).
+- Example sentences in Chinese, French, German, Indonesian, Korean, Russian, Spanish and Ukrainian, and more of them in Japanese and English: [Tatoeba](https://tatoeba.org), CC BY 2.0, through [OPUS](https://opus.nlpl.eu) (J. Tiedemann, 2012, Parallel Data, Tools and Interfaces in OPUS).
 - Other languages: [Wiktionary](https://www.wiktionary.org) by its contributors, CC BY-SA, through [kaikki.org](https://kaikki.org).
 
 The Ukrainian dictionary also downloads the list of most used words from [UA Vocab](https://github.com/jake0lawrence/UA-Vocab) by Jake Lawrence, CC BY 4.0, counted in [UberText 2.0](https://lang.org.ua/en/ubertext/) by Dmytro Chaplynskyi. It decides between words that share a form.

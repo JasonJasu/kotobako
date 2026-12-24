@@ -1,5 +1,5 @@
 // Korean: endings that say what a noun does in the sentence are written on to it, as in 학교에서.
-import { baseWords, explain, findEntries, isForm, type BaseRow, type Entry } from "#lib/server/entries.ts";
+import { baseWords, explain, findEntries, isForm, type BaseRow, type Entry, type WordPart } from "#lib/server/entries.ts";
 import { levels, sentences, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import type { LanguageRules } from "../server";
@@ -157,6 +157,33 @@ async function baseForm(word: string): Promise<string | null> {
   return verb ?? (await verbOf(word, found?.noun)) ?? found?.noun ?? (own ? word : null);
 }
 
+// Verbs that nouns are made into, and what else a noun can end with: 공연하다, 기록되다, 간접적
+const LIGHT = new Set("하다 되다 시키다 받다 당하다".split(" "));
+// The dictionary has these under other meanings: 적 as an enemy
+const SUFFIXES: Record<string, string> = {
+  적: "-ic, -al: having to do with it", 자: "person", 객: "guest; visitor", 장: "place", 실: "room", 비: "cost; expenses", 품: "goods; article", 생: "student",
+  권: "right", 률: "rate", 율: "rate", 력: "power; ability", 성: "-ity, -ness", 용: "for the use of", 별: "by; according to", 님: "(respectful, after a title)",
+};
+
+// The words inside one the dictionary doesn't have: 공연했어요 → 공연, 하다. 공항버스 → 공항, 버스
+async function wordParts(word: string): Promise<WordPart[]> {
+  if (!/^[가-힣]{3,12}$/.test(word)) return [];
+  const pieces = Array.from({ length: word.length - 2 }, (_, i) => [word.slice(0, i + 2), word.slice(i + 2)]).reverse(); // the longest first word first
+  const known = await findEntries([...pieces.flat(), ...LIGHT], LANG);
+  const isNoun = (w: string) => known.get(w)?.some((e) => e.word_class === "noun");
+  const part = (w: string): WordPart => {
+    if (SUFFIXES[w]) return { word: `-${w}`, translation: SUFFIXES[w] };
+    const [entry] = known.get(w)!;
+    return { word: w, entry_id: Number(entry.id), reading: entry.reading, translation: JSON.parse(entry.senses)[0], common: false };
+  };
+  for (const [noun, rest] of pieces.filter(([noun]) => isNoun(noun))) {
+    const verb = /^[하해했한할함합되돼됐된될됨됩시받당]/.test(rest) ? await baseForm(rest) : null;
+    if (verb && LIGHT.has(verb)) return [part(noun), part(verb)];
+  }
+  const two = pieces.find(([a, b]) => isNoun(a) && (b.length > 1 ? isNoun(b) : !!SUFFIXES[b]));
+  return two ? two.map(part) : [];
+}
+
 // place among the most used, word with a number to tell it from others, part of speech, hanja, level: 2986	가구03	명	家口	C
 const CITIES = new Set("경주 고려 대구 대전 부산 전주 조선".split(" ")); // and kingdoms, whose names are ordinary words in the dictionary
 const levelList: Parser = (line, w) => {
@@ -170,6 +197,7 @@ export const korean: LanguageRules = {
   parsers: { levels: levelList },
   textFiles: ["levels"],
   baseForm,
+  parts: wordParts,
   searchTyped: (typed, guess) => wordsSpelled(hangul(typed), LANG, baseForm, guess),
   related: (word, base) => relatedForms(word, base, LANG),
   explain: (senses) => explain(senses, LANG),

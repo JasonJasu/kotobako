@@ -169,3 +169,15 @@ test('words for women are words of their own in Spanish and French', async () =>
 	await importPack('wiktionary-french', [{ format: 'wiktionary', path: dictFile('fr3.gz', [entry('avocat', 'noun', ['lawyer']), woman('avocate', 'female equivalent of avocat', 'avocat'), entry('étudiant', 'noun', ['student']), woman('étudiante', 'feminine singular of étudiant', 'étudiant')].map((r) => JSON.stringify(r)).join('\n')) }]);
 	assert.deepEqual([(await look('French', 'avocate')).translation, (await look('French', 'étudiante')).translation], ['lawyer (female)', 'student (female)']);
 });
+
+test('Korean verbs made from nouns, and words made of two, are taken apart', async () => {
+	const { importPack } = await load('/src/lib/server/dictionaries.ts'), { rules } = await load('/src/lib/languages/server.ts');
+	await importPack('wiktionary-korean', [{ format: 'wiktionary', path: dictFile('ko4.gz', [entry('공연', 'noun', ['performance']), entry('하다', 'verb', ['to do'], ['했어요']), entry('되다', 'verb', ['to become']), entry('기록', 'noun', ['record']), entry('공항', 'noun', ['airport']), entry('버스', 'noun', ['bus']), entry('물질', 'noun', ['matter']), entry('적', 'noun', ['enemy'])].map((r) => JSON.stringify(r)).join('\n')) }]);
+	const parts = async (word) => ((await look('Korean', word)).parts ?? []).map((p) => `${p.word}: ${p.translation}`);
+	assert.deepEqual(await parts('공연하다'), ['공연: performance', '하다: to do']);
+	assert.deepEqual(await parts('공연했어요'), ['공연: performance', '하다: to do']);
+	assert.deepEqual(await parts('기록되다'), ['기록: record', '되다: to become']);
+	assert.deepEqual(await parts('공항버스'), ['공항: airport', '버스: bus']);
+	assert.deepEqual(await parts('물질적'), ['물질: matter', '-적: -ic, -al: having to do with it'], 'and not an enemy');
+	assert.deepEqual(await rules('Korean').parts('가나다라', []), []);
+});

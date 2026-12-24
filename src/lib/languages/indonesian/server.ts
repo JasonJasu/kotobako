@@ -1,7 +1,7 @@
 // Indonesian builds words with prefixes and endings: buku → bukunya, kirim → mengirimkan. The dictionary has only some of them.
 
 import { baseWords, commonInExamples, explain, findEntries, formOf, listed, pointsTo } from "#lib/server/entries.ts";
-import { wiktionary } from "#lib/server/packs.ts";
+import { sentences, wiktionary } from "#lib/server/packs.ts";
 import type { LanguageRules } from "../server";
 import { GRAMMAR } from "./grammar";
 
@@ -69,7 +69,7 @@ async function indonesianRoot(word: string): Promise<string | null> {
 }
 
 export const indonesian: LanguageRules = {
-  packs: [wiktionary(LANG, 11)],
+  packs: [wiktionary(LANG, 11), sentences(LANG, 1, "en-id")],
   grammar: GRAMMAR,
   baseForm: async (word, guess) => (await listed(word, LANG)) ?? (await formOf(word, LANG)) ?? (guess ? indonesianRoot(word) : null),
   explain: (senses) => explain(senses, LANG),

@@ -1,4 +1,4 @@
-import type { Pack, Source } from "#lib/server/packs.ts";
+import { sentences, type Pack, type Source } from "#lib/server/packs.ts";
 
 const JMDICT_REPO = "scriptin/jmdict-simplified";
 const JLPT_LISTS = "https://raw.githubusercontent.com/stephenmk/yomitan-jlpt-vocab/b062d4e38c4bdd0950ae1d4ec55f04b176182e03/original_data";
@@ -49,6 +49,7 @@ export const packs: Pack[] = [
       { format: "parts", repo: JMDICT_REPO, asset: /^kradfile-.*\.json\.tgz$/ },
     ],
   },
+  { ...sentences("Japanese", 7, "en-ja"), name: "More example sentences" },
   {
     id: "japanese-wordnet",
     language: "Japanese",

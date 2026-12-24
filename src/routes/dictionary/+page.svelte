@@ -148,7 +148,7 @@
       <h2>Words inside <span class="jp">{error.word}</span></h2>
       <div class="matches">
         {#each error.parts as p (p.word)}
-          {#if p.entry_id || p.name}{@render match(p)}{:else}<p><span class="jp">{p.word}</span>: not in the dictionary</p>{/if}
+          {#if p.entry_id || p.name}{@render match(p)}{:else}<p><span class="jp">{p.word}</span>: {p.translation ?? 'not in the dictionary'}</p>{/if}
         {/each}
       </div>
     {/if}
