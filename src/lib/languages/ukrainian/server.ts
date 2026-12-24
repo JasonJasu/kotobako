@@ -49,7 +49,7 @@ const OTHER_WORD = /^([\p{L}\d\/–, -]+? of) (\p{L}[\p{L}\p{M}'’-]*)((?: (?:m
 function gloss(text: string): string {
   const [, kind, word, , , inside, after, rest] = plain(text).match(OTHER_WORD) ?? [];
   if (!word) return text;
-  const meaning = after ?? (/noun/.test(kind) && /^to /.test(inside ?? "") ? undefined : inside); // "verbal noun of … (“to poison”)"
+  const meaning = after ?? rest.match(/^ (to .+)/)?.[1] ?? (/noun/.test(kind) && /^to /.test(inside ?? "") ? undefined : inside); // "alternative form of умерти to die"; "verbal noun of … (“to poison”)"
   return meaning ? `${meaning.replace(/[.;]$/, "")} (${kind} ${word})` : `${kind} ${word}${rest}`;
 }
 // "third-person singular synthetic future indicative imperfective of мати", "1928–1933 spelling of міністр"

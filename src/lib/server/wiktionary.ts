@@ -69,11 +69,11 @@ export const wiktionary: Parser = (line, w) => {
     return;
   }
   if (plain) {
-    // What it already says isn't repeated: "work, job" and "work (labor, employment)"
+    // What it already says isn't repeated: "work, job" and "work (labor, employment)". More than half of the words must be the same, or all in a meaning with a label.
     const said = new Set(parts(plain));
     for (let i = senses.length - 1; i >= 0; i--) {
-      const own = parts(senses[i]);
-      if (labels[i] || !own.length || !own.every((p) => said.has(p))) continue;
+      const own = parts(senses[i]), same = own.filter((p) => said.has(p)).length;
+      if (!same || (labels[i] ? same < own.length : same * 2 <= own.length)) continue;
       senses.splice(i, 1);
       labels.splice(i, 1);
     }
