@@ -15,7 +15,7 @@ It is made for **Japanese** first, and also works with English, German, Indonesi
 
 ## Contents
 
-[Start](#start) · [Your first deck](#your-first-deck) · [What it does](#what-it-does) · [Languages](#languages) · [Shortcuts](#shortcuts) · [Phone](#use-it-on-your-phone) · [Your data](#your-data) · [Audio](#audio-and-internet-use) · [Docker](#docker) · [Development](#development) · [Sources](#dictionary-sources)
+[Start](#start) · [Your first deck](#your-first-deck) · [What it does](#what-it-does) · [Languages](#languages) · [Shortcuts](#shortcuts) · [Phone](#use-it-on-your-phone) · [Your data](#your-data) · [Audio](#audio-and-internet-use) · [Docker](#docker) · [Development](#development) · [Credits](#credits)
 
 ## Start
 
@@ -75,7 +75,7 @@ The deck you choose decides which dictionary is searched.
 - All conjugations of verbs and adjectives, and opposites.
 - 90 grammar points from N5 to N3, which can be studied as cards.
 - Kanji pages with readings and common words, and kana tables for practice.
-- With add-ons from **Dictionary → Dictionaries**: pitch accent, stroke order, finding a kanji by its parts, similar words, and names of people and places.
+- With add-ons from **Dictionary → Dictionaries**: pitch accent, stroke order, finding a kanji by its parts, similar words, names of people and places, and meanings explained in Japanese.
 
 ![The kanji page for 食: meaning, readings, an animation of how to write it, and common words](docs/screenshots/kanji.png)
 
@@ -85,7 +85,7 @@ Each dictionary is a separate add-on under **Dictionary → Dictionaries**. You 
 
 | Language | Download | Notes |
 | --- | --- | --- |
-| Japanese | 16 MB | Add-ons: names (14 MB), pitch accent (3 MB), stroke order and kanji parts (4 MB), similar words (49 MB) |
+| Japanese | 16 MB | Add-ons: names (14 MB), pitch accent (3 MB), stroke order and kanji parts (4 MB), similar words (49 MB), explanations in Japanese (67 MB) |
 | English | 534 MB | Meanings in English. Forms lead to their word: went → go |
 | German | 99 MB | Articles and plurals (das Haus, die Häuser), split verbs (steht … auf → aufstehen), long words taken apart, and typing without ä, ö, ü or ß |
 | Indonesian | 11 MB | Prefixes, endings and doubled words: bukunya → buku |
@@ -185,13 +185,45 @@ To add a language that has a Wiktionary dictionary on [kaikki.org](https://kaikk
 
 A language works with just that. When it needs rules of its own, such as finding the base form of a word, add them to its `server.ts`; `src/lib/languages/server.ts` lists what is possible. A dictionary in another format also needs a parser there.
 
-## Dictionary sources
+## Credits
+
+Kotoba stands on other people's work. Dictionaries are downloaded from their sources and keep their own licences.
+
+### Dictionaries
 
 - Japanese: [JMdict and KANJIDIC](https://www.edrdg.org/) © EDRDG, CC BY-SA 4.0, through [jmdict-simplified](https://github.com/scriptin/jmdict-simplified). Example sentences: [Tatoeba](https://tatoeba.org), CC BY 2.0.
 - Names: [JMnedict](https://www.edrdg.org/enamdict/enamdict_doc.html) © EDRDG, CC BY-SA 4.0, through jmdict-simplified.
 - JLPT levels: Jonathan Waller's lists from [tanos.co.uk](https://www.tanos.co.uk/jlpt/), CC BY, linked to JMdict by [yomitan-jlpt-vocab](https://github.com/stephenmk/yomitan-jlpt-vocab), CC BY-SA 4.0. There are no official lists, so the levels are estimates.
 - Stroke order: [KanjiVG](https://kanjivg.tagaini.net) © Ulrich Apel, CC BY-SA 3.0. Kanji parts: KRADFILE © [EDRDG](https://www.edrdg.org), CC BY-SA 4.0.
-- Similar words: [Japanese WordNet](https://bond-lab.github.io/wnja/) © 2009-2011 NICT, 2012-2026 Francis Bond and Takayuki Kuribayashi, under its [own licence](https://github.com/bond-lab/wnja/blob/main/docs/license.txt).
+- Similar words: [Japanese WordNet](https://bond-lab.github.io/wnja/) © 2009-2011 NICT, 2012-2026 Francis Bond and Takayuki Kuribayashi, under its [own licence](https://github.com/bond-lab/wnja/blob/master/docs/license.txt).
+- Explanations in Japanese: [Japanese Wiktionary](https://ja.wiktionary.org) by its contributors, CC BY-SA 4.0, through [kaikki.org](https://kaikki.org/jawiktionary/).
 - Pitch accent: [Kanjium](https://github.com/mifunetoshiro/kanjium) by Uros O., CC BY-SA 4.0.
 - Chinese: [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cedict), CC BY-SA 4.0.
-- Other languages: [Wiktionary](https://www.wiktionary.org) through [kaikki.org](https://kaikki.org), CC BY-SA.
+- Other languages: [Wiktionary](https://www.wiktionary.org) by its contributors, CC BY-SA, through [kaikki.org](https://kaikki.org).
+
+The Wiktionary data is extracted with [Wiktextract](https://github.com/tatuylonen/wiktextract) by Tatu Ylonen and contributors.
+
+### Reading Japanese
+
+- [kuromoji.js](https://github.com/takuyaa/kuromoji.js) by Takuya Asano, Apache 2.0, splits text into words. It includes the IPADIC dictionary © 2000-2003 Nara Institute of Science and Technology.
+- [kuroshiro](https://github.com/hexenq/kuroshiro) and its kuromoji analyzer by Hexen Qi, MIT, give readings.
+
+### Studying
+
+- Reviews are spaced with [SM-2](https://super-memory.com/english/ol/sm2.htm), the SuperMemo algorithm by Piotr Woźniak.
+
+### Audio
+
+- [COEIROINK](https://coeiroink.com), optional and not included, for natural Japanese. Its voices are credited by name, such as COEIROINK:つくよみちゃん and COEIROINK:MANA, and each has its own terms.
+- Google Translate, when the device has no voice for a language.
+
+### Look
+
+- Colours: [Catppuccin](https://catppuccin.com) Mocha, MIT. The light theme is Kotoba's own.
+- Typefaces: [Inter](https://rsms.me/inter/) by Rasmus Andersson, and [Noto Sans JP](https://fonts.google.com/noto/specimen/Noto+Sans+JP) and [Noto Serif JP](https://fonts.google.com/noto/specimen/Noto+Serif+JP) by Google and Adobe, SIL Open Font License, through Google Fonts.
+
+### Software
+
+- [SvelteKit](https://svelte.dev) and [Svelte](https://svelte.dev), [Vite](https://vite.dev), [Tailwind CSS](https://tailwindcss.com) and the [libSQL client](https://github.com/tursodatabase/libsql-client-ts), MIT
+- [TypeScript](https://www.typescriptlang.org), Apache 2.0
+- [Node.js](https://nodejs.org), MIT, and [SQLite](https://sqlite.org), public domain
