@@ -1,6 +1,6 @@
 // Ukrainian: stress marks and apostrophes, verbs in -ся, and words that start with either у or в.
 import { explain, places, type Prefer } from "#lib/server/entries.ts";
-import { levels, wiktionary } from "#lib/server/packs.ts";
+import { levels, sentences, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel, cells } from "../levels";
 import type { LanguageRules } from "../server";
@@ -102,7 +102,7 @@ export const ukrainian: LanguageRules = {
     ...dictionary,
     credit: `${dictionary.credit}; the most used words from UA Vocab, CC BY`,
     sources: [...dictionary.sources, { format: "usage", url: `${LISTS}/v0.2.0/lemmas.csv` }],
-  }, levels(LANG, "Word levels A1–C1", "Ukrainian Vocabulary Profile (PULS) by O. Synchak, V. Starko, M. Burak and M. Svystun, through UA Vocab, CC BY-NC-SA 4.0", [{ url: `${LISTS}/validated-cefr/lemmas.csv` }])],
+  }, levels(LANG, "Word levels A1–C1", "Ukrainian Vocabulary Profile (PULS) by O. Synchak, V. Starko, M. Burak and M. Svystun, through UA Vocab, CC BY-NC-SA 4.0", [{ url: `${LISTS}/validated-cefr/lemmas.csv` }]), sentences(LANG, 4, "en-uk")],
   parsers: { usage: usageList, levels: levelList },
   textFiles: ["usage", "levels"],
   baseForm,

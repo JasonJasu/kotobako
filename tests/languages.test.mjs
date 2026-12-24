@@ -14,7 +14,7 @@ test('every language has its own module and dictionary', async () => {
 	for (const l of LANGUAGES) {
 		assert.ok(Intl.Segmenter.supportedLocalesOf(language(l).code).length, `${l} needs a code`);
 		assert.ok(rules(l).packs.some((p) => !p.extra), `${l} needs a dictionary`);
-		assert.ok(rules(l).packs.every((p) => p.language === l && p.sources.every((s) => s.format === 'wiktionary' || rules(l).parsers[s.format])));
+		assert.ok(rules(l).packs.every((p) => p.language === l && p.sources.every((s) => ['wiktionary', 'sentences'].includes(s.format) || rules(l).parsers[s.format])));
 	}
 	for (const l of LANGUAGES) {
 		const { writing, levels } = language(l);

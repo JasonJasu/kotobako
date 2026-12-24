@@ -47,3 +47,42 @@ test('sentences come from both files of the zip, and are used where the word is 
 	await d.removePack('chinese-sentences');
 	assert.deepEqual((await look('朋友')).examples, []);
 });
+
+test('languages with spaces between words find sentences by every form of a word', async () => {
+	const word = (word, pos, gloss, forms = [], example) => JSON.stringify({ word, pos, senses: [{ glosses: [gloss], ...(example && { examples: [{ text: example, english: 'Own.' }] }) }], forms: forms.map((form) => ({ form, tags: ['x'] })) });
+	const pack = (language) => d.PACKS.find((p) => p.id === `${language}-sentences`).sources[0];
+	const add = async (language, pairs) => {
+		const path = join(dir, `${language}.zip`), s = pack(language);
+		writeFileSync(path, zip([[s.zip[0], pairs.map((p) => p[0]).join('\n'), true], [s.zip[1], pairs.map((p) => p[1]).join('\n'), true]]));
+		return d.importPack(`${language}-sentences`, [{ ...s, path }]);
+	};
+	const { lookup } = await load('/src/lib/server/lookup.ts'), { makeCloze } = await load('/src/lib/server/cloze.ts');
+	const examples = async (word, language) => (await lookup(word, language)).examples.map((e) => e.split('\n')[0]);
+	await d.importPack('wiktionary-german', [{ format: 'wiktionary', path: dictFile('de.gz', [word('gehen', 'verb', 'to go', ['geht', 'ging', 'haben']), word('Haus', 'noun', 'house', ['Häuser']), word('essen', 'verb', 'to eat', ['isst']), word('Essen', 'noun', 'food'),
+		word('haben', 'verb', 'to have'), word('Hund', 'noun', 'dog', [], 'Der Hund bellt.'), word('Tag', 'noun', 'day')].join('\n')) }]);
+	assert.deepEqual(await examples('gehen', 'German'), [], 'nothing without the add-on');
+	const many = Array.from({ length: 20 }, (_, i) => [`Heute ist Tag ${'abcdefghijklmnopqrst'[i]}.`, 'Today is a day.']);
+	assert.equal(await add('german', [['Er geht heute nach Hause.', 'He goes home today.'], ['Die Häuser sind alt.', 'The houses are old.'], ['Wir essen heute.', 'We eat today.'], ['Das Essen ist gut.', 'The food is good.'], ['Wir haben einen Hund.', 'We have a dog.'], ['Ja.', 'Yes.'], ['Er geht heute nach Hause.', 'He is going home.'], ...many]), 25, 'each sentence once, and not single words');
+	assert.deepEqual(await examples('gehen', 'German'), ['Er geht heute nach Hause.'], 'and not the one with haben');
+	assert.deepEqual([await examples('Haus', 'German'), await examples('Essen', 'German'), await examples('essen', 'German')], [['Die Häuser sind alt.'], ['Das Essen ist gut.'], ['Wir essen heute.']]);
+	assert.deepEqual(await examples('Hund', 'German'), ['Der Hund bellt.'], 'an example of its own comes first');
+	assert.equal((await examples('Tag', 'German')).length, 2);
+	const cloze = await makeCloze({ word: 'gehen', reading: null, language: 'German', examples: ['Er geht heute nach Hause.\nHe goes home today.'] });
+	assert.deepEqual([cloze.before, cloze.answers[0]], ['Er ', 'geht']);
+	await d.importPack('wiktionary-french', [{ format: 'wiktionary', path: dictFile('fr.gz', [word('ami', 'noun', 'friend', ['amis'])].join('\n')) }]);
+	await add('french', [["Voici l'ami de Tom.", "Here is Tom's friend."]]);
+	assert.deepEqual(await examples('ami', 'French'), ["Voici l'ami de Tom."]);
+	await d.importPack('wiktionary-korean', [{ format: 'wiktionary', path: dictFile('ko.gz', [word('학교', 'noun', 'school')].join('\n')) }]);
+	await add('korean', [['나는 학교에 가요.', 'I go to school.']]);
+	assert.deepEqual(await examples('학교', 'Korean'), ['나는 학교에 가요.'], 'endings follow the word');
+	await d.removePack('german-sentences');
+	assert.deepEqual([await examples('gehen', 'German'), await examples('ami', 'French')], [[], ["Voici l'ami de Tom."]], 'only its own sentences are removed');
+});
+
+test('only the easiest sentences are kept for each word', async () => {
+	const { easiest } = await load('/src/lib/server/sentences.ts'), short = 'der hund schläft heute sehr gut', pairs = new Map([['der hund schläft heute sehr gut und morgen auch wieder ganz lange', '-'], [short, '-']]);
+	for (let i = 0; i < 12; i++) pairs.set(`${short} ${'abcdefghijkl'[i]}`, '-');
+	const kept = [...easiest(pairs)];
+	assert.equal(kept[0].text, short);
+	assert.equal(kept.filter((s) => s.words.includes('hund')).length, 8);
+});

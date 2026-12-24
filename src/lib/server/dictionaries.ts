@@ -14,6 +14,7 @@ import { rules } from "#lib/languages/server.ts";
 import { DICT_DB_PATH, getDictDB } from "./dict-db";
 import { PackWriter } from "./pack-writer";
 import type { Pack, Source } from "./packs";
+import { easiest, sentencePairs } from "./sentences";
 import { unzip } from "./unzip";
 import { wiktionary } from "./wiktionary";
 
@@ -45,7 +46,7 @@ export async function installedLanguages(): Promise<string[]> {
   return [...new Set(rows.filter((r) => !extras.includes(String(r.id))).map((r) => String(r.language)))];
 }
 
-const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "conjugations", "readings", "strokes", "parts", "synonyms", "contrasts", "links", "names", "explanations", "levels", "sentences"];
+const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "conjugations", "readings", "strokes", "parts", "synonyms", "contrasts", "links", "names", "explanations", "levels", "sentences", "sentence_words"];
 
 // In small steps, so Kotoba keeps answering while a large dictionary is cleared
 async function clearPack(tx: Transaction, id: string) {
@@ -183,6 +184,8 @@ export async function importPack(
     await clearPack(tx, id);
     const maxId = (await tx.execute("SELECT COALESCE(MAX(id),0) n FROM entries")).rows[0].n;
     const w = new PackWriter(tx, pack, Number(maxId), onEntries);
+    w.lastSentence = Number((await tx.execute("SELECT COALESCE(MAX(id),0) n FROM sentences")).rows[0].n);
+    const parserOf = (format: string) => parsers[format] ?? (format === "sentences" ? sentencePairs : wiktionary);
     for (const { format, path, level, encoding, zip } of files) {
       w.level = level ?? 0;
       w.line = 0;
@@ -190,13 +193,13 @@ export async function importPack(
       if (zip) {
         const [first, ...others] = unzip(await readFile(path), zip).map((file) => new TextDecoder(encoding).decode(file).split("\n"));
         for (const [i, line] of first.entries()) {
-          (parsers[format] ?? wiktionary)([line, ...others.map((o) => o[i] ?? "")].join("\t"), w);
+          parserOf(format)([line, ...others.map((o) => o[i] ?? "")].join("\t"), w);
           if (w.pending >= 5000) await w.flush();
         }
         continue;
       }
       const gunzip = textFiles.includes(format) ? new PassThrough() : createGunzip();
-      const parse = parsers[format] ?? wiktionary;
+      const parse = parserOf(format);
       createReadStream(path).on("error", (e) => gunzip.destroy(e)).pipe(gunzip);
       const text = new TextDecoder(encoding);
       let rest = "";
@@ -209,6 +212,10 @@ export async function importPack(
       }
       rest += text.decode();
       if (rest) read(rest);
+    }
+    for (const { text, en, words } of easiest(w.pairs)) {
+      w.sentence(text, en, words);
+      if (w.pending >= 5000) await w.flush();
     }
     await w.flush();
     if (!w.entries) throw new Error("The dictionary file had no usable entries");

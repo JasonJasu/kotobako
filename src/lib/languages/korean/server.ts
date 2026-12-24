@@ -1,6 +1,6 @@
 // Korean: endings that say what a noun does in the sentence are written on to it, as in 학교에서.
 import { baseWords, explain, findEntries, isForm, type BaseRow, type Entry } from "#lib/server/entries.ts";
-import { levels, wiktionary } from "#lib/server/packs.ts";
+import { levels, sentences, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import type { LanguageRules } from "../server";
 import { everydayRank, isPlace, relatedForms } from "../shared";
@@ -166,7 +166,7 @@ const levelList: Parser = (line, w) => {
 
 export const korean: LanguageRules = {
   packs: [wiktionary(LANG, 22), levels(LANG, "Word levels", "한국어 학습용 어휘 목록 © National Institute of Korean Language, KOGL Type 1",
-    [{ url: "https://www.korean.go.kr/common/download.do?file_path=etcData&c_file_name=b73a8438-4713-4436-8481-ec26fd0dce2a_0.txt&o_file_name=words.txt", encoding: "euc-kr" }])],
+    [{ url: "https://www.korean.go.kr/common/download.do?file_path=etcData&c_file_name=b73a8438-4713-4436-8481-ec26fd0dce2a_0.txt&o_file_name=words.txt", encoding: "euc-kr" }]), sentences(LANG, 1, "en-ko")],
   parsers: { levels: levelList },
   textFiles: ["levels"],
   baseForm,

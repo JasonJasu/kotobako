@@ -1,7 +1,7 @@
 // What is special about German: articles, capital letters, umlauts and words joined into one.
 import { getDictDB } from "#lib/server/dict-db.ts";
 import { baseWords, commonInExamples, contentSize, explain, FEMALE, findEntries, firstEntry, isForm, pointsTo, type BaseRow, type Entry, type FoundWord, type WordPart } from "#lib/server/entries.ts";
-import { levels, wiktionary } from "#lib/server/packs.ts";
+import { levels, sentences, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cells } from "../levels";
 import type { LanguageRules } from "../server";
@@ -254,7 +254,7 @@ const levelList: Parser = (line, w) => {
 };
 
 export const german: LanguageRules = {
-  packs: [wiktionary(LANG, 99), levels(LANG, "Word levels A1–B1", "Goethe-Zertifikat word lists © Goethe-Institut, offered by DWDS (dwds.de)", ["A1", "A2", "B1"].map((l, i) => ({ url: `https://www.dwds.de/api/lemma/goethe/${l}.csv`, level: i + 1 })))],
+  packs: [wiktionary(LANG, 99), levels(LANG, "Word levels A1–B1", "Goethe-Zertifikat word lists © Goethe-Institut, offered by DWDS (dwds.de)", ["A1", "A2", "B1"].map((l, i) => ({ url: `https://www.dwds.de/api/lemma/goethe/${l}.csv`, level: i + 1 }))), sentences(LANG, 10, "de-en")],
   parsers: { levels: levelList },
   textFiles: ["levels"],
   grammar: GRAMMAR,
@@ -273,6 +273,7 @@ export const german: LanguageRules = {
   joinWords: joinVerbs,
   wiktionary: {
     keepsName: isPlace,
+    notForms: new Set(["haben", "sein"]), // listed with every verb, since the perfect is made with them
     formMeaning,
     onlyAnother,
     hiddenLabel: /infinitive/,

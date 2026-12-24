@@ -80,17 +80,21 @@ async function openDB() {
     `CREATE INDEX IF NOT EXISTS levels_word ON levels(language, word)`,
     `CREATE TABLE IF NOT EXISTS sentences (language TEXT, text TEXT, en TEXT, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS sentences_language ON sentences(language)`,
+    // The sentences worth showing for each form of a word, as it is written in them
+    `CREATE TABLE IF NOT EXISTS sentence_words (language TEXT, word TEXT, sentence INTEGER, pack TEXT)`,
+    `CREATE INDEX IF NOT EXISTS sentence_words_lookup ON sentence_words(language, word)`,
     STROKES,
     `CREATE TABLE IF NOT EXISTS parts (literal TEXT, part TEXT, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS parts_lookup ON parts(part, literal)`,
     `CREATE INDEX IF NOT EXISTS parts_of ON parts(literal)`,
   ], "write");
   // Columns added later; empty until the dictionary is updated
-  for (const [table, column] of [["entries", "jlpt"], ["kanji", "strokes"], ["packs", "version"], ["packs", "checked_at"]]) {
+  for (const [table, column] of [["entries", "jlpt"], ["kanji", "strokes"], ["packs", "version"], ["packs", "checked_at"], ["sentences", "id"]]) {
     const columns = (await db.execute(`PRAGMA table_info(${table})`)).rows;
     if (!columns.some((c) => c.name === column)) await db.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${column === "version" ? "TEXT" : "INTEGER"}`);
   }
   await db.execute("CREATE INDEX IF NOT EXISTS entries_jlpt ON entries(jlpt) WHERE jlpt IS NOT NULL");
+  await db.execute("CREATE INDEX IF NOT EXISTS sentences_id ON sentences(id)");
   // Search index over the English meanings; filled here for dictionaries installed before it existed
   const indexed = await db.execute("SELECT 1 FROM sqlite_master WHERE name='glosses'");
   if (!indexed.rows.length) {

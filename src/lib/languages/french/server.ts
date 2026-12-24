@@ -1,6 +1,6 @@
 // French: l', d' and qu' in front of words, pronouns after verbs, and accents.
 import { commonInExamples, explain, FEMALE } from "#lib/server/entries.ts";
-import { levels, wiktionary } from "#lib/server/packs.ts";
+import { levels, sentences, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel } from "../levels";
 import type { LanguageRules } from "../server";
@@ -73,7 +73,7 @@ const levelList: Parser = (line, w) => {
 };
 
 export const french: LanguageRules = {
-  packs: [wiktionary(LANG, 59), levels(LANG, "Word levels A1–C2", "FLELex, CEFRLex project, UCLouvain, CC BY-NC-SA 4.0", [{ url: "https://cental.uclouvain.be/cefrlex/static/resources/fr/FleLex_TT_Beacco.tsv" }])],
+  packs: [wiktionary(LANG, 59), levels(LANG, "Word levels A1–C2", "FLELex, CEFRLex project, UCLouvain, CC BY-NC-SA 4.0", [{ url: "https://cental.uclouvain.be/cefrlex/static/resources/fr/FleLex_TT_Beacco.tsv" }]), sentences(LANG, 8, "en-fr")],
   parsers: { levels: levelList },
   textFiles: ["levels"],
   baseForm,

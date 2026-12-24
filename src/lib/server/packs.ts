@@ -28,3 +28,9 @@ export const wiktionary = (language: string, downloadMB: number): Pack => ({
   credit: "Wiktionary via kaikki.org, CC BY-SA",
   sources: [{ format: "wiktionary", url: `https://kaikki.org/dictionary/${language}/kaikki.org-dictionary-${language}.jsonl.gz` }],
 });
+
+// Sentences with a translation, for the words that have no example. `pair` is how OPUS names the two languages: "de-en"
+export const sentences = (language: string, downloadMB: number, pair: string): Pack => ({
+  id: `${language.toLowerCase()}-sentences`, language, name: "Example sentences", downloadMB, extra: true, credit: "Tatoeba, through OPUS, CC BY 2.0",
+  sources: [{ format: "sentences", url: `https://object.pouta.csc.fi/OPUS-Tatoeba/v2023-04-12/moses/${pair}.txt.zip`, zip: [pair.split("-").find((l) => l !== "en"), "en"].map((l) => `Tatoeba.${pair}.${l}`) }],
+});

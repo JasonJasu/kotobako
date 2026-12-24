@@ -2,7 +2,7 @@
 import { getDictDB } from "#lib/server/dict-db.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { findEntries } from "#lib/server/entries.ts";
-import { levels } from "#lib/server/packs.ts";
+import { levels, sentences } from "#lib/server/packs.ts";
 import type { Character, CharacterWord, LanguageRules } from "../server";
 import { GRAMMAR } from "./grammar";
 import { commonness, searchPinyin } from "./search";
@@ -151,15 +151,7 @@ export const chinese: LanguageRules = {
     downloadMB: 4,
     credit: "CC-CEDICT via MDBG, CC BY-SA 4.0",
     sources: [{ format: "cedict", url: "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz" }],
-  }, levels("Chinese", "Word levels HSK 1–9", "HSK word lists: Complete HSK Vocabulary by Yanis Zafirópulos, MIT", [1, 2, 3, 4, 5, 6, 7].map((level) => ({ url: `${HSK}/${level}.min.json`, level })), 3), {
-    id: "chinese-sentences",
-    language: "Chinese",
-    name: "Example sentences",
-    downloadMB: 2,
-    credit: "Tatoeba, through OPUS, CC BY 2.0",
-    extra: true,
-    sources: [{ format: "sentences", url: "https://object.pouta.csc.fi/OPUS-Tatoeba/v2023-04-12/moses/cmn-en.txt.zip", zip: ["Tatoeba.cmn-en.cmn", "Tatoeba.cmn-en.en"] }],
-  }, {
+  }, levels("Chinese", "Word levels HSK 1–9", "HSK word lists: Complete HSK Vocabulary by Yanis Zafirópulos, MIT", [1, 2, 3, 4, 5, 6, 7].map((level) => ({ url: `${HSK}/${level}.min.json`, level })), 3), sentences("Chinese", 2, "cmn-en"), {
     id: "chinese-strokes",
     language: "Chinese",
     name: "Stroke order",

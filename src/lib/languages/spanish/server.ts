@@ -1,6 +1,6 @@
 // Spanish: accents, and small words that are also something else.
 import { commonInExamples, explain, FEMALE } from "#lib/server/entries.ts";
-import { levels, wiktionary } from "#lib/server/packs.ts";
+import { levels, sentences, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cells } from "../levels";
 import type { LanguageRules } from "../server";
@@ -58,7 +58,7 @@ const levelList: Parser = (line, w) => {
 };
 
 export const spanish: LanguageRules = {
-  packs: [wiktionary(LANG, 103), levels(LANG, "Word levels A1–C1", "ELELex, CEFRLex project, UCLouvain, CC BY-NC-SA 4.0", [{ url: "https://cental.uclouvain.be/cefrlex/static/resources/es/ELELex.tsv" }], 2)],
+  packs: [wiktionary(LANG, 103), levels(LANG, "Word levels A1–C1", "ELELex, CEFRLex project, UCLouvain, CC BY-NC-SA 4.0", [{ url: "https://cental.uclouvain.be/cefrlex/static/resources/es/ELELex.tsv" }], 2), sentences(LANG, 7, "en-es")],
   parsers: { levels: levelList },
   textFiles: ["levels"],
   baseForm,

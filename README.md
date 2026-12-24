@@ -99,14 +99,14 @@ Each dictionary is a separate add-on under **Dictionary → Dictionaries**. You 
 | --- | --- | --- |
 | Japanese | 16 MB | Includes JLPT levels. Add-ons: names (14 MB), pitch accent (3 MB), stroke order and kanji parts (4 MB), similar words (49 MB), explanations in Japanese (67 MB) |
 | English | 534 MB | Meanings in English. Forms lead to their word: went → go |
-| German | 99 MB | Articles and plurals (das Haus, die Häuser), split verbs (steht … auf → aufstehen), long words taken apart, and typing without ä, ö, ü or ß |
+| German | 99 MB | Articles and plurals (das Haus, die Häuser), split verbs (steht … auf → aufstehen), long words taken apart, and typing without ä, ö, ü or ß. Add-on: example sentences (10 MB) |
 | Indonesian | 11 MB | Prefixes, endings and doubled words: bukunya → buku |
 | Chinese | 4 MB | Everyday readings and meanings first. Simplified and traditional. Add-ons: stroke order (26 MB) and example sentences (2 MB) |
-| Korean | 22 MB | Finds words with their endings: 학교에서 → 학교 |
-| French | 59 MB | Finds words without their accents, and after l' and qu'. Articles: la maison, l'eau (f), le cheval, les chevaux |
-| Spanish | 103 MB | Finds words without their accents. Articles: la casa, el agua (f) |
-| Russian | 91 MB | Finds forms of words, with or without stress marks |
-| Ukrainian | 37 MB | The same, and typing without ґ or the apostrophe: сімя → сім'я |
+| Korean | 22 MB | Finds words with their endings: 학교에서 → 학교. Add-on: example sentences (under 1 MB, only a few thousand) |
+| French | 59 MB | Finds words without their accents, and after l' and qu'. Articles: la maison, l'eau (f), le cheval, les chevaux. Add-on: example sentences (8 MB) |
+| Spanish | 103 MB | Finds words without their accents. Articles: la casa, el agua (f). Add-on: example sentences (7 MB) |
+| Russian | 91 MB | Finds forms of words, with or without stress marks. Add-on: example sentences (14 MB) |
+| Ukrainian | 37 MB | The same, and typing without ґ or the apostrophe: сімя → сім'я. Add-on: example sentences (4 MB) |
 
 Levels are small add-ons of their own, up to 3 MB: HSK 1–9 for Chinese, A1–C2 for English, French and Russian, A1–C1 for Spanish and Ukrainian, A1–B1 for German, and three levels for Korean. Indonesian has no free list, so its words are ordered by how often they are used.
 
@@ -231,7 +231,8 @@ Kotoba stands on other people's work. Dictionaries are downloaded from their sou
 - Similar words: [Japanese WordNet](https://bond-lab.github.io/wnja/) © 2009-2011 NICT, 2012-2026 Francis Bond and Takayuki Kuribayashi, under its [own licence](https://github.com/bond-lab/wnja/blob/master/docs/license.txt).
 - Explanations in Japanese: [Japanese Wiktionary](https://ja.wiktionary.org) by its contributors, CC BY-SA 4.0, through [kaikki.org](https://kaikki.org/jawiktionary/).
 - Pitch accent: [Kanjium](https://github.com/mifunetoshiro/kanjium) by Uros O., CC BY-SA 4.0.
-- Chinese: [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cedict), CC BY-SA 4.0. Example sentences: [Tatoeba](https://tatoeba.org), CC BY 2.0, through [OPUS](https://opus.nlpl.eu) (J. Tiedemann, 2012, Parallel Data, Tools and Interfaces in OPUS).
+- Chinese: [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cedict), CC BY-SA 4.0.
+- Example sentences in Chinese, French, German, Korean, Russian, Spanish and Ukrainian: [Tatoeba](https://tatoeba.org), CC BY 2.0, through [OPUS](https://opus.nlpl.eu) (J. Tiedemann, 2012, Parallel Data, Tools and Interfaces in OPUS).
 - Other languages: [Wiktionary](https://www.wiktionary.org) by its contributors, CC BY-SA, through [kaikki.org](https://kaikki.org).
 
 The Ukrainian dictionary also downloads the list of most used words from [UA Vocab](https://github.com/jake0lawrence/UA-Vocab) by Jake Lawrence, CC BY 4.0, counted in [UberText 2.0](https://lang.org.ua/en/ubertext/) by Dmytro Chaplynskyi. It decides between words that share a form.

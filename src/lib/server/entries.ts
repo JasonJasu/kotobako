@@ -85,6 +85,7 @@ export type Prefer = (rows: BaseRow[], form: string) => BaseRow | undefined | Pr
 // The words a form comes from, the one with the most meanings first: went → go, wend.
 // `prefer` picks a better first one. CROSS JOIN keeps SQLite from starting with every form in the language, which takes minutes.
 export async function baseWords(form: string, lang: string, prefer?: Prefer): Promise<string[]> {
+  if (rules(lang).wiktionary?.notForms?.has(form)) return []; // older installs have them
   const { rows } = await (await getDictDB()).execute({
     sql: `SELECT i.lemma, i.n, SUM(json_array_length(e.senses) + json_array_length(e.examples)) size, MIN(e.word_class='verb') verb
           FROM (SELECT lemma, COUNT(*) n FROM inflections WHERE language=? AND form=? AND lemma<>form GROUP BY lemma) i
