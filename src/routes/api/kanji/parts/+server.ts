@@ -11,7 +11,7 @@ let all: { part: string; label: string; strokes: number }[] = [];
 async function allParts() {
   if (all.length) return all;
   const { rows } = await (await getDictDB()).execute(
-    `SELECT DISTINCT p.part, k.strokes, json_array_length(s.paths) paths FROM parts p LEFT JOIN kanji k ON k.literal=p.part LEFT JOIN strokes s ON s.literal=p.part`,
+    `SELECT DISTINCT p.part, k.strokes, json_array_length(s.paths) paths FROM parts p LEFT JOIN kanji k ON k.literal=p.part LEFT JOIN strokes s ON s.literal=p.part AND s.pack=p.pack`,
   );
   return (all = rows.map((r) => {
     const part = String(r.part);

@@ -176,10 +176,10 @@ test("conjugation follows the dictionary's word types", async () => {
 });
 
 test('stroke order and searching kanji by parts', async () => {
-	assert.equal((await call('strokes', 'GET', { query: { char: 'あ' } })).status, 404);
+	assert.equal((await call('strokes', 'GET', { query: { char: 'あ', lang: 'Japanese' } })).status, 404);
 	assert.equal((await call('kanji/parts', 'GET')).status, 404);
 	assert.equal(await installStrokes(), 3);
-	assert.equal((await call('strokes', 'GET', { query: { char: 'あ' } })).body.length, 3);
+	assert.equal((await call('strokes', 'GET', { query: { char: 'あ', lang: 'Japanese' } })).body.length, 3);
 	const all = (await call('kanji/parts', 'GET')).body;
 	assert.equal(all.parts.find((p) => p.part === '艾').label, '艹');
 	const field = (await call('kanji/parts', 'GET', { query: { parts: '田' } })).body;

@@ -1,6 +1,6 @@
 // How a language is written: its letters and sounds, which each language lists in a file of its own.
 // Each line: letter | how it sounds | example=meaning
-export interface Letter { letter: string; sound: string; word?: string; meaning?: string; name?: string } // the voice reads the word, or the name of the letter
+export interface Letter { letter: string; sound: string; word?: string; meaning?: string; name?: string; tones?: { word: string; sound: string }[] } // the voice reads the word, or the name of the letter
 export interface LetterTable {
   title: string;
   about?: string;

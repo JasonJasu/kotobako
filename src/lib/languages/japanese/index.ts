@@ -14,7 +14,7 @@ export const japanese: Language = {
     name: "JLPT", deck: "JLPT", about: "The JLPT publishes no official lists, so these are estimates.",
     list: [[5, "N5", "beginner"], [4, "N4", "beginner"], [3, "N3", "intermediate"], [2, "N2", "intermediate"], [1, "N1", "advanced"]],
   },
-  characters: "kanji", parts: true,
+  characters: "kanji", strokes: true, parts: true,
   grammarLevels: [[5, "N5"], [4, "N4"], [3, "N3"]], grammarHint: "tekara, must, なら…",
   searchHint: "Japanese, romaji or English", answerHint: "kana or romaji",
   otherAnswers: (typed) => [romajiToKana(typed), romajiToKana(typed, "お")],

@@ -2,7 +2,7 @@
 import type { InValue, Transaction } from "@libsql/client";
 import { language } from "#lib/languages/index.ts";
 import { toHiragana } from "#lib/languages/japanese/romaji.ts";
-import type { Example } from "./dict-db";
+import type { Example, Stroke } from "./dict-db";
 import type { Pack } from "./packs";
 
 export interface NewEntry {
@@ -105,11 +105,11 @@ export class PackWriter {
   contrast(opposite: string) {
     this.push("contrasts", [this.synset, opposite, this.pack.id]);
   }
-  drawing = { literal: "", paths: [] as string[] }; // the character being read from the stroke file
+  drawing = { literal: "", paths: [] as Stroke[] }; // the character being read from the stroke file
   strokes() {
     if (this.drawing.literal && this.drawing.paths.length) {
       this.entries++;
-      this.push("strokes", [this.drawing.literal, JSON.stringify(this.drawing.paths), this.pack.id]);
+      this.push("strokes", [this.pack.language, this.drawing.literal, JSON.stringify(this.drawing.paths), this.pack.id]);
     }
     this.drawing = { literal: "", paths: [] };
   }

@@ -4,7 +4,7 @@ import { writing } from "./writing";
 export const chinese: Language = {
   name: "Chinese", code: "zh", writing,
   font: `"Songti SC","Noto Serif SC","Noto Serif CJK SC","PingFang SC","Microsoft YaHei","Noto Sans SC",serif`,
-  onlineVoice: "zh-CN", unspaced: true, characters: "characters",
+  onlineVoice: "zh-CN", unspaced: true, characters: "characters", strokes: true,
   grammarLevels: [[1, "HSK 1"], [2, "HSK 2"], [3, "HSK 3"]], grammarHint: "把, because, 了…",
   levels: {
     name: "HSK", about: "From the word lists of the new HSK, published in November 2025.",

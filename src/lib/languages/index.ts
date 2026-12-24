@@ -32,6 +32,7 @@ export interface Language {
   readings?: boolean; // a word can be read in several ways: each is a card of its own, and is what the voice reads
   levels?: Levels; // how hard its words are, once a dictionary add-on that knows is installed
   characters?: string; // what its Han characters are called, if it is written with them
+  strokes?: boolean; // an add-on knows how its characters are written
   parts?: boolean; // an add-on knows which parts they are made of
   grammarLevels?: [level: number, name: string][]; // of its grammar points, easiest first
   grammarHint?: string; // what can be typed to search them

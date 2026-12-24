@@ -128,7 +128,7 @@ export async function installFrench() {
 export async function installChinese() {
 	const d = await load('/src/lib/server/dictionaries.ts');
 	const lines = ['# CC-CEDICT', '好 好 [hao3] /good/', '很 很 [hen3] /very/', '王 王 [Wang2] /surname Wang/', '王 王 [wang2] /king/',
-		'學習 学习 [xue2 xi2] /to learn; to study/', '中文 中文 [Zhong1 wen2] /Chinese language/', '我 我 [wo3] /I; me/'];
+		'學習 学习 [xue2 xi2] /to learn; to study/', '中文 中文 [Zhong1 wen2] /Chinese language/', '我 我 [wo3] /I; me/', '一 一 [yi1] /one/'];
 	await d.importPack('cc-cedict', [{ format: 'cedict', path: dictFile('cc.gz', lines.join('\n')) }]);
 }
 

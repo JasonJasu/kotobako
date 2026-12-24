@@ -76,7 +76,7 @@ The deck you choose decides which dictionary is searched.
 The fourth page in the menu follows the language of your deck. You can hear every letter, and hide the sounds to test yourself.
 
 - Japanese: kanji with readings and common words, and kana tables.
-- Chinese: characters, and a pinyin table with every syllable.
+- Chinese: characters with an animation of how to write them, and a pinyin table with every syllable in its four tones.
 - Korean: Hangul, how its letters form blocks, and the 가나다 table. Russian and Ukrainian: Cyrillic.
 - English, German, French, Spanish and Indonesian: the alphabet with the names of its letters, and the spellings that sound different from what you'd expect.
 
@@ -99,7 +99,7 @@ Each dictionary is a separate add-on under **Dictionary → Dictionaries**. You 
 | English | 534 MB | Meanings in English. Forms lead to their word: went → go |
 | German | 99 MB | Articles and plurals (das Haus, die Häuser), split verbs (steht … auf → aufstehen), long words taken apart, and typing without ä, ö, ü or ß |
 | Indonesian | 11 MB | Prefixes, endings and doubled words: bukunya → buku |
-| Chinese | 4 MB | Everyday readings and meanings first |
+| Chinese | 4 MB | Everyday readings and meanings first. Add-on: stroke order (11 MB) |
 | Korean | 22 MB | Finds words with their endings: 학교에서 → 학교 |
 | French | 59 MB | Finds words without their accents, and after l' and qu'. Articles: la maison, l'eau (f), le cheval, les chevaux |
 | Spanish | 103 MB | Finds words without their accents. Articles: la casa, el agua (f) |
@@ -215,7 +215,8 @@ Kotoba stands on other people's work. Dictionaries are downloaded from their sou
   - Russian: [Kelly project](https://ssharoff.github.io/kelly/), CC BY-NC-SA 2.0, through [kelly-lists](https://github.com/rogerbf/kelly-lists).
   - Ukrainian: [Ukrainian Vocabulary Profile (PULS)](https://puls.peremova.org) by O. Synchak, V. Starko, M. Burak, M. Svystun and others, Ukrainian Language and Culture School at UCU, Lviv, 2026, CC BY-NC-SA 4.0, through [UA Vocab](https://github.com/jake0lawrence/UA-Vocab) by Jake Lawrence, with the authors' permission.
   - Korean: [한국어 학습용 어휘 목록](https://www.korean.go.kr/front_eng/down/down_02V.do?etc_seq=70) © National Institute of Korean Language, KOGL Type 1.
-- Stroke order: [KanjiVG](https://kanjivg.tagaini.net) © Ulrich Apel, CC BY-SA 3.0. Kanji parts: KRADFILE © [EDRDG](https://www.edrdg.org), CC BY-SA 4.0.
+- Stroke order of kanji and kana: [KanjiVG](https://kanjivg.tagaini.net) © Ulrich Apel, CC BY-SA 3.0. Kanji parts: KRADFILE © [EDRDG](https://www.edrdg.org), CC BY-SA 4.0.
+- Stroke order of Chinese characters: [AnimCJK](https://github.com/parsimonhi/animCJK) © FM&SH, [Arphic Public License](https://github.com/parsimonhi/animCJK/blob/master/licenses/APL/english/ARPHICPL.TXT). It is derived from [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) and fonts by Arphic Technology.
 - Similar words: [Japanese WordNet](https://bond-lab.github.io/wnja/) © 2009-2011 NICT, 2012-2026 Francis Bond and Takayuki Kuribayashi, under its [own licence](https://github.com/bond-lab/wnja/blob/master/docs/license.txt).
 - Explanations in Japanese: [Japanese Wiktionary](https://ja.wiktionary.org) by its contributors, CC BY-SA 4.0, through [kaikki.org](https://kaikki.org/jawiktionary/).
 - Pitch accent: [Kanjium](https://github.com/mifunetoshiro/kanjium) by Uros O., CC BY-SA 4.0.

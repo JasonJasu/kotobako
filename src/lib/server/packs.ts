@@ -9,6 +9,7 @@ export interface Pack {
   credit: string;
   extra?: boolean; // adds to a dictionary instead of being one
   levels?: boolean; // says how hard words are
+  strokes?: boolean; // says how characters are written
   sources: Source[];
 }
 

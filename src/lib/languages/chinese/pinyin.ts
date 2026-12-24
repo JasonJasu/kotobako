@@ -28,6 +28,36 @@ const SYLLABLES = `
 一 yī one; 牙 yá tooth; 夜 yè night; 药 yào medicine; 有 yǒu to have; 盐 yán salt; 音 yīn sound; 羊 yáng sheep; 赢 yíng to win; 用 yòng to use; 鱼 yú fish; 月 yuè moon; month; 远 yuǎn far; 云 yún cloud
 五 wǔ five; 挖 wā to dig; 我 wǒ I; 外 wài outside; 位 wèi (counts people); 晚 wǎn late; 问 wèn to ask; 王 wáng king; 翁 wēng old man`;
 
+// The same syllable in the 1st to 4th tone, with characters that are nearly always read like that; - where no everyday one is.
+// me 么 and ne 呢 are left out: they have no tone
+const TONES = `
+a 啊--- o ---哦 e -额-饿 er -而尔二 ai 哎癌矮爱 ao 凹-袄傲 ou 鸥-偶- an 安-俺案 en 恩--- ang -昂-盎 ba 八拔把霸 bo 波博跛- bai 掰白百败 bei 杯-北备 bao 包雹保报 ban 班-板办 ben --本笨 bang 帮-榜棒
+beng 崩--蹦 bi 逼鼻笔必 bie 憋别瘪- biao 标-表- bian 编-扁变 bin 宾--- bing 冰-饼病 bu --补不 pa 趴爬-怕 po 坡婆-破 pai 拍排-派 pei 胚陪-配 pao 抛袍跑炮 pou 剖--- pan 攀盘-判 pen 喷盆--
+pang 乓旁-胖 peng 烹朋捧碰 pi 批皮匹譬 pie 瞥--- piao 飘瓢-票 pian 偏--骗 pin 拼频品聘 ping 乒平-- pu 扑葡普瀑 ma 妈麻马骂 mo 摸摩-末 mai -埋买卖 mei -眉每魅 mao 猫毛卯冒 mou -谋某-
+man -馒满慢 men -门-- mang -忙莽- meng -盟猛梦 mi 咪迷米密 mie ---灭 miao 喵描秒妙 miu ---谬 mian -眠免面 min -民敏- ming -明-命 mu --母木 fa 发罚法- fo -佛-- fei 飞肥诽费 fou --否-
+fan 翻繁反饭 fen 纷焚粉份 fang 方房访放 feng 风逢讽奉 fu 肤福府父 da 搭达打大 de -德-- dai 呆-歹带 dao 刀-导到 dou 兜-抖豆 dan 单-胆但 dang --党档 deng 灯-等瞪 di 低敌底地 die 爹蝶-- diao 雕--掉
+diu 丢--- dian 颠-点店 ding 丁-顶定 du 督读堵度 duo 多夺躲惰 dui 堆--对 duan 端-短断 dun 吨-盹顿 dong 东-懂动 ta 他-塔蹋 te ---特 tai 胎台-太 tao 掏桃讨套 tou 偷头-透 tan 贪谈坦探 tang 汤糖躺趟
+teng -疼-- ti 梯题体替 tie 贴-铁- tiao -条窕跳 tian 天甜舔- ting 听停挺- tu 突图土兔 tuo 脱陀妥拓 tui 推颓腿退 tuan -团-- tun 吞臀-- tong 通同统痛 na -拿哪那 nai --奶耐 nei --馁内
+nao -挠脑- nan -男腩- nen ---嫩 nang -囊-- neng -能-- ni 妮尼你逆 nie 捏--涅 niao --鸟尿 niu 妞牛扭- nian -年碾念 nin -您-- niang -娘-酿 ning -凝-- nu -奴努怒 nuo -挪-诺 nuan --暖-
+nong -农-弄 nü --女- nüe ---虐 la 拉--辣 le ---乐 lai -来-赖 lei -雷垒类 lao 捞劳老涝 lou -楼篓漏 lan -蓝览烂 lang -狼朗浪 leng --冷愣 li -离里力 lia --俩- lie ---列 liao -聊-料
+liu -流柳六 lian -连脸练 lin 拎林凛吝 liang -良两辆 ling -零领令 lu 撸炉鲁路 luo -锣裸落 luan -孪卵乱 lun -轮-论 long -龙拢- lü -驴旅绿 lüe ---略 ga ---尬 ge 歌格-个 gai 该-改概 gei --给-
+gao 高-搞告 gou 沟-狗购 gan 肝-敢- gen 跟--- gang 钢-港杠 geng 耕-耿- gu 姑-古故 gua 瓜-寡挂 guo 锅国果过 guai 乖-拐怪 gui 规-鬼贵 guan 关-管惯 gun --滚棍 guang 光-广逛 gong 工-巩共 ka 咖-卡-
+ke 科咳可课 kai 开-慨- kao --考靠 kou 抠-口扣 kan 刊-砍看 ken --肯- kang 康--抗 keng 坑--- ku 哭-苦裤 kua 夸-垮跨 kuo ---阔 kuai ---快 kui 亏魁-馈 kuan 宽-款- kun 昆-捆困 kuang 筐狂-矿
+kong 空-孔控 ha 哈--- he 呵河-贺 hai 嗨孩海害 hei 黑--- hao -毫好号 hou -猴吼后 han 酣寒喊汉 hen -痕很恨 hang -航-- heng 哼恒-- hu 忽湖虎护 hua 花华-化 huo -活火货 huai -怀-坏 hui 灰回悔会
+huan -环缓换 hun 婚魂-- huang 荒黄谎- hong 烘红-- ji 鸡级己记 jia 家颊甲价 jie 接节姐界 jiao 交-脚叫 jiu 究-九就 jian 间-简件 jin 今-紧进 jiang 江-讲降 jing 经-景静 jiong --窘- ju 居局举剧
+jue 撅决-- juan 捐--倦 jun 军--俊 qi 七其起气 qia 掐--恰 qie 切-且窃 qiao 敲桥巧窍 qiu 秋球糗- qian 千钱遣歉 qin 亲琴寝沁 qiang 枪墙抢- qing 清情请庆 qiong -穷-- qu 区渠取去 que 缺瘸-确 quan -全犬劝
+qun -群-- xi 西习喜细 xia 虾峡-下 xie 些鞋写械 xiao 消淆小笑 xiu 修-朽秀 xian 先闲险现 xin 新--信 xiang 香详想向 xing 星形醒姓 xiong 胸熊-- xu 需徐许续 xue 靴学雪血 xuan 宣旋选炫 xun 熏寻-训 zha 渣闸眨诈
+zhe 遮折者这 zhai 摘宅窄债 zhao 招-找照 zhou 周轴肘骤 zhan 沾-展站 zhen 真-诊震 zhang 张-掌账 zheng 争-整正 zhi 之直纸制 zhu 猪竹主住 zhua 抓--- zhuo 桌酌-- zhuai ---拽 zhui 追--坠 zhuan 专-转赚
+zhun --准- zhuang 装--状 zhong 钟-肿众 cha 插茶-岔 che 车-扯彻 chai 拆柴-- chao 超潮炒- chou 抽筹丑臭 chan 搀缠产颤 chen -晨-衬 chang 昌常场唱 cheng 撑成逞- chi 吃持齿翅 chu 出除础触 chuo 戳--绰
+chuai ---踹 chui 吹垂-- chuan 穿船喘串 chun 春纯蠢- chuang 窗床闯创 chong 充虫宠- sha 沙啥傻厦 she 奢蛇-社 shai 筛--晒 shei -谁-- shao 烧勺少绍 shou 收-手受 shan 山-闪善 shen 深神审甚
+shang 伤-赏上 sheng 生绳省胜 shi 失十使事 shu 书熟属数 shua 刷-耍- shuo 说--硕 shuai 摔-甩帅 shui --水睡 shuan 拴--涮 shun --吮顺 shuang 双-爽- re --惹热 rao -饶扰绕 rou -柔-肉 ran -然染-
+ren -人忍认 rang --壤让 reng 扔仍-- ri ---日 ru -如乳入 ruo ---弱 rui --蕊瑞 ruan --软- run ---润 rong -容冗- za -杂-- ze -责-- zai 灾-宰在 zei -贼-- zao 糟凿早造 zou --走奏
+zan -咱-赞 zen --怎- zang 脏--葬 zeng 增--赠 zi 资-紫字 zu 租族组- zuo -昨左坐 zui --嘴最 zuan 钻--- zun 尊--- zong 宗-总纵 ca 擦--- ce ---册 cai 猜才彩菜 cao 操槽草- cou ---凑
+can 餐蚕惨灿 cen -岑-- cang 仓--- ceng -层-蹭 ci 疵词此次 cu 粗--醋 cuo 搓--错 cui 催-璀脆 cuan 蹿--窜 cun 村存-- cong 聪从-- sa 撒-洒萨 se ---色 sai 腮--赛 sao 骚-嫂- sou 搜---
+san 三-伞- sen 森--- sang 桑-嗓- seng 僧--- si 斯-死四 su 苏俗-速 suo 缩-所- sui 虽随髓岁 suan 酸--算 sun 孙-损- song 松-耸送 yi 一疑以意 ya 压牙雅亚 ye 椰-也夜 yao 腰摇咬药 you 优游有右
+yan 烟盐眼验 yin 音银引印 yang 央羊养样 ying 英赢影硬 yong 拥-泳用 yu 迂鱼语预 yue 约--月 yuan 冤员远院 yun -云允运 wu 屋无五物 wa 挖-瓦袜 wo 窝-我握 wai 歪--外 wei 微维尾位 wan 弯玩晚万 wen 温文稳问
+wang 汪王网望 weng 翁--瓮`;
+
 const STARTS = ["–", ..."b p m f d t n l g k h j q x zh ch sh r z c s".split(" ")]; // – for none
 // With no consonant in front, i, u and ü are written with y or w
 const ALONE: Record<string, string> = {
@@ -43,6 +73,12 @@ const TABLES: [title: string, ends: string, about: string][] = [
 
 export const withoutTone = (reading: string) => reading.normalize("NFD").replace(/[\u0300\u0301\u0304\u030C]/g, "").normalize("NFC");
 
+// zhuang, 4 → zhuàng: the mark goes on a or e, on the o of ou, or else on the last vowel
+export function withTone(syllable: string, tone: number): string {
+  const at = [/[ae]/, /o(?=u)/, /[iouü](?=[^iouü]*$)/].map((vowel) => syllable.search(vowel)).find((i) => i >= 0)!;
+  return (syllable.slice(0, at + 1) + "\u0304\u0301\u030C\u0300"[tone - 1] + syllable.slice(at + 1)).normalize("NFC");
+}
+
 function place(syllable: string): [start: string, end: string] {
   if (ALONE[syllable]) return ["–", ALONE[syllable]];
   const start = STARTS.toSorted((a, b) => b.length - a.length).find((s) => syllable.startsWith(s)) ?? "–";
@@ -52,9 +88,10 @@ function place(syllable: string): [start: string, end: string] {
 }
 
 export function pinyinTables(): LetterTable[] {
+  const parts = TONES.trim().split(/\s+/), tones = new Map(parts.flatMap((syllable, i) => (i % 2 ? [] : [[syllable, [...parts[i + 1]].map((word, t) => ({ word: word === "-" ? "" : word, sound: withTone(syllable, t + 1) }))]])));
   const cells = new Map(SYLLABLES.trim().split("\n").flatMap((line) => line.split(/; (?=\p{Script=Han} \S+ )/u)).map((item) => {
     const [, word, reading, meaning] = item.match(/^(\S) (\S+) (.+)$/u)!, letter = withoutTone(reading);
-    return [place(letter).join(" "), { letter, sound: word, word, meaning: `${reading}, ${meaning}` }];
+    return [place(letter).join(" "), { letter, sound: word, word, meaning: `${reading}, ${meaning}`, tones: tones.get(letter) }];
   }));
   return TABLES.map(([title, ends, about]) => {
     const columns = ends.split(" "), rows = STARTS.filter((s) => columns.some((e) => cells.has(`${s} ${e}`)));

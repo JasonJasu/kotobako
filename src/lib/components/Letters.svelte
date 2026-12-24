@@ -17,10 +17,13 @@
   const write = $derived(writing.scripts?.[script].write ?? ((s: string) => s));
   const drawn = $derived(write((chosen ?? writing.tables[0].letters[0])!.letter));
 
+  function say(text: string) {
+    error = '';
+    play(text, lang).catch(() => { error = `No ${lang} voice is available on this device.`; });
+  }
   function pick(l: Letter) {
-    chosen = l; error = '';
-    // A stress mark isn't part of the word: вода́
-    play(l.word?.replace(/\u0301/g, '') ?? l.name ?? write(l.letter).split(' ')[0], lang).catch(() => { error = `No ${lang} voice is available on this device.`; });
+    chosen = l;
+    say(l.word?.replace(/\u0301/g, '') ?? l.name ?? write(l.letter).split(' ')[0]); // a stress mark isn't part of the word: вода́
   }
 </script>
 
@@ -33,7 +36,7 @@
   {#if writing.intro}<p>{writing.intro}{quiz ? ' The sound shows once you press it.' : ''}</p>{/if}
   {#if error}<p class="notice bad" role="alert">{error}</p>{/if}
   {#if writing.strokes}
-    <section class="drawing">{#each [...drawn] as c}<Strokes char={c} size={110} compact />{/each}</section>
+    <section class="drawing">{#each [...drawn] as c}<Strokes char={c} {lang} size={110} compact />{/each}</section>
   {/if}
   {#if writing.tables.length > 3}
     <nav class="jump" aria-label="On this page">{#each writing.tables as t, i}<a href="#part-{i}">{t.title}</a>{/each}</nav>
@@ -41,7 +44,7 @@
   {#each writing.tables as t, n}
     <h2 id="part-{n}">{t.title}</h2>
     {#if t.about}<p class="about">{t.about}</p>{/if}
-    {#if t.heads}<LetterChart table={t} {chosen} {quiz} {pick} {font} {label} />
+    {#if t.heads}<LetterChart table={t} {chosen} {quiz} {pick} {say} {font} {label} />
     {:else}
       <div class={['table', { grid: t.columns, compact: t.compact }]} style:grid-template-columns={t.columns ? `repeat(${t.columns}, 1fr)` : undefined}>
         {#each t.letters as l}

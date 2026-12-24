@@ -41,6 +41,7 @@ export const packs: Pack[] = [
     language: "Japanese",
     name: "Stroke order + kanji parts",
     downloadMB: 4,
+    strokes: true,
     credit: "Strokes: KanjiVG © Ulrich Apel, CC BY-SA 3.0. Parts: KRADFILE © EDRDG, CC BY-SA 4.0",
     extra: true,
     sources: [

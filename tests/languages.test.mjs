@@ -58,6 +58,11 @@ test('alphabets are complete, and syllable tables have each syllable in its plac
 	assert.deepEqual(['ba', 'zhuang', 'shi', 'xue', 'ju', 'yuan', 'you', 'wen', 'nü', 'er'].map((s) => at('Chinese', s)), [['b + a'], ['zh + uang'], ['sh + -i'], ['x + üe'], ['j + ü'], ['– + üan'], ['– + iu'], ['– + un'], ['n + ü'], ['– + er']]);
 	const pinyin = tables('Chinese').filter((t) => t.heads).flatMap((t) => t.letters).filter(Boolean);
 	assert.deepEqual([pinyin.length, new Set(pinyin.map((x) => x.letter)).size, new Set(pinyin.map((x) => x.word)).size], [398, 398, 398], 'none is lost, and each has a character of its own');
+	const tones = (s) => pinyin.find((x) => x.letter === s).tones.map((t) => t.sound + t.word);
+	assert.deepEqual([tones('ba'), tones('zhuang'), tones('nü')], [['bā八', 'bá拔', 'bǎ把', 'bà霸'], ['zhuāng装', 'zhuáng', 'zhuǎng', 'zhuàng状'], ['nǖ', 'nǘ', 'nǚ女', 'nǜ']]);
+	assert.deepEqual(['gou', 'liu', 'gui', 'xue', 'lüe', 'er'].map((s) => tones(s)[1].slice(0, s.length)), ['góu', 'liú', 'guí', 'xué', 'lüé', 'ér'], 'the mark is on the right letter');
+	assert.deepEqual(pinyin.filter((x) => !x.tones).map((x) => x.word), ['么', '呢'], 'only said without a tone');
+	assert.ok(pinyin.every((x) => !x.tones || x.tones.some((t) => t.word === x.word)), 'the character in the table is one of its four tones');
 });
 
 test('grammar follows the language of the deck', async () => {

@@ -7,6 +7,9 @@ export type Example = { text: string; en?: string };
 
 let dbPromise: Promise<Client> | null = null;
 
+// How a stroke is drawn: a line, or the shape of a brush stroke with the line that the brush follows
+export type Stroke = string | { shape: string; line: string };
+
 export function getDictDB(): Promise<Client> {
   dbPromise ??= openDB().catch((e) => {
     dbPromise = null;
@@ -15,10 +18,20 @@ export function getDictDB(): Promise<Client> {
   return dbPromise;
 }
 
+const STROKES = "CREATE TABLE IF NOT EXISTS strokes (language TEXT, literal TEXT, paths TEXT, pack TEXT, PRIMARY KEY (language, literal))";
+
 async function openDB() {
   const db = createClient({ url: `file:${DICT_DB_PATH}` });
   // WAL keeps lookups working while a dictionary is being installed
   await db.execute("PRAGMA journal_mode=WAL");
+  // Before Chinese had stroke order, a character could only have one
+  const strokes = (await db.execute("PRAGMA table_info(strokes)")).rows;
+  if (strokes.length && !strokes.some((c) => c.name === "language")) {
+    await db.batch([
+      "ALTER TABLE strokes RENAME TO old_strokes", STROKES,
+      "INSERT INTO strokes SELECT p.language, s.literal, s.paths, s.pack FROM old_strokes s JOIN packs p ON p.id=s.pack", "DROP TABLE old_strokes",
+    ], "write");
+  }
   await db.batch([
     `CREATE TABLE IF NOT EXISTS packs (id TEXT PRIMARY KEY, language TEXT NOT NULL,
       entries INTEGER NOT NULL, installed_at INTEGER DEFAULT (unixepoch()))`,
@@ -65,7 +78,7 @@ async function openDB() {
     // How hard words are, for languages whose dictionary doesn't say. The lowest place is the most useful word of its level.
     `CREATE TABLE IF NOT EXISTS levels (language TEXT, word TEXT, level INTEGER, place REAL, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS levels_word ON levels(language, word)`,
-    `CREATE TABLE IF NOT EXISTS strokes (literal TEXT PRIMARY KEY, paths TEXT, pack TEXT)`,
+    STROKES,
     `CREATE TABLE IF NOT EXISTS parts (literal TEXT, part TEXT, pack TEXT)`,
     `CREATE INDEX IF NOT EXISTS parts_lookup ON parts(part, literal)`,
     `CREATE INDEX IF NOT EXISTS parts_of ON parts(literal)`,

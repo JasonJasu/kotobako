@@ -5,6 +5,7 @@ import { findEntries } from "#lib/server/entries.ts";
 import { levels } from "#lib/server/packs.ts";
 import type { Character, CharacterWord, LanguageRules } from "../server";
 import { GRAMMAR } from "./grammar";
+import { strokeOrder } from "./strokes";
 import { USUAL } from "./usual";
 
 const MAX_WORD = 8;
@@ -64,10 +65,12 @@ async function existing(forms: string[]): Promise<Set<string>> {
 // What single characters mean and how they are read
 async function characters(text: string): Promise<Character[]> {
   const list = [...new Set(text.match(/\p{Script=Han}/gu) ?? [])], found = await findEntries(list, "Chinese");
+  const drawn = (await (await getDictDB()).execute({ sql: "SELECT literal, json_array_length(paths) n FROM strokes WHERE language=? AND literal IN (SELECT value FROM json_each(?))", args: ["Chinese", JSON.stringify(list)] })).rows;
+  const strokes = new Map(drawn.map((r) => [r.literal, Number(r.n)]));
   return list.flatMap((literal) => {
     const entries = (found.get(literal) ?? []).slice(0, 3);
     if (!entries.length) return [];
-    return [{ literal, meanings: entries.flatMap((e) => JSON.parse(e.senses).slice(0, 3)).join(", "), readings: [...new Set(entries.map((e) => e.reading))].join("、") }];
+    return [{ literal, meanings: entries.flatMap((e) => JSON.parse(e.senses).slice(0, 3)).join(", "), readings: [...new Set(entries.map((e) => e.reading))].join("、"), strokes: strokes.get(literal) }];
   });
 }
 
@@ -156,9 +159,18 @@ export const chinese: LanguageRules = {
     downloadMB: 4,
     credit: "CC-CEDICT via MDBG, CC BY-SA 4.0",
     sources: [{ format: "cedict", url: "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz" }],
-  }, levels("Chinese", "Word levels HSK 1–9", "HSK word lists: Complete HSK Vocabulary by Yanis Zafirópulos, MIT", [1, 2, 3, 4, 5, 6, 7].map((level) => ({ url: `${HSK}/${level}.min.json`, level })), 3)],
-  parsers: { cedict, levels: levelList },
-  textFiles: ["levels"],
+  }, levels("Chinese", "Word levels HSK 1–9", "HSK word lists: Complete HSK Vocabulary by Yanis Zafirópulos, MIT", [1, 2, 3, 4, 5, 6, 7].map((level) => ({ url: `${HSK}/${level}.min.json`, level })), 3), {
+    id: "chinese-strokes",
+    language: "Chinese",
+    name: "Stroke order",
+    downloadMB: 11,
+    credit: "AnimCJK by FM&SH, from the fonts of Arphic Technology, Arphic Public License",
+    extra: true,
+    strokes: true,
+    sources: [{ format: "brush", url: "https://raw.githubusercontent.com/parsimonhi/animCJK/master/graphicsZhHans.txt" }],
+  }],
+  parsers: { cedict, levels: levelList, brush: strokeOrder },
+  textFiles: ["levels", "brush"],
   explain,
   grammar: GRAMMAR,
   segment: segmentChinese,

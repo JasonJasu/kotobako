@@ -7,6 +7,7 @@
   import DeckPicker from '#lib/components/DeckPicker.svelte';
   import SpeakerIcon from '#lib/components/SpeakerIcon.svelte';
   import Strokes from '#lib/components/Strokes.svelte';
+  import { language } from '#lib/languages/index.ts';
 
   const app: any = getContext('app');
   let kanji: any = $state(null);
@@ -51,10 +52,10 @@
         {#if kanji.grade}<dt>Taught</dt><dd>{kanji.grade <= 6 ? `Grade ${kanji.grade}` : 'Secondary school or later'}</dd>{/if}
       </dl>
     </section>
-    <!-- The drawings show how it is written in Japan, which can differ -->
-    {#if kanji.language === 'Japanese'}<section>
+    <!-- Each language has its own drawings: 直 isn't written the same in Japan and China -->
+    {#if language(kanji.language).strokes}<section>
       <h2>How to write it</h2>
-      <Strokes char={kanji.literal} />
+      <Strokes char={kanji.literal} lang={kanji.language} />
     </section>{/if}
     <section>
       <div class="title"><h2>Common words</h2><div>Add to <DeckPicker label="Add words to" /></div></div>
