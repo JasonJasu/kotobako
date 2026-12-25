@@ -481,4 +481,5 @@ export const USUAL_MEANING = usualMeanings(`
 шафа|wardrobe|wardrobe; cupboard
 щастя||happiness; luck
 ялинка|Christmas tree
+Миколаїв|Mykolaiv (a city
 `);

@@ -201,4 +201,10 @@ vœu|wish|wish; vow
 également|too; also
 émission|programme, show|programme, show (on television or radio)
 époque|time (time|time, period
+Suisse|Switzerland
+Corse|Corsica
+Azerbaïdjan|[from 20th c.]|Azerbaijan (a country in the Caucasus)
+Manche|the English Channel
+Vénus|(astronomy) Venus
+Uranus|Uranus|Uranus (a planet)
 `);

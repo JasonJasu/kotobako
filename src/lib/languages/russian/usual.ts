@@ -156,4 +156,7 @@ export const USUAL_MEANING = usualMeanings(`
 шкаф|wardrobe|wardrobe; cupboard
 экстренный|urgent
 языковой|language
+Европа||Europe
+Азербайджан|[from 20th c.]|Azerbaijan (a country in the Caucasus)
+Нижний Новгород|Nizhny Novgorod (the capital city
 `);

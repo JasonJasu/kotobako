@@ -238,4 +238,9 @@ vigilante||guard, security guard; watchful
 visitante|visitor
 ya||already; now
 íntimo|close|close; intimate
+Santiago|Santiago (the capital
+Jesús|(Christianity) Jesus
+Navidad|Christmas
+Nueva York|New York, New York City
+Vaticano|the Vatican
 `);

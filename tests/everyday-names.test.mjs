@@ -20,7 +20,7 @@ before(async () => {
 		entry('Dupont', 'name', 'a surname'), entry('Nullepart', 'name', 'a hamlet nobody knows'), entry('argent', 'noun', 'silver', 'money, cash'), entry('cave', 'adj', 'pitted'), entry('cave', 'noun', 'a cellar or basement'), entry('sage', 'adj', 'prudent')]);
 	await add('spanish', [entry('Roma', 'name', 'Rome'), entry('romo', 'adj', 'blunt'), formOf('roma', 'romo'), entry('Estados Unidos', 'name', 'United States'), entry('Dios', 'name', 'God'), entry('dios', 'noun', 'god'), entry('México', 'name', 'Mexico'), entry('tienda', 'noun', 'tent', 'shop, store')]);
 	await add('german', [entry('Polen', 'name', 'Poland'), entry('polen', 'verb', 'to polarize'), entry('Nordsee', 'name', 'North Sea'), entry('Saudi-Arabien', 'name', 'Saudi Arabia'), entry('Enkel', 'noun', 'ankle'), entry('Enkel', 'noun', 'grandchild')]);
-	await add('russian', [entry('Германия', 'name', 'Germany'), entry('германий', 'noun', 'germanium'), formOf('германия', 'германий'), entry('Бог', 'name', 'God'), entry('бог', 'noun', 'god'), entry('Санкт-Петербург', 'name', 'Saint Petersburg'), entry('ручка', 'noun', 'handle, crank', 'pen (writing instrument)')]);
+	await add('russian', [entry('Германия', 'name', 'Germany'), entry('германий', 'noun', 'germanium'), formOf('германия', 'германий'), entry('Бог', 'name', 'God'), entry('бог', 'noun', 'god'), entry('Санкт-Петербург', 'name', 'Saint Petersburg'), entry('Дар-эс-Салам', 'name', 'Dar es Salaam (a city in Tanzania)'), entry('ручка', 'noun', 'handle, crank', 'pen (writing instrument)')]);
 	await add('ukrainian', [entry('Київ', 'name', 'Kyiv'), entry('кий', 'noun', 'stick'), formOf('київ', 'кий'), entry('злий', 'adj', 'bad, evil', 'angry')]);
 	await add('indonesian', [entry('Jepang', 'name', 'Japan'), entry('Januari', 'name', 'January'), entry('Minggu', 'name', 'Sunday'), entry('minggu', 'noun', 'week'), entry('Amerika Serikat', 'name', 'United States')]);
 });
@@ -30,7 +30,7 @@ test('a name typed in small letters opens the name, and not a rarer word', async
 	assert.deepEqual(await words('French', ['paris', 'Paris', 'pari', "l'allemagne", 'états-unis', 'etats-unis', 'pays-bas', 'francfort-sur-le-main']), { paris: 'Paris', Paris: 'Paris', pari: 'pari', "l'allemagne": 'Allemagne', 'états-unis': 'États-Unis', 'etats-unis': 'États-Unis', 'pays-bas': 'Pays-Bas', 'francfort-sur-le-main': 'Francfort-sur-le-Main' });
 	assert.deepEqual(await words('Spanish', ['roma', 'romo', 'estados unidos']), { roma: 'Roma', romo: 'romo', 'estados unidos': 'Estados Unidos' });
 	assert.deepEqual(await words('German', ['polen', 'nordsee', 'saudi-arabien']), { polen: 'Polen', nordsee: 'Nordsee', 'saudi-arabien': 'Saudi-Arabien' });
-	assert.deepEqual(await words('Russian', ['германия', 'германий', 'санкт-петербург']), { германия: 'Германия', германий: 'германий', 'санкт-петербург': 'Санкт-Петербург' });
+	assert.deepEqual(await words('Russian', ['германия', 'германий', 'санкт-петербург', 'дар-эс-салам']), { германия: 'Германия', германий: 'германий', 'санкт-петербург': 'Санкт-Петербург', 'дар-эс-салам': 'Дар-эс-Салам' });
 	assert.deepEqual(await words('Ukrainian', ['київ', 'кий']), { київ: 'Київ', кий: 'кий' });
 	assert.deepEqual(await words('Indonesian', ['jepang', 'januari', 'amerika serikat']), { jepang: 'Jepang', januari: 'Januari', 'amerika serikat': 'Amerika Serikat' });
 	assert.deepEqual([(await look('Dupont', 'French')).code, (await look('Nullepart', 'French')).code], ['not_found', 'not_found'], 'other names are left out');

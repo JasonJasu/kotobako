@@ -25,7 +25,7 @@ export function everydayNames(lang: string, names: string, alsoWords = ""): Name
       return name && (await inDictionary(name)) ? name : null;
     },
     loose(word) {
-      const name = plain.get(bare(word)), parts = (keep: number) => word.toLowerCase().replace(/[\p{L}\p{M}'’]+/gu, (p) => (p.length > keep ? p.charAt(0).toUpperCase() + p.slice(1) : p));
+      const name = plain.get(bare(word)), parts = (keep: number) => word.toLowerCase().replace(/[\p{L}\p{M}'’]+/gu, (p, at) => (!at || p.length > keep ? p.charAt(0).toUpperCase() + p.slice(1) : p));
       return [...(name ? [name] : []), ...(/[\s-]/.test(word) ? [parts(0), parts(3)] : [])];
     },
     async twins(word) {

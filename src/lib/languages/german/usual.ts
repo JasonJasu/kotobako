@@ -127,4 +127,18 @@ zuschauen|to watch
 zuständig|responsible
 Überschrift|headline|heading, headline
 übrig|left|left over, remaining
+Israel|Israel (a country
+Palästina|Palestine (a country
+Kenia|Kenya
+Jamaika|Jamaica
+EU|EU; initialism|the European Union (Europäische Union)
+Elbe|Elbe|Elbe (a river in Czechia and Germany)
+Mosel|Moselle
+Moldau||Moldova (a country); Vltava (the river in Prague)
+Münster|Münster
+Kiel|Kiel|Kiel (a city in northern Germany); keel
+Rom|Rome (a major
+Venus|(astronomy) Venus
+Mars|(astronomy) Mars
+Nikolaus||Saint Nicholas, who brings presents on December 6
 `);
