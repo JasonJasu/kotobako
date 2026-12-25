@@ -1,12 +1,13 @@
 // English forms: went → go, but building is also a word of its own (see ./forms).
-import { baseWords, findEntries, firstEntry, formOf, listed, pointsTo } from "#lib/server/entries.ts";
+import { baseWords, findEntries, firstEntry, formOf, inLists, listed, pointsTo } from "#lib/server/entries.ts";
 import { levels, sentences, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel, cells } from "../levels";
 import type { LanguageRules } from "../server";
-import { smallLetters } from "../shared";
+import { capital, smallLetters } from "../shared";
 import { GRAMMAR } from "./grammar";
 import { formMeans } from "./forms";
+import { ALSO_WORDS, NAMES } from "./names";
 import { arrange } from "./usual";
 
 const LANG = "English";
@@ -27,15 +28,55 @@ const PLACE = /\b(?:countr(?:y|ies)|continent(?:al)?|state|cit(?:y|ies)|sea|ocea
 const ORDINARY = new Set(["Hue", "Pagan", "Saga"]); // small places that would hide hue, pagan and saga
 function isLearnt(e: any): boolean {
   if (ORDINARY.has(e.word)) return false;
+  if (NAMES.has(e.word) || ALSO_WORDS.has(e.word)) return true;
   const [first = "", ...others]: string[] = (e.senses ?? []).slice(0, 3).map((s: any) => s.glosses?.at(-1) ?? "");
   if (LEARNT_NAME.test(first)) return true;
   if (/\b(?:surname|given name)\b/.test(first)) return false;
   // China is a region in its first meaning, and a country in the second. Some have their translations on a page of their own
-  return others.some((g) => LEARNT_NAME.test(g)) || ((e.translations?.length ?? 0) > 60 && PLACE.test(first));
+  const translations = [e, ...(e.senses ?? [])].reduce((n: number, x: any) => n + (x.translations?.length ?? 0), 0);
+  return others.some((g) => LEARNT_NAME.test(g)) || (translations > 60 && PLACE.test(first));
 }
 
 // Names are often typed in small letters: ukraine, united states of america
 const asName = (text: string) => text.toLowerCase().replace(/(?<![\p{L}'’])\p{L}/gu, (c) => c.toUpperCase()).replace(/ (Of|The|And)(?= )/g, (w) => w.toLowerCase());
+const learnt = new Map([...NAMES].map((name) => [name.toLowerCase(), name])); // YouTube, Rio de Janeiro
+// How the dictionary may write what someone typed in small letters: Japan, T-shirt, ID card, DVD, DVDs
+function spellings(small: string): string[] {
+  const all = [learnt.get(small) ?? small, asName(small), capital(small), small.replace(/^[^ ]+/, (w) => w.toUpperCase()), small.toUpperCase(), small.replace(/^[a-z]{2,4}(?=s$)/, (w) => w.toUpperCase())];
+  return [...new Set(all)].filter((w) => w !== small);
+}
+
+async function baseForm(typed: string): Promise<string | null> {
+  if (NAMES.has(typed) && (await listed(typed, LANG)) === typed) return typed; // Laos isn't the plural of Lao
+  const word = await smallLetters(typed, LANG), found = await known(word);
+  if (word !== word.toLowerCase()) return found ?? known(asName(word));
+  for (const name of spellings(word)) {
+    if (found && ALSO_WORDS.has(name)) continue;
+    const named = NAMES.has(name) ? await listed(name, LANG) : await known(name); // germans: German
+    if (named && named !== found && named !== word && (!found || (await nameFirst(named, found)))) return named;
+  }
+  return found;
+}
+
+async function known(word: string): Promise<string | null> {
+  const form = await listed(word, LANG);
+  if (!form) return formOf(word, LANG);
+  const [base] = await baseWords(form, LANG);
+  return base && formMeans(form, base) === "base" ? base : form;
+}
+
+// june is the month, and not "to rush"; mr is a title, and not a millirem. But may and miss are ordinary words.
+async function nameFirst(name: string, word: string): Promise<boolean> {
+  if (NAMES.has(name)) return true;
+  if (name.toLowerCase() !== word) return false;
+  const { listed: known } = await inLists([name, word], LANG);
+  if (known.has(name) || known.has(word)) return !known.has(word);
+  const entries = await findEntries([name, word], LANG), first = (w: string) => (entries.get(w) ?? []).map((e): string => JSON.parse(e.senses)[0]);
+  return first(word).every((s) => isCaseOf(s, name)) && !isCaseOf(first(name)[0], word);
+}
+
+// "Alternative letter-case form of Oxford (cloth)", "Uncommon spelling of Christian."
+const isCaseOf = (sense: string, word: string) => sense.match(/^(?:\([^)]*\) )?[A-Z][\p{L} -]*\b(?:form|spelling) of ([\p{L}'’.-]*[\p{L}])/u)?.[1] === word;
 
 export const english: LanguageRules = {
   packs: [wiktionary(LANG, 534), levels(LANG, "Word levels A1–C2", "CEFR-J Wordlist 1.5 © Tono Laboratory, Tokyo University of Foreign Studies, free to use. C1–C2: Octanove Vocabulary Profile, CC BY-SA 4.0",
@@ -43,25 +84,20 @@ export const english: LanguageRules = {
   parsers: { levels: levelList },
   textFiles: ["levels"],
   grammar: GRAMMAR,
-  async baseForm(typed) {
-    const word = await smallLetters(typed, LANG), form = await listed(word, LANG);
-    if (!form) return (await formOf(word, LANG)) ?? listed(asName(word), LANG);
-    const [base] = await baseWords(form, LANG);
-    return base && formMeans(form, base) === "base" ? base : form;
-  },
+  baseForm,
   async related(word, base) {
     const lower = word.toLowerCase();
-    const own = base !== word && base !== lower ? await firstEntry(lower, LANG) : undefined;
+    const own = base !== word && base.toLowerCase() !== lower ? await firstEntry(lower, LANG) : undefined;
     const form = base === word ? word : lower;
     return { ...(own && { own_entry: own }), form_of: (await baseWords(form, LANG)).filter((b) => b !== base && formMeans(form, b) !== "own").slice(0, 2) };
   },
   arrange,
-  isPhrase: async (text) => (await listed(asName(text), LANG)) !== null, // new zealand
+  isPhrase: async (text) => (await findEntries(spellings(text.toLowerCase()), LANG)).size > 0, // new zealand, id card
   // march and March, turkey and Turkey
   async alike(typed, word) {
-    const tries = [...new Set([word, typed].flatMap((w) => [asName(w), w.toLowerCase()]))].filter((w) => w !== word && w.toLowerCase() === word.toLowerCase());
+    const tries = [...new Set([word, typed].flatMap((w) => [asName(w), w.toLowerCase(), ...(ALSO_WORDS.has(w.toUpperCase()) ? [w.toUpperCase()] : [])]))].filter((w) => w !== word && w.toLowerCase() === word.toLowerCase());
     const found = await findEntries(tries, LANG);
-    return tries.flatMap((w) => found.get(w)?.slice(0, 1) ?? []).filter((e) => !pointsTo(JSON.parse(e.senses)[0])).map((e) => ({ entry_id: e.id, word: e.word, reading: e.reading, translation: JSON.parse(e.senses)[0] }));
+    return tries.flatMap((w) => found.get(w)?.slice(0, 1) ?? []).filter((e) => !pointsTo(JSON.parse(e.senses)[0]) && !tries.concat(word).some((w) => isCaseOf(JSON.parse(e.senses)[0], w))).map((e) => ({ entry_id: e.id, word: e.word, reading: e.reading, translation: JSON.parse(e.senses)[0] }));
   },
   wiktionary: { keepsName: (e) => e.pos === "name" && isLearnt(e) },
 };

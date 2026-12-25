@@ -97,6 +97,7 @@ account|(accounting)|an arrangement with a bank or a website; a description of w
 actor|(obsolete, law)|a person who plays a part in a film or a play
 AM|Initialism of anno|in the morning: 9 AM
 PM|Initialism of post|in the afternoon or evening: 3 PM
+pm|Alternative form|in the afternoon or evening: 3 pm
 PC|Initialism of politically|a personal computer
 area|(mathematics)|a part of a place; the size of a surface
 arm|(anatomy)|the part of the body between the shoulder and the hand
@@ -117,6 +118,7 @@ face|(anatomy)|the front of the head
 fast|(dated) Firmly|quick; moving or happening at high speed
 fix|(obsolete) To pierce|to repair; to make something stay in its place
 focus|(optics)|what gets the most attention
+google|To search for|to look for something on the internet
 globe|(medicine)|a ball with a map of the world on it; the world
 gold|(chemistry)|a yellow metal that costs a lot
 ham|(anatomy)|salted or smoked meat from the leg of a pig
@@ -152,6 +154,8 @@ worst|(for non-slang|worse than all the others
 Boston|A town and borough|a large city in the northeast of the United States, the capital of Massachusetts
 China|A cultural region|a large country in East Asia; its capital is Beijing
 America|A supercontinent|the United States, a country; also North and South America together
+Chad|A country in Central
+Arctic|Pertaining to the northern|of the region around the North Pole
 Korea|A geographic region|South Korea and North Korea, two countries in East Asia
 consist|(obsolete) To be|to be made up: a week consists of seven days
 `);

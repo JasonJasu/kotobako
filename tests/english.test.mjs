@@ -60,6 +60,28 @@ test('months and countries are found, also in small letters', async () => {
 	assert.equal((await look('Smith')).code, 'not_found', 'surnames are left out');
 });
 
+test('names typed in small letters open the name, and ordinary words stay', async () => {
+	const { importPack } = await load('/src/lib/server/dictionaries.ts'), { NAMES, ALSO_WORDS } = await load('/src/lib/languages/english/names.ts');
+	const entry = (word, pos, ...glosses) => JSON.stringify({ word, pos, senses: glosses.map((gloss) => ({ glosses: [gloss] })) });
+	const place = (word, gloss, n) => JSON.stringify({ word, pos: 'name', senses: [{ glosses: [gloss], translations: Array(n).fill({ word: 'x' }) }] });
+	await importPack('wiktionary-english', [{ format: 'wiktionary', path: dictFile('en-names.gz', [
+		entry('June', 'noun', 'The sixth month.'), entry('june', 'verb', '(US, slang) To rush.'), entry('February', 'name', 'The short month following January.'), entry('Mr', 'noun', 'Abbreviation of Mister.'), entry('mr', 'noun', 'Abbreviation of millirem.'),
+		entry('Christian', 'noun', 'A believer in Christianity.'), entry('christian', 'noun', 'Uncommon spelling of Christian.'), entry('May', 'name', 'The fifth month of the year.'), entry('may', 'verb', 'To be able to.'), entry('German', 'adj', 'Of Germany.'), entry('german', 'adj', '(obsolete) Closely related.'),
+		JSON.stringify({ word: 'Germans', pos: 'noun', senses: [{ glosses: ['plural of German'], form_of: [{ word: 'German' }] }] }), entry('Laos', 'name', 'A country in Southeast Asia.'), entry('Lao', 'noun', 'A person from Laos.'), JSON.stringify({ word: 'Laos', pos: 'noun', senses: [{ glosses: ['plural of Lao'], form_of: [{ word: 'Lao' }] }] }),
+		entry('DVD', 'noun', 'A disc with a film.'), JSON.stringify({ word: 'DVDs', pos: 'noun', senses: [{ glosses: ['plural of DVD'], form_of: [{ word: 'DVD' }] }] }), entry('T-shirt', 'noun', 'A shirt without buttons.'), entry('t-shirt', 'noun', 'Letter case form of T-shirt.'), entry('Merlot', 'noun', 'A grape.'), entry('merlot', 'noun', 'Alternative letter-case form of Merlot.'), entry('Gem', 'noun', 'A small plane.'), entry('gem', 'noun', 'A precious stone.'),
+		entry('Islam', 'name', 'A religion.'), entry('US', 'name', 'Initialism of United States.'), entry('us', 'pron', 'Me and others.'), place('Zanzibar', 'An island off the coast of Tanzania.', 70), place('Tiddly', 'An island in a pond.', 3), place('Hue', 'A city in Vietnam.', 70), entry('hue', 'noun', 'A colour.')
+	].join('\n')) }]);
+	const found = {}; for (const w of ['june', 'february', 'mr', 'christian', 'may', 'May', 'german', 'germans', 'laos', 'Laos', 'dvd', 'dvds', 't-shirt', 'merlot', 'gem', 'islam', 'us', 'zanzibar', 'hue']) found[w] = (await look(w)).word;
+	assert.deepEqual(found, { june: 'June', february: 'February', mr: 'Mr', christian: 'Christian', may: 'may', May: 'May', german: 'German', germans: 'German', laos: 'Laos', Laos: 'Laos', dvd: 'DVD', dvds: 'DVD', 't-shirt': 'T-shirt', merlot: 'Merlot', gem: 'gem', islam: 'Islam', us: 'us', zanzibar: 'Zanzibar', hue: 'hue' });
+	const june = await look('june'), other = (w) => w.alike.map((x) => x.word);
+	assert.deepEqual([other(june), june.own_entry, other(await look('christian')), other(await look('us'))], [['june'], undefined, [], ['US']], 'the other word is offered once, and not if it only points back');
+	assert.equal((await look('june', june.alike[0].entry_id)).translation, '(US, slang) To rush.');
+	assert.equal((await look('tiddly')).code, 'not_found', 'little known places are left out');
+	assert.deepEqual([...NAMES].filter((name) => ALSO_WORDS.has(name) || !/\p{Lu}/u.test(name) || name !== name.trim()), []);
+	const { extractWords } = await load('/src/lib/server/article.ts');
+	assert.deepEqual((await extractWords('He met mr Smith in june. May we go?', 'English')).map((w) => w.word).filter((w) => /^(?:mr|june)$/i.test(w)), ['Mr', 'June']);
+});
+
 test('everyday words and meanings come before rare ones', async () => {
 	const entry = (word, pos, ...glosses) => JSON.stringify({ word, pos, senses: glosses.map((g) => ({ glosses: [g.replace(/^\([^)]*\) /, '')], raw_glosses: [g] })) });
 	const { importPack } = await load('/src/lib/server/dictionaries.ts');
