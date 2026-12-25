@@ -157,6 +157,37 @@ America|A supercontinent|the United States, a country; also North and South Amer
 Chad|A country in Central
 Arctic|Pertaining to the northern|of the region around the North Pole
 Korea|A geographic region|South Korea and North Korea, two countries in East Asia
+Asian|Of, relating to or from Asia
+British|Of Britain
+Irish|Pertaining to or originating
+Pluto|The largest dwarf planet
+Neptune|The eighth and furthest
+Amazon|A river in South America
+Andes|Synonym of|the long mountain range in the west of South America
+Far East|A geographical region of Asia
+Algeria|The People|a country in North Africa; its capital is Algiers
+Tunisia|The Republic of|a country in North Africa; its capital is Tunis
+Benin|Republic of Benin|a country in West Africa; its capital is Porto-Novo
+Botswana|The Republic of|a country in Southern Africa; its capital is Gaborone
+Eritrea|The modern State|a country in East Africa; its capital is Asmara
+UK|Initialism of United Kingdom|the United Kingdom: England, Scotland, Wales and Northern Ireland
+Holland|the Netherlands|the Netherlands, though it is really only a part of that country
+Persia|Iran, a country|the old name of Iran
+Prussia|A geographical area|a former state in what is now Germany, Poland and Russia
+Alabama|A state of
+Colorado|A state in
+Delaware|The first state
+Montana|A state in
+Manhattan|A borough
+Miami|A city, the county seat of Miami|a large city in Florida, in the United States
+Santiago|The capital city of Chile
+Rio de Janeiro|A municipality|a large city on the coast of Brazil
+Hiroshima|The capital city
+Kyoto|The capital city
+Quran|Alternative form|the holy book of Islam
+Koran|Dated spelling|the holy book of Islam
+Valentine's Day|Synonym of|February 14, a day for people in love
+Olympics|Synonym of|a large sports event for athletes from all over the world, held every two years
 consist|(obsolete) To be|to be made up: a week consists of seven days
 `);
 
