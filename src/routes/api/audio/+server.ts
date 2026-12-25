@@ -1,6 +1,7 @@
 import { detectLanguage } from "#lib/server/lookup.ts";
 import { language } from "#lib/languages/index.ts";
 import { rules } from "#lib/languages/server.ts";
+import { onlineSpeech } from "#lib/server/online-voice.ts";
 import { PREVIEW } from "#lib/server/preview.ts";
 
 export async function GET({ url }) {
@@ -15,29 +16,9 @@ export async function GET({ url }) {
     if (!audio) return new Response("no natural voice", { status: 404 });
     return new Response(audio, { headers: { "Content-Type": "audio/wav", "Cache-Control": PREVIEW ? "public,max-age=86400" : "no-store" } });
   }
-  // Nothing is fetched from elsewhere for strangers
-  if (PREVIEW) return new Response("audio unavailable", { status: 404 });
 
-  const { code = "ja", onlineVoice = code, readings } = language(lang);
   // The reading settles how kanji are pronounced
-  const ttsText = readings && reading ? reading : word;
-
-  const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(ttsText)}&tl=${onlineVoice}&client=gtx&ttsspeed=0.85`;
-  try {
-    const res = await fetch(ttsUrl, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
-      },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) return new Response("audio unavailable", { status: 502 });
-    return new Response(await res.arrayBuffer(), {
-      headers: {
-        "Content-Type": "audio/mpeg",
-        "Cache-Control": "public,max-age=86400",
-      },
-    });
-  } catch {
-    return new Response("audio unavailable", { status: 502 });
-  }
+  const audio = await onlineSpeech(language(lang).readings && reading ? reading : word, lang);
+  if (!audio) return new Response("audio unavailable", { status: PREVIEW ? 404 : 502 });
+  return new Response(audio, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "public,max-age=86400" } });
 }

@@ -183,6 +183,7 @@ The image has no decks, cards or dictionaries in it: those are in the volume `ko
 | `VOICE_ENGINE`            | COEIROINK folder, instead of `voice-engine.txt` | none                                 |
 | `VOICEVOX_URL`            | Address of a VOICEVOX engine                    | none                                 |
 | `VOICEVOX_STYLE`          | Number of the one VOICEVOX voice to use         | all of them, to choose in Settings   |
+| `ONLINE_VOICE`            | `off` to never fetch audio from Google Translate | on                                  |
 | `KOTOBAKO_PREVIEW`        | `1` for a public preview, see below             | off                                  |
 
 ## A public preview
@@ -199,11 +200,13 @@ To let others try Kotobako on a website, run it as a preview. Visitors can look 
    ```
 
 3. To put it online without opening a port, make a tunnel in the [Cloudflare dashboard](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) that leads your own domain to `http://kotobako:3000`. Put its token in a file called `.env` as `TUNNEL_TOKEN=…`, and start again with `--profile public`.
-4. For a natural Japanese voice, add `--profile voice`. It runs [VOICEVOX](https://voicevox.hiroshiba.jp), about a 2 GB download. Without it, or when it is busy, visitors hear their browser's own voice. A small server needs a while to load the voice: `docker compose -f compose.preview.yaml logs kotobako` says when it is ready.
+4. For a natural Japanese voice, add `--profile voice`. It runs [VOICEVOX](https://voicevox.hiroshiba.jp), about a 2 GB download. Without it, or when it is busy, visitors hear their browser's own voice, or Google's. A small server needs a while to load the voice: `docker compose -f compose.preview.yaml logs kotobako` says when it is ready.
 
    ```sh
    docker compose -f compose.preview.yaml --profile public --profile voice up -d
    ```
+
+Browsers without a voice for a language, such as Firefox on many computers, get the audio from Google Translate through your server. Only words from the dictionaries are fetched, at most 30 new ones a minute, and each is kept in `preview-data/speech`. This is not an official service of Google: it can stop working, or block your server, and its terms may not allow a public site. `ONLINE_VOICE=off` in `.env` turns it off.
 
 The page **About** names the dictionaries and the voice, as their licences ask. Keep the preview free and without ads: some level lists are for non-commercial use only. The German level list may not be passed on, so the preview leaves it out. Each VOICEVOX voice has terms of its own. The one set here is VOICEVOX:ずんだもん ([terms](https://zunko.jp/con_ongen_kiyaku.html)), and `VOICEVOX_STYLE` chooses another. COEIROINK is never used in a preview, because its terms don't allow giving the audio to just anyone.
 

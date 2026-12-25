@@ -3,6 +3,7 @@
   import { api } from '#lib/api.ts';
   import { SOURCE } from '#lib/preview.ts';
 
+  let { data } = $props();
   const app: any = getContext('app');
   const installed = $derived(app.packs.filter((p: any) => p.installed));
   const languages = $derived([...new Set<string>(installed.map((p: any) => p.language))]);
@@ -32,13 +33,13 @@
       <ul>{#each installed.filter((p: any) => p.language === language) as p (p.id)}<li>{p.name}: {p.credit}</li>{/each}</ul>
     {/each}
   </section>
-  {#if voices.length}
-    <section>
-      <h2>Japanese voice</h2>
-      <p>{voices.join(', ')}</p>
-      <p>Made with {#if voices.some((v) => v.startsWith('VOICEVOX'))}<a href="https://voicevox.hiroshiba.jp">VOICEVOX</a>{:else}<a href="https://coeiroink.com">COEIROINK</a>{/if}. Other languages use the voices of your own device.</p>
-    </section>
-  {/if}
+  <section>
+    <h2>Voices</h2>
+    {#if voices.length}
+      <p>Japanese: {voices.join(', ')}, made with {#if voices.some((v) => v.startsWith('VOICEVOX'))}<a href="https://voicevox.hiroshiba.jp">VOICEVOX</a>{:else}<a href="https://coeiroink.com">COEIROINK</a>{/if}.</p>
+    {/if}
+    <p>{voices.length ? 'Other languages use' : 'Words are spoken with'} the voices of your own device.{#if data.onlineVoice}{' '}If it has none for a language, the audio comes from Google Translate{app.preview ? ' through this server, so Google sees the word but not you' : ''}.{/if}</p>
+  </section>
 </div>
 
 <style>

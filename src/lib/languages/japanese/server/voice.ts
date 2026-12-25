@@ -1,13 +1,12 @@
 // Natural Japanese speech with the right pitch accent, from a COEIROINK engine on this computer, or a VOICEVOX engine.
 // COEIROINK is used when it is already running, or started from the folder named in voice-engine.txt.
 import { spawn } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { DICT_DB_PATH, getDictDB } from "#lib/server/dict-db.ts";
+import { join } from "node:path";
+import { getDictDB } from "#lib/server/dict-db.ts";
 import { PREVIEW } from "#lib/server/preview.ts";
 import { getSettings } from "#lib/server/settings.ts";
+import { onceForAll } from "#lib/server/spoken-files.ts";
 import { toHiragana } from "../romaji";
 import { pitchAccent } from "./pitch";
 import { wayToSay } from "./sounds";
@@ -88,22 +87,6 @@ async function isListed(word: string, reading: string | null): Promise<boolean> 
     || (await db.execute({ sql: "SELECT reading FROM names WHERE word=?", args: [word] })).rows.some(same);
 }
 
-const FILES = join(dirname(DICT_DB_PATH), "speech"), MOST_FILES = 5000; // about 250 MB
-// In the preview a word is only made once, however many visitors play it
-async function onceForAll(key: string, make: () => Promise<ArrayBuffer | null>): Promise<ArrayBuffer | null> {
-  const path = join(FILES, `${createHash("sha256").update(key).digest("hex")}.wav`);
-  const kept = await readFile(path).catch(() => null);
-  if (kept) return new Uint8Array(kept).buffer;
-  const audio = await make();
-  if (!audio) return null;
-  try {
-    await mkdir(FILES, { recursive: true });
-    const part = `${path}.${randomUUID()}`;
-    if ((await readdir(FILES)).length < MOST_FILES) await writeFile(part, new Uint8Array(audio)).then(() => rename(part, path));
-  } catch (e: any) { console.error("[voice] could not keep a word:", e.message); } // it can still be heard
-  return audio;
-}
-
 const spoken = new Map<string, ArrayBuffer>(); // recent words, oldest first
 
 // Returns WAV audio, or null when no engine is running or natural voices are turned off
@@ -117,7 +100,7 @@ export async function speak(word: string, reading: string | null, timeout?: numb
   let audio = spoken.get(key) ?? null;
   if (!audio) {
     const make = () => (chosen.startsWith("voicevox/") ? voicevoxSpeak : coeiroinkSpeak)(word, reading, chosen, timeout);
-    audio = await (PREVIEW ? onceForAll(key, make) : make());
+    audio = await (PREVIEW ? onceForAll("wav", key, make) : make());
     if (!audio) return null;
     spoken.set(key, audio);
     if (spoken.size > 200) spoken.delete(spoken.keys().next().value!);

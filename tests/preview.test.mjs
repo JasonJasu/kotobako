@@ -177,10 +177,31 @@ test('a word is made once, and only words from the dictionary are said', async (
 	const made = askedFor('/synthesis').length;
 	await Promise.all([natural('図書館', 'としょかん'), natural('図書館', 'としょかん')]);
 	assert.equal(askedFor('/synthesis').length, made);
-	assert.equal(readdirSync(join(dir, 'speech')).filter((f) => f.endsWith('.wav')).length, 2);
+	assert.equal(readdirSync(join(dir, 'speech', 'wav')).filter((f) => f.endsWith('.wav')).length, 2);
 	for (const [word, reading] of [['何でも言って', ''], ['図書館', 'なんでもいって'], ['山田', 'なんでも']]) assert.equal((await natural(word, reading)).status, 404, word + reading);
 	assert.equal(askedFor('/synthesis').length, made);
 	assert.equal((await natural('山田', 'やまだ')).status, 200, 'names are in a dictionary too');
 	assert.equal((await natural('あ')).status, 200, 'and so are letters');
-	assert.equal((await call('audio', 'GET', { query: { lang: 'German', word: 'Haus' } })).status, 404, 'nothing is fetched from elsewhere');
+});
+
+test('languages without a voice are spoken by Google, but only words from the dictionary, and each once', async () => {
+	const { fetch } = globalThis, asked = [];
+	const play = async (word, lang = 'German') => (await call('audio', 'GET', { query: { lang, word } })).status;
+	globalThis.fetch = async (url) => { asked.push(new URL(url).searchParams); return new Response('MP3'); };
+	try {
+		assert.deepEqual(await Promise.all([play('Haus'), play('Haus')]), [200, 200]);
+		assert.equal(await play('Haus'), 200);
+		assert.deepEqual(asked.map((q) => [q.get('q'), q.get('tl')]), [['Haus', 'de']], 'fetched once');
+		for (const [word, lang] of [['Sag irgendwas', 'German'], ['Haus', 'Klingon'], ['なんでもいって', 'Japanese']]) assert.equal(await play(word, lang), 404, word + lang);
+		assert.equal(asked.length, 1);
+		process.env.ONLINE_VOICE = 'off';
+		assert.equal(await play('Hund'), 404);
+		delete process.env.ONLINE_VOICE;
+		const { LANGUAGES, language } = await load('/src/lib/languages/index.ts'), letters = [];
+		for (const l of LANGUAGES) { const t = language(l).writing.tables[0].letters[0]; letters.push(await play(t.word?.replace(/\u0301/g, '') ?? t.name ?? t.letter.split(' ')[0], l)); }
+		assert.deepEqual([...new Set(letters)], [200], 'and the letters of every language');
+		const names = language('German').writing.tables.flatMap((t) => t.letters.flatMap((l) => l?.name ?? []));
+		for (const name of names) await play(name);
+		assert.ok(asked.length <= 30, 'no more than 30 new words a minute');
+	} finally { globalThis.fetch = fetch; delete process.env.ONLINE_VOICE; }
 });
