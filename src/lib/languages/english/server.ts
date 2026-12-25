@@ -8,6 +8,7 @@ import type { LanguageRules } from "../server";
 import { capital, smallLetters } from "../shared";
 import { GRAMMAR } from "./grammar";
 import { formMeans, isIrregular } from "./forms";
+import { MEANINGS } from "./meanings";
 import { ALSO_WORDS, NAMES } from "./names";
 import { arrange } from "./usual";
 
@@ -69,6 +70,7 @@ async function known(word: string, exact = false): Promise<string | null> {
 
 // amusing and marketing are words themselves. But trying, a hard adjective, is a form of try, an easy verb, before it is "annoying".
 async function isListedItself(form: string, base: string): Promise<boolean> {
+  if (MEANINGS.has(form)) return true; // winding, dated
   const { rows } = await (await getDictDB()).execute({ sql: "SELECT word, MIN(level) level FROM levels WHERE language=? AND word IN (?,?) GROUP BY word", args: [LANG, form, base] });
   const level = new Map(rows.map((r) => [String(r.word), Number(r.level)]));
   return level.has(form) && (!level.has(base) || level.get(form)! <= level.get(base)! + 1 || (await findEntries([form], LANG)).get(form)?.[0].word_class === "noun");
