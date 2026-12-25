@@ -7,6 +7,8 @@ import { cells } from "../levels";
 import type { LanguageRules } from "../server";
 import { everydayFirst } from "../shared";
 import { GRAMMAR } from "./grammar";
+import { NAMES } from "./names";
+import { USUAL_MEANING } from "./usual";
 
 const LANG = "German";
 
@@ -212,6 +214,8 @@ async function outweighs(base: string, form: string): Promise<boolean> {
 }
 
 async function baseForm(word: string, guess: boolean): Promise<string | null> {
+  const name = await NAMES.typed(word);
+  if (name) return name;
   const lower = word.toLowerCase(), noun = capital(lower);
   for (const form of new Set([word, lower])) {
     // Tage is far more often days than the rare word with this spelling, and Jungen are boys, not jungen
@@ -227,6 +231,7 @@ async function baseForm(word: string, guess: boolean): Promise<string | null> {
     const [base] = await bases(form);
     if (base) return base;
   }
+  for (const form of NAMES.loose(lower)) if (await isForm(form, LANG)) return form;
   if (!guess) return null;
   const spellings = fullSpellings(word).flatMap((s) => [...new Set([s, capital(s)])]);
   const known = await findEntries(spellings, LANG);
@@ -259,8 +264,8 @@ export const german: LanguageRules = {
   textFiles: ["levels"],
   grammar: GRAMMAR,
   baseForm,
-  arrange: everydayFirst({ Freundin: "friend (female); girlfriend", Lift: "lift; elevator", Ober: "waiter", Zentrum: "centre" }),
-  isPhrase: async (text) => (await bases(text)).length > 0, // steht auf
+  arrange: everydayFirst(USUAL_MEANING, { Freundin: "friend (female); girlfriend", Lift: "lift; elevator", Ober: "waiter", Zentrum: "centre" }),
+  isPhrase: async (text) => (await bases(text)).length > 0 || !!(await NAMES.typed(text)), // steht auf, saudi-arabien
   async related(word, base) {
     if (base === word) return { form_of: (await bases(word)).filter((b) => b !== "der").slice(0, 2) }; // weiß: also from wissen
     const own = await firstEntry(word, LANG);
@@ -272,7 +277,7 @@ export const german: LanguageRules = {
   commonness: (words) => commonInExamples(words, LANG),
   joinWords: joinVerbs,
   wiktionary: {
-    keepsName: isPlace,
+    keepsName: (e) => isPlace(e) || NAMES.keeps(e),
     notForms: new Set(["haben", "sein"]), // listed with every verb, since the perfect is made with them
     formMeaning,
     onlyAnother,

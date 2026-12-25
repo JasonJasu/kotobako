@@ -1,8 +1,8 @@
 // Names that people learn like other words. They are kept from the dictionary, which leaves out most names,
 // and come first when typed in small letters: june is the month, and not the slang word for "to rush".
-const list = (text: string) => text.trim().split(/\s*[,\n]\s*/);
+import { nameList } from "../names";
 
-export const NAMES = new Set(list(`
+export const NAMES = new Set(nameList(`
 January, February, April, June, July, August, September, October, November, December
 Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday
 Christmas, Christmas Eve, Christmas Day, Easter, Halloween, Thanksgiving, Ramadan, Hanukkah, Passover, Diwali, New Year, New Year's Eve, New Year's Day, Valentine's Day, Boxing Day
@@ -23,4 +23,4 @@ Mr, Mrs, Ms, Dr, Jr
 `));
 
 // Names that are ordinary words too, and mean those when typed in small letters
-export const ALSO_WORDS = new Set(list("March, May, Turkey, Polish, God, Lord, Earth, Sun, Moon, Mercury, Lent, Congress, Parliament, Miss, US, WHO"));
+export const ALSO_WORDS = new Set(nameList("March, May, Turkey, Polish, God, Lord, Earth, Sun, Moon, Mercury, Lent, Congress, Parliament, Miss, US, WHO"));

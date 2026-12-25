@@ -6,12 +6,14 @@ import { cells } from "../levels";
 import type { LanguageRules } from "../server";
 import { accentTwins, capital, everydayFirst, everydayRank, firstKnown, formOrWord, gender, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, smallLetters, withAccents } from "../shared";
 import { GRAMMAR } from "./grammar";
+import { NAMES } from "./names";
+import { USUAL_MEANING } from "./usual";
 
 const LANG = "Spanish";
 const ACCENTS = { a: "á", e: "é", i: "í", o: "ó", u: "úü", n: "ñ" };
 
 // Listed on their own too, but better known as forms: son isn't "tone"
-const AS_FORM = new Set(`son era es ha han he haya había hace puede va van ve vez veces sé sabes pasa deja dejado queda mira trata dado primera nueva buena mala alta baja sus dice sea sido`.split(/\s+/));
+const AS_FORM = new Set(`son era es ha han he haya había hace puede va van ve vez veces sé sabes pasa deja dejado queda mira trata dado pintado primera nueva buena mala alta baja sus dice sea sido`.split(/\s+/));
 // The entry to show, where Wiktionary starts with another
 const USUAL: Record<string, string> = { sino: "conj", partido: "noun", incluso: "adv", sentido: "noun" };
 // Everyday meanings that Wiktionary puts further down, by word and part of speech
@@ -41,11 +43,13 @@ function withArticle(e: any): string | null {
 // calles are streets more often than "you (should) be quiet"
 const prefer = mostUsed(LANG, (form, verb) => (form === verb.slice(0, -1) + "les" ? 60 : /[aeé]s$/.test(form) ? 15 : 2), { sales: "salir" }); // animales as anima + les is rare
 
-async function baseForm(word: string, guess: boolean): Promise<string | null> {
+async function baseForm(word: string, guess: boolean, exact = false): Promise<string | null> {
+  const name = await NAMES.typed(word, exact);
+  if (name) return name;
   const found = await formOrWord(await smallLetters(word, LANG), LANG, AS_FORM, prefer);
   if (found || !guess) return found;
   const lower = word.toLowerCase(), spellings = [lower, ...withAccents(lower, ACCENTS)];
-  return firstKnown([capital(lower), ...spellings, ...spellings.map(capital)], LANG, prefer);
+  return firstKnown([...NAMES.loose(lower), capital(lower), ...spellings, ...spellings.map(capital)], LANG, prefer);
 }
 
 // word, kind, how often it is in the texts of five levels and in all of them, and in how many texts of each level.
@@ -62,14 +66,15 @@ export const spanish: LanguageRules = {
   parsers: { levels: levelList },
   textFiles: ["levels"],
   baseForm,
-  arrange: everydayFirst({ novia: "girlfriend; fiancée; bride", goma: "rubber; eraser", doctora: "doctor (female)", piña: "pineapple; pine cone", pena: "sorrow; pity; punishment" }),
+  arrange: everydayFirst(USUAL_MEANING, { novia: "girlfriend; fiancée; bride", goma: "rubber; eraser", doctora: "doctor (female)", piña: "pineapple; pine cone", pena: "sorrow; pity; punishment" }),
   related: (word, base) => relatedForms(word, base, LANG, prefer),
   explain: (senses) => explain(senses, LANG),
   grammar: GRAMMAR,
-  alike: (typed, word) => accentTwins(typed, word, LANG, ACCENTS),
+  isPhrase: async (text) => !!(await NAMES.typed(text)),
+  alike: async (typed, word) => [...(await NAMES.twins(word)), ...(await accentTwins(typed, word, LANG, ACCENTS))],
   commonness: (words) => commonInExamples(words, LANG),
   wiktionary: {
-    keepsName: isPlace,
+    keepsName: (e) => isPlace(e) || NAMES.keeps(e),
     formMeaning: (pos, gloss) => (pos === "noun" && FEMALE.test(gloss) ? gloss : saysMeaning(pos, gloss)), // profesora
     formsOfForms: true,
     onlyAnother: otherSpelling,

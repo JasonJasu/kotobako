@@ -155,7 +155,7 @@ test('old meanings come last', async () => {
 	assert.equal(first(oldLast([e('(vulgar) a'), e('kiss')])), 'kiss', 'whole entries too');
 	assert.equal(first(oldLast([e('(vulgar in some areas) to give birth', 'to think up')])), '(vulgar in some areas) to give birth');
 	assert.equal(first(oldLast([e('(dated) only this')])), '(dated) only this');
-	assert.equal(first(everydayFirst({ Lift: 'lift; elevator' })('Lift', [e('(dated) lift', 'short for others')])), 'lift; elevator');
+	assert.equal(first(everydayFirst(undefined, { Lift: 'lift; elevator' })('Lift', [e('(dated) lift', 'short for others')])), 'lift; elevator');
 	assert.deepEqual(everydayFirst()('nothing', []), []);
 });
 

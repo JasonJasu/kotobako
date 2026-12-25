@@ -1,4 +1,5 @@
 // Everyday words whose first meaning in Wiktionary is a rare one. Add a line when a word looks wrong.
+import { usualMeanings } from "../shared";
 
 // The entry to show first, by how its meaning starts
 export const ENTRY: Record<string, string> = {
@@ -402,3 +403,82 @@ export const FORM_OF: Record<string, string> = {
   їх: "вони", меж: "межа", стане: "стати", живу: "жити", живе: "жити", діє: "діяти", заяви: "заява", складе: "скласти", тривала: "тривати", передам: "передати", подам: "подати",
   судові: "судовий", світові: "світовий", газові: "газовий", податкові: "податковий",
 };
+
+// Words where Wiktionary starts with a rarer meaning: the word, how the meaning to start with begins, and what to say instead of it.
+// Without a beginning, the last part comes before the meanings of the first entry.
+export const USUAL_MEANING = usualMeanings(`
+акція|action|campaign, action; special offer; share (of a company)
+базовий|basic
+вести||to lead; to drive
+вивчити|to learn
+вирішити||to decide; to solve
+вихідний||day off; (plural) weekend
+вищий||higher; taller
+виявитися|to turn out
+водити||to drive; to lead
+вправа|exercise
+вступати||to enter; to join
+вступити||to enter; to join
+відділ|department
+відпустка|vacation|holiday, leave
+готувати||to prepare; to cook
+грубий||rude; rough
+гурт|band|band, group
+далі||further; next
+дзвінок|call|call; bell
+дивний|strange
+дивно|strangely
+доглядати|take care|to take care of, to look after
+досить||enough; quite
+дотримуватися|to abide|to keep to, to follow (rules)
+дурниця|nonsense
+забрати|to collect|to take away; to pick up
+зайнятий|busy|busy; occupied
+запропонувати||to offer; to suggest
+захистити|to protect
+захоплюватися|to enthuse|to admire; to be keen on
+збиратися|to be going|to be going to; to gather
+згадувати||to remember; to mention
+злий|angry|angry; evil
+знак|sign
+кабінет|office
+керівник|manager|head, manager
+кинути||to throw; to quit
+крапка||dot; full stop
+кулька|balloon
+минулий|last|last; past
+міняти|to change|to change; to exchange
+навчання|studying|studies, learning; teaching
+народний|folk
+ніжка|leg (of|leg (of furniture)
+певний||certain; sure
+перелік|list
+плита||stove, cooker; slab
+повністю|completely
+погляд||look; view
+подзвонити|to ring, to call|to phone, to call
+поділяти|to share
+політика|politics|politics; policy
+пригода|adventure
+пропонувати||to offer; to suggest
+підходити||to come up; to suit, to fit
+розділ|part, chapter|chapter, section
+розлучитися|to divorce
+рудий|red, ginger|ginger, red-haired
+рівно|exactly|exactly; evenly
+ріг||corner; horn
+складатися|to consist
+складно|complicated|(it is) difficult; in a complicated way
+смішно|amusing|(it is) funny
+співбесіда|interview
+співробітник|employee
+страшний|scary|scary; terrible
+страшно|frightful|(it is) scary; terribly
+сільський|rural|rural, country; village
+форум|forum (a
+ходити|to walk|to walk, to go (regularly)
+чудово||wonderfully; great
+шафа|wardrobe|wardrobe; cupboard
+щастя||happiness; luck
+ялинка|Christmas tree
+`);

@@ -4,12 +4,13 @@ import { levels, sentences, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel, cells } from "../levels";
 import type { LanguageRules } from "../server";
-import { accentTwins, capital, everydayRank, firstKnown, formOrWord, isPlace, otherSpelling, relatedForms, saysMeaning, smallLetters, withAccents } from "../shared";
+import { accentTwins, capital, everydayRank, firstKnown, formOrWord, isPlace, otherSpelling, relatedForms, saysMeaning, smallLetters, usualFirst, withAccents } from "../shared";
 import { wordsSpelled } from "../typed";
 import { GRAMMAR } from "./grammar";
 import { inCyrillic } from "./latin";
 import { plain } from "./index";
-import { AS_FORM, ENTRY, FORM_OF, PLAIN } from "./usual";
+import { NAMES } from "./names";
+import { AS_FORM, ENTRY, FORM_OF, PLAIN, USUAL_MEANING } from "./usual";
 
 const LANG = "Ukrainian";
 
@@ -20,7 +21,9 @@ const prefer: Prefer = async (rows, form) => {
 };
 const known = (word: string) => formOrWord(word, LANG, AS_FORM, prefer);
 
-async function baseForm(word: string, guess: boolean): Promise<string | null> {
+async function baseForm(word: string, guess: boolean, exact = false): Promise<string | null> {
+  const name = await NAMES.typed(plain(word), exact);
+  if (name) return name;
   const typed = await smallLetters(plain(word), LANG), found = await known(typed);
   if (found) return found;
   const lower = typed.toLowerCase();
@@ -39,7 +42,7 @@ async function baseForm(word: string, guess: boolean): Promise<string | null> {
   if (!guess) return null;
   const other = /^[ув]/.test(lower) ? (lower[0] === "у" ? "в" : "у") + lower.slice(1) : null; // учитель, вчитель
   return firstKnown([
-    capital(lower), ...(other ? [other] : []),
+    ...NAMES.loose(lower), capital(lower), ...(other ? [other] : []),
     lower.replace(/(?<=[бпвмфрк])(?=[яюєї])/, "'"), // сімя
     ...withAccents(lower, { г: "ґ" }),
     ...(/[ое]$/.test(lower) ? [lower.slice(0, -1) + "ий", lower.slice(0, -1) + "ій"] : []), // щорічно → щорічний
@@ -106,10 +109,12 @@ export const ukrainian: LanguageRules = {
   parsers: { usage: usageList, levels: levelList },
   textFiles: ["usage", "levels"],
   baseForm,
+  arrange: (form, entries) => usualFirst(USUAL_MEANING, form, entries) ?? entries,
+  isPhrase: async (text) => !!(await NAMES.typed(plain(text))),
   searchTyped: (typed, guess) => wordsSpelled(inCyrillic(typed), LANG, baseForm, guess),
   related: (word, base) => relatedForms(plain(word), base, LANG, prefer),
   explain: async (senses) => (await explain(senses, LANG)).map(gloss), // the meaning before "alternative form of іти"
-  alike: (typed, word) => accentTwins(plain(typed), word, LANG, { г: "ґ" }),
+  alike: async (typed, word) => [...(await NAMES.twins(word)), ...(await accentTwins(plain(typed), word, LANG, { г: "ґ" }))],
   commonness,
   grammar: GRAMMAR,
   soundsLike: async (word, forms) => new Set(forms.filter((f) => rough(f) === rough(word))),
@@ -117,7 +122,7 @@ export const ukrainian: LanguageRules = {
     spelling: plain,
     kind,
     rareLast: true,
-    keepsName: isPlace,
+    keepsName: (e) => isPlace(e) || NAMES.keeps(e),
     gloss,
     formMeaning: (pos, text) => (OWN_WORD.test(text) ? text : saysMeaning(pos, text)),
     formsOfForms: true,

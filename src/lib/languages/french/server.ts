@@ -6,6 +6,8 @@ import { cefrLevel } from "../levels";
 import type { LanguageRules } from "../server";
 import { accentTwins, capital, everydayFirst, everydayRank, firstKnown, formOrWord, gender, isPlace, mostUsed, otherSpelling, relatedForms, saysMeaning, smallLetters, withAccents } from "../shared";
 import { GRAMMAR } from "./grammar";
+import { NAMES } from "./names";
+import { USUAL_MEANING } from "./usual";
 
 const LANG = "French";
 const ACCENTS = { a: "àâ", c: "ç", e: "éèêë", i: "îï", o: "ô", u: "ùûü" };
@@ -54,7 +56,9 @@ function withArticle(e: any): string | null {
 // livres are books more often than "you deliver", and avions more often planes than "we had" when someone looks it up
 const prefer = mostUsed(LANG, (form) => (/ions$/.test(form) ? Infinity : /(?:es|ons)$/.test(form) ? 20 : /s$/.test(form) ? 5 : 2), { voies: "voie", vins: "vin", coupons: "coupon" });
 
-async function baseForm(word: string, guess: boolean): Promise<string | null> {
+async function baseForm(word: string, guess: boolean, exact = false): Promise<string | null> {
+  const name = await NAMES.typed(word.replaceAll("’", "'"), exact);
+  if (name) return name;
   const typed = await smallLetters(word.replaceAll("’", "'"), LANG);
   const found = await formOrWord(typed, LANG, AS_FORM, prefer);
   if (found) return found;
@@ -63,7 +67,7 @@ async function baseForm(word: string, guess: boolean): Promise<string | null> {
   if (!guess) return null;
   const lower = typed.toLowerCase();
   const spellings = [lower, lower.replaceAll("oe", "œ")].flatMap((w) => [w, ...withAccents(w, ACCENTS)]);
-  return firstKnown([capital(lower), ...spellings, ...spellings.map(capital)], LANG, prefer);
+  return firstKnown([...NAMES.loose(lower), capital(lower), ...spellings, ...spellings.map(capital)], LANG, prefer);
 }
 
 // word, part of speech, how often it is in the texts of each level, in all of them, level
@@ -77,14 +81,15 @@ export const french: LanguageRules = {
   parsers: { levels: levelList },
   textFiles: ["levels"],
   baseForm,
-  arrange: everydayFirst({ assiette: "plate", boisson: "drink; beverage", banal: "ordinary; commonplace", stade: "stadium; stage (of something that develops)", case: "box (on a form); square (on a board)" }),
+  arrange: everydayFirst(USUAL_MEANING, { assiette: "plate", boisson: "drink; beverage", banal: "ordinary; commonplace", stade: "stadium; stage (of something that develops)", case: "box (on a form); square (on a board)" }),
   related: (word, base) => relatedForms(word, base, LANG, prefer),
   explain: (senses) => explain(senses, LANG),
   grammar: GRAMMAR,
-  alike: (typed, word) => accentTwins(typed, word, LANG, ACCENTS),
+  isPhrase: async (text) => !!(await NAMES.typed(text)),
+  alike: async (typed, word) => [...(await NAMES.twins(word)), ...(await accentTwins(typed, word, LANG, ACCENTS))],
   commonness: (words) => commonInExamples(words, LANG),
   wiktionary: {
-    keepsName: (e) => isPlace(e) || e.word === "États-Unis",
+    keepsName: (e) => isPlace(e) || NAMES.keeps(e),
     formMeaning: (pos, gloss) => (pos === "noun" && FEMALE.test(gloss) ? gloss : saysMeaning(pos, gloss)), // profesora
     formsOfForms: true,
     onlyAnother: otherSpelling,

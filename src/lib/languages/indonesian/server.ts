@@ -3,7 +3,9 @@
 import { baseWords, commonInExamples, explain, findEntries, formOf, listed, pointsTo } from "#lib/server/entries.ts";
 import { sentences, wiktionary } from "#lib/server/packs.ts";
 import type { LanguageRules } from "../server";
+import { capital, isPlace } from "../shared";
 import { GRAMMAR } from "./grammar";
+import { NAMES } from "./names";
 
 const LANG = "Indonesian";
 const VOWEL = /^[aeiou]/;
@@ -71,10 +73,18 @@ async function indonesianRoot(word: string): Promise<string | null> {
 export const indonesian: LanguageRules = {
   packs: [wiktionary(LANG, 11), sentences(LANG, 1, "en-id")],
   grammar: GRAMMAR,
-  baseForm: async (word, guess) => (await listed(word, LANG)) ?? (await formOf(word, LANG)) ?? (guess ? indonesianRoot(word) : null),
+  async baseForm(word, guess, exact) {
+    const found = (await NAMES.typed(word, exact)) ?? (await listed(word, LANG)) ?? (await formOf(word, LANG));
+    if (found || !guess) return found;
+    const names = [...NAMES.loose(word), capital(word.toLowerCase())], known = await findEntries(names, LANG);
+    return names.find((n) => known.has(n)) ?? indonesianRoot(word);
+  },
+  isPhrase: async (text) => !!(await NAMES.typed(text)),
+  alike: (_, word) => NAMES.twins(word),
   explain: (senses) => explain(senses, LANG),
   commonness: (words) => commonInExamples(words, LANG, (w) => w.replace(/(?<=.{3})nya$/, "")),
   wiktionary: {
+    keepsName: (e) => isPlace(e) || NAMES.keeps(e),
     ownMeaning: /^(female|feminine|equative|superlative)/, // siswi is a female siswa
     notForms: NOT_A_FORM,
     plainMeaning: (word, pos) => ((USUAL_CLASS[word] ?? pos) === pos ? PLAIN_MEANING[word] : undefined),

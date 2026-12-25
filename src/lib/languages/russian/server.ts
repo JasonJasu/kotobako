@@ -8,6 +8,8 @@ import { wordsSpelled } from "../typed";
 import { unstressed } from "../writing";
 import { GRAMMAR } from "./grammar";
 import { inCyrillic } from "./latin";
+import { NAMES } from "./names";
+import { USUAL_MEANING } from "./usual";
 
 const LANG = "Russian";
 
@@ -27,11 +29,13 @@ const PLAIN: Record<string, string> = {
 // цели are aims, though it's also a form of целить
 const prefer = mostUsed(LANG, () => 2, { черт: "чёрт" });
 
-async function baseForm(word: string, guess: boolean): Promise<string | null> {
+async function baseForm(word: string, guess: boolean, exact = false): Promise<string | null> {
+  const name = await NAMES.typed(unstressed(word), exact);
+  if (name) return name;
   const typed = await smallLetters(unstressed(word), LANG), found = await formOrWord(typed, LANG, AS_FORM, prefer);
   if (found || !guess) return found;
   const lower = typed.toLowerCase();
-  return firstKnown([capital(lower), ...withAccents(lower, { е: "ё" })], LANG, prefer);
+  return firstKnown([...NAMES.loose(lower), capital(lower), ...withAccents(lower, { е: "ё" })], LANG, prefer);
 }
 
 // The list has a word on each line, sorted by level: the lines where the levels start
@@ -47,7 +51,9 @@ export const russian: LanguageRules = {
   textFiles: ["levels"],
   levelSpelling: (word) => word.replaceAll("ё", "е"),
   baseForm,
-  arrange: everydayFirst(),
+  arrange: everydayFirst(USUAL_MEANING),
+  isPhrase: async (text) => !!(await NAMES.typed(text)),
+  alike: (_, word) => NAMES.twins(word),
   searchTyped: (typed, guess) => wordsSpelled(inCyrillic(typed), LANG, baseForm, guess),
   related: (word, base) => relatedForms(unstressed(word), base, LANG, prefer),
   explain: (senses) => explain(senses, LANG),
@@ -55,7 +61,7 @@ export const russian: LanguageRules = {
   commonness: (words) => commonInExamples(words, LANG, unstressed),
   wiktionary: {
     spelling: unstressed,
-    keepsName: isPlace,
+    keepsName: (e) => isPlace(e) || NAMES.keeps(e),
     formMeaning: saysMeaning,
     formsOfForms: true,
     onlyAnother: otherSpelling,

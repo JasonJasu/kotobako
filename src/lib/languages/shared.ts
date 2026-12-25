@@ -125,7 +125,9 @@ export function oldLast<T extends Arranged>(entries: T[]): T[] {
 }
 
 // The same, with meanings written by hand for words where that isn't enough
-export function everydayFirst(meanings: Record<string, string> = {}) { return <T extends Arranged>(form: string, entries: T[]): T[] => {
+export function everydayFirst(usual: UsualMeanings = new Map(), meanings: Record<string, string> = {}) { return <T extends Arranged>(form: string, entries: T[]): T[] => {
+  const arranged = usualFirst(usual, form, entries);
+  if (arranged) return arranged;
   const [first, ...rest] = oldLast(entries), meaning = Object.hasOwn(meanings, form) && meanings[form];
   return meaning && first ? [{ ...first, senses: JSON.stringify([meaning, ...JSON.parse(first.senses)]) }, ...rest] : [first, ...rest].filter(Boolean);
 }; }
