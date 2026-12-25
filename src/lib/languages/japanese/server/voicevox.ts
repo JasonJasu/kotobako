@@ -20,11 +20,20 @@ async function engine(path: string, query: Record<string, string | number> = {},
   return res;
 }
 
+const SINGING = ["singing_teacher", "frame_decode", "sing"]; // the other types speak: talk, and streaming_talk in newer versions
+let missing = "";
+
 export async function voicevoxVoices(): Promise<Voice[]> {
   if (!base()) return [];
   const speakers = await (await engine("/speakers", {}, undefined, 1500)).json(), only = process.env.VOICEVOX_STYLE;
-  return speakers.flatMap((s: any) => s.styles.filter((t: any) => (t.type ?? "talk") === "talk" && (!only || String(t.id) === only)) // others can only sing
-    .map((t: any) => ({ id: `voicevox/${t.id}`, name: `${s.name} (${t.name})`, credit: `VOICEVOX:${s.name}` })));
+  const all: (Voice & { style: string })[] = speakers.flatMap((s: any) => s.styles.filter((t: any) => !SINGING.includes(t.type))
+    .map((t: any) => ({ id: `voicevox/${t.id}`, name: `${s.name} (${t.name})`, credit: `VOICEVOX:${s.name}`, style: String(t.id) })));
+  const chosen = all.filter((v) => !only || v.style === only.trim());
+  if (all.length && !chosen.length && missing !== only) {
+    missing = only!;
+    console.error(`[voice] VOICEVOX has no voice number ${only}. It has: ${all.map((v) => `${v.style} ${v.name}`).join(", ")}`);
+  }
+  return chosen.map(({ style, ...voice }) => voice);
 }
 
 const MOST = 6; // words waiting: after that, the browser's own voice is quicker

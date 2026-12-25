@@ -15,7 +15,7 @@ const server = createServer(async (req, res) => {
 	for await (const chunk of req) body += chunk;
 	const url = new URL(req.url, 'http://x'), data = body && JSON.parse(body);
 	asked.push([url.pathname, data, url.searchParams]);
-	if (url.pathname === '/speakers') return res.end(JSON.stringify([{ name: '四国めたん', speaker_uuid: 'a', styles: [{ name: 'ノーマル', id: 2, type: 'talk' }, { name: 'あまあま', id: 0, type: 'talk' }, { name: '歌', id: 9, type: 'sing' }] }, { name: 'ずんだもん', speaker_uuid: 'b', styles: [{ name: 'ノーマル', id: 3, type: 'talk' }] }]));
+	if (url.pathname === '/speakers') return res.end(JSON.stringify([{ name: '四国めたん', speaker_uuid: 'a', styles: [{ name: 'ノーマル', id: 2, type: 'talk' }, { name: 'あまあま', id: 0, type: 'talk' }, { name: '歌', id: 9, type: 'sing' }] }, { name: 'ずんだもん', speaker_uuid: 'b', styles: [{ name: 'ノーマル', id: 3, type: 'streaming_talk' }] }]));
 	if (url.pathname === '/accent_phrases') return res.end(JSON.stringify(phrase(url.searchParams.get('text'))));
 	if (url.pathname === '/mora_data') return res.end(body);
 	res.end('RIFF');
@@ -161,6 +161,16 @@ test('the voice is loaded before anyone asks, however late the engine starts', a
 		assert.equal(askedFor('/synthesis').length, before + 1);
 		assert.match(said[1], /VOICEVOX:ずんだもん is ready/);
 	} finally { console.log = log; process.env.VOICEVOX_URL = url; }
+});
+
+test('says which voices there are when the chosen one is missing', async () => {
+	const { voicevoxVoices } = await load('/src/lib/languages/japanese/server/voicevox.ts'), style = process.env.VOICEVOX_STYLE, said = [], { error } = console;
+	console.error = (text) => said.push(text);
+	try {
+		process.env.VOICEVOX_STYLE = 'zundamon';
+		assert.deepEqual([await voicevoxVoices(), await voicevoxVoices()], [[], []]);
+		assert.deepEqual(said, ['[voice] VOICEVOX has no voice number zundamon. It has: 2 四国めたん (ノーマル), 0 四国めたん (あまあま), 3 ずんだもん (ノーマル)'], 'once');
+	} finally { console.error = error; process.env.VOICEVOX_STYLE = style; }
 });
 
 test('a word is made once, and only words from the dictionary are said', async () => {
