@@ -2,6 +2,7 @@
   import { getContext } from 'svelte';
   import { goto } from '$app/navigation';
   import { api } from '#lib/api.ts';
+  import { isBackup, isDeckFile } from '#lib/file-kinds.ts';
   import { language, LANGUAGES } from '#lib/languages/index.ts';
   import { sse } from '#lib/sse.ts';
   import CardList from '#lib/components/CardList.svelte';
@@ -44,8 +45,8 @@
     if (!file) return;
     let data: any = null;
     try { data = JSON.parse(await file.text()); } catch { /* reported below */ }
-    if (data?.app === 'kotoba') error = 'This is a backup of everything. Open it with Settings → Restore a backup.';
-    else if (data?.app !== 'kotoba-deck' || !Array.isArray(data.cards)) error = "This isn't a Kotoba deck file";
+    if (isBackup(data)) error = 'This is a backup of everything. Open it with Settings → Restore a backup.';
+    else if (!isDeckFile(data) || !Array.isArray(data.cards)) error = "This isn't a Kotobako deck file";
     else { opened = data; form = null; }
   }
   const hasProgress = $derived(!!opened?.cards.some((c: any) => c?.last_quality >= 0));

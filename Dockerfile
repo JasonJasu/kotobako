@@ -35,7 +35,7 @@ ENV PORT=3000
 ENV BODY_SIZE_LIMIT=200M
 
 # Decks, dictionaries and automatic backups live here; mount a volume to keep them
-ENV DB_PATH=/data/kotoba.db
+ENV DB_PATH=/data/kotobako.db
 ENV DICT_DB_PATH=/data/dictionaries.db
 VOLUME /data
 

@@ -23,16 +23,16 @@
 </script>
 
 <main>
-  <div class="mark jp">言葉</div>
+  <div class="mark jp">言箱</div>
   {#if ready}
     <form onsubmit={submit}>
-      <label for="pw">Kotoba password</label>
+      <label for="pw">Kotobako password</label>
       <input id="pw" type="password" autocomplete="current-password" bind:value={password} />
-      <button class="btn primary" disabled={!password || busy}>Open Kotoba</button>
+      <button class="btn primary" disabled={!password || busy}>Open Kotobako</button>
       {#if error}<p role="alert">{error}</p>{/if}
     </form>
   {:else}
-    <p>To use Kotoba here, first open it on the computer it runs on and choose a password in <strong>Settings → Phone</strong>.</p>
+    <p>To use Kotobako here, first open it on the computer it runs on and choose a password in <strong>Settings → Phone</strong>.</p>
   {/if}
 </main>
 

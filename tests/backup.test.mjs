@@ -25,7 +25,7 @@ test('saves one copy a day, only when something changed, and can go back to it',
 	const copies = (await call('backup/auto', 'GET')).body;
 	assert.deepEqual(copies.map((c) => c.reason), ['daily', 'daily']);
 	assert.ok(copies.some((c) => c.name === first));
-	assert.equal((await call('backup/auto', 'POST', { body: { name: '../kotoba.db' } })).status, 400);
+	assert.equal((await call('backup/auto', 'POST', { body: { name: '../kotobako.db' } })).status, 400);
 	const { status, body } = await call('backup/auto', 'POST', { body: { name: first } });
 	assert.deepEqual([status, body.decks], [200, 1]);
 	assert.deepEqual(await names(), ['My Words']);
@@ -52,7 +52,7 @@ test('keeps up-to-date copies in a second folder', async () => {
 	const files = () => readdirSync(folder).sort();
 	const day = (n) => new Date(Date.now() + n * 86400_000);
 
-	for (const bad of ['relative', m.BACKUP_DIR, join(dir, 'missing', 'deeper'), join(dir, 'kotoba.db')]) await assert.rejects(s.chooseSecondFolder(bad), bad);
+	for (const bad of ['relative', m.BACKUP_DIR, join(dir, 'missing', 'deeper'), join(dir, 'kotobako.db')]) await assert.rejects(s.chooseSecondFolder(bad), bad);
 	assert.equal(s.secondBackup().folder, null, 'a bad folder is not kept');
 
 	await db.execute(`INSERT INTO settings VALUES ('password', '"secret"')`);
@@ -68,7 +68,7 @@ test('keeps up-to-date copies in a second folder', async () => {
 		await db.execute(`UPDATE decks SET name='Day ${i}'`);
 		assert.ok(await s.saveSecondBackup(day(i)));
 	}
-	assert.equal(files().filter((f) => f.startsWith('kotoba-auto-')).length, 20);
+	assert.equal(files().filter((f) => f.startsWith('kotobako-auto-')).length, 20);
 	assert.ok(files().includes('my notes.json'), 'other files are left alone');
 	assert.ok(!files().some((f) => f.endsWith('.part')));
 

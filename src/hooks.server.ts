@@ -17,8 +17,8 @@ if (!building) {
     if (!(await saveSecondBackup())) console.error("[backup] second folder:", secondBackup().error);
   };
   daily();
-  setInterval(daily, 3600_000).unref(); // for when Kotoba stays open past midnight
-  // Adding a dictionary slows Kotoba down, so wait until nobody is using it
+  setInterval(daily, 3600_000).unref(); // for when Kotobako stays open past midnight
+  // Adding a dictionary slows Kotobako down, so wait until nobody is using it
   setInterval(() => {
     if (Date.now() - lastRequest > 10 * 60_000) autoUpdate().catch((e) => console.error("[dictionaries]", e.message));
   }, 10 * 60_000).unref();
@@ -35,9 +35,9 @@ export const handle: Handle = async ({ event, resolve }) => {
   return resolve(event);
 };
 
-// Kotoba's own messages pass through. Anything unexpected is written to the window Kotoba runs in, and gets a readable message.
+// Kotobako's own messages pass through. Anything unexpected is written to the window Kotobako runs in, and gets a readable message.
 export const handleError: HandleServerError = ({ error, kind, event }) => {
   if (kind !== "unknown") return;
   console.error(`[${event.request.method} ${event.url.pathname}]`, error);
-  return { message: "Something went wrong in Kotoba. The window it runs in shows the details." };
+  return { message: "Something went wrong in Kotobako. The window it runs in shows the details." };
 };

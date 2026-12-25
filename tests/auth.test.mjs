@@ -30,7 +30,7 @@ test('phones stay out until a password is set and entered', async () => {
 	assert.equal(await auth.isAllowed(phone(jar)), false);
 	assert.equal(await auth.logIn(phone(jar), 'correct horse'), null);
 	assert.equal(await auth.isAllowed(phone(jar)), true);
-	assert.equal(await auth.isAllowed(phone(new Map([['kotoba_session', 'made up']]))), false);
+	assert.equal(await auth.isAllowed(phone(new Map([['kotobako_session', 'made up']]))), false);
 });
 
 test('changing the password signs other devices out', async () => {

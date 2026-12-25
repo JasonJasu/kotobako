@@ -38,7 +38,7 @@
       ['reviews', String(now.reviews), change(now.reviews, active ? before.reviews : null)],
       ['remembered', now.accuracy === null ? '–' : percent(now.accuracy), change(now.accuracy, before.accuracy, percent)],
       ['words learned', String(now.learned), change(now.learned, active ? before.learned : null)],
-      ['in Kotoba, all decks', now.seconds > 0 && now.seconds < 60 ? '< 1 min' : time(now.seconds), change(now.seconds, before.seconds, time)]
+      ['in Kotobako, all decks', now.seconds > 0 && now.seconds < 60 ? '< 1 min' : time(now.seconds), change(now.seconds, before.seconds, time)]
     ];
   });
   const history = $derived((data?.history ?? []).map((d: any) => ({ ...d, note: `${Math.round((d.correct / d.total) * 100)}% correct` })));

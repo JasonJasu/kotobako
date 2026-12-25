@@ -9,7 +9,7 @@ export default defineConfig({
 		sveltekit({
 			adapter: adapter(),
 			// hooks.server.ts refuses requests from other websites itself. The built-in check needs one fixed address,
-			// but Kotoba is opened as localhost and at every address the computer has on the home network.
+			// but Kotobako is opened as localhost and at every address the computer has on the home network.
 			csrf: { trustedOrigins: ['*'] }
 		})
 	]

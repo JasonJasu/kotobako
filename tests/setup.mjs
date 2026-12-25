@@ -6,8 +6,8 @@ import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import { gzipSync } from 'node:zlib';
 
-export const dir = mkdtempSync(join(tmpdir(), 'kotoba-test-'));
-process.env.DB_PATH = join(dir, 'kotoba.db');
+export const dir = mkdtempSync(join(tmpdir(), 'kotobako-test-'));
+process.env.DB_PATH = process.env.TEST_DB_PATH ?? join(dir, 'kotobako.db');
 process.env.DICT_DB_PATH = join(dir, 'dictionaries.db');
 
 const { createServer } = await import('vite');

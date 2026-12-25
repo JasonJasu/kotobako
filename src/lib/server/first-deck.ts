@@ -1,4 +1,4 @@
-// Kotoba starts with one empty deck, My Words, for Japanese. If the first dictionary is for another language, so is the deck.
+// Kotobako starts with one empty deck, My Words, for Japanese. If the first dictionary is for another language, so is the deck.
 import { FIRST_DECK, getDB } from "./db";
 import { installedLanguages } from "./dictionaries";
 

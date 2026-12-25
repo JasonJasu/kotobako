@@ -76,7 +76,7 @@
   {#if open}
     <section>
       <label class="auto"><input type="checkbox" checked={app.settings.auto_update} onchange={(e) => setAuto('auto_update', e.currentTarget)} />
-        <span>Update dictionaries automatically<small>Checks once a month while Kotoba is open but not in use, and downloads only what has changed. Your cards don't change.</small></span></label>
+        <span>Update dictionaries automatically<small>Checks once a month while Kotobako is open but not in use, and downloads only what has changed. Your cards don't change.</small></span></label>
       {#if app.settings.auto_update}
         {#each app.packs.filter((p: any) => p.installed && p.large) as p (p.id)}
           <label class="auto inner"><input type="checkbox" checked={app.settings.auto_update_large} onchange={(e) => setAuto('auto_update_large', e.currentTarget)} />
@@ -89,7 +89,7 @@
           <div class="pack">
             <div><strong>{p.language}</strong> {p.name}</div>
             <div class="info" role={work.id === p.id ? 'status' : undefined}>{work.id === p.id ? work.progress : p.installing ? 'Installing…' : p.installed ? `✓ ${p.entries.toLocaleString()} entries · ${p.changes ? `up to date on ${day(p.current)}` : 'has no newer versions'}` : `${p.downloadMB} MB download`}</div>
-            {#if p.error && work.id !== p.id}<div class="info bad">The automatic update didn't work: {p.error}. Kotoba will try again tomorrow.</div>{/if}
+            {#if p.error && work.id !== p.id}<div class="info bad">The automatic update didn't work: {p.error}. Kotobako will try again tomorrow.</div>{/if}
             <small>{p.credit}</small>
           </div>
           <div class="actions">

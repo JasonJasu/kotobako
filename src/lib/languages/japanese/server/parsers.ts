@@ -152,7 +152,7 @@ const KINDS: Record<string, Kind> = {
   "adj-i": "i", "adj-ix": "ii", "adj-na": "na",
 };
 
-// JMdict's word types → how the word conjugates as a verb, as an adjective and as a noun with する ("" when Kotoba has no table for it)
+// JMdict's word types → how the word conjugates as a verb, as an adjective and as a noun with する ("" when Kotobako has no table for it)
 function conjugationKinds(pos: string[]): [string, Kind | ""][] {
   const kind = (p: string) => KINDS[p] ?? (/^v5[a-z]$/.test(p) ? "godan" : "");
   const pick = (wordClass: string, tags: string[]): [string, Kind | ""][] => (tags.length ? [[wordClass, tags.map(kind).find(Boolean) ?? ""]] : []);

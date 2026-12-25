@@ -15,7 +15,7 @@ export async function GET({ url }) {
   return new Response(toAnki(rows.map(parseCard)), {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
-      "Content-Disposition": `attachment; filename="kotoba.txt"; filename*=UTF-8''${encodeURIComponent(String(deck.name))}.txt`,
+      "Content-Disposition": `attachment; filename="kotobako.txt"; filename*=UTF-8''${encodeURIComponent(String(deck.name))}.txt`,
     },
   });
 }

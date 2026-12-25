@@ -1,4 +1,4 @@
-// The languages Kotoba knows. Each has a folder here:
+// The languages Kotobako knows. Each has a folder here:
 // index.ts says how it is written, spoken and typed, for the pages; server.ts has its dictionaries and its rules for looking words up.
 // To add one, make its folder and list it here and in ./server.ts.
 import { chinese } from "./chinese";

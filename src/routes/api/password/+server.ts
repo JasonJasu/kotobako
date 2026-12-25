@@ -12,7 +12,7 @@ export async function GET(event) {
 }
 
 export async function POST(event) {
-  if (!isThisComputer(event)) return json({ error: "Change the password on the computer Kotoba runs on" }, { status: 403 });
+  if (!isThisComputer(event)) return json({ error: "Change the password on the computer Kotobako runs on" }, { status: 403 });
   const { password } = await readBody(event.request);
   if (password !== null && (typeof password !== "string" || password.length < 6)) {
     return json({ error: "Use at least 6 characters" }, { status: 400 });

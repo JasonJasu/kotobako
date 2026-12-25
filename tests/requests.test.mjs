@@ -41,7 +41,7 @@ async function busy(answer, check) {
 	try { check(await start(server.address().port)); } finally { server.close(); }
 }
 
-test('starting Kotoba twice points to the one that is running', async () => {
+test('starting Kotobako twice points to the one that is running', async () => {
 	await busy('{"ready":false}', ({ code, out }) => { assert.equal(code, 0); assert.match(out, /already running/); });
 	await busy('hello', ({ code, out }) => { assert.equal(code, 1); assert.match(out, /Another program is using port/); });
 });

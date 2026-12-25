@@ -1,6 +1,7 @@
 // One deck as a file: its cards, their schedule and their review history.
 // Opening one always makes a new deck, so it can't change the decks already there.
 import { randomUUID } from "node:crypto";
+import { isBackup, isDeckFile } from "#lib/file-kinds.ts";
 import { LANGUAGES } from "#lib/languages/index.ts";
 import { getDB } from "./db";
 
@@ -21,7 +22,7 @@ export async function exportDeck(id: string) {
   const pick = (row: any, keys: string[]) => Object.fromEntries(keys.map((k) => [k, row[k]]));
   const history = Map.groupBy(reviews, (r) => r.card_id);
   return {
-    app: "kotoba-deck", format: FORMAT, created: new Date().toISOString(), name: String(deck.name), language: String(deck.language),
+    app: "kotobako-deck", format: FORMAT, created: new Date().toISOString(), name: String(deck.name), language: String(deck.language),
     cards: cards.map((c) => ({
       ...pick(c, CARD), examples: JSON.parse(c.examples || "[]"), words: JSON.parse(c.words || "[]"),
       reviews: (history.get(c.id) ?? []).map((r) => ({ ...pick(r, REVIEW), before: JSON.parse(r.before) })),
@@ -38,10 +39,10 @@ const validCard = (c: any) => typeof c?.word === "string" && !!c.word.trim() && 
 
 // Checks the whole file before writing anything
 export async function importDeck(data: any, progress: boolean) {
-  if (data?.app === "kotoba") throw new Error("This is a backup of everything. Open it with Settings → Restore a backup.");
-  if (data?.app !== "kotoba-deck" || !Array.isArray(data.cards) || typeof data.name !== "string" || !data.name.trim()) throw new Error("This isn't a Kotoba deck file");
-  if (data.format > FORMAT) throw new Error("This deck was saved by a newer version of Kotoba");
-  if (!LANGUAGES.includes(data.language)) throw new Error("Kotoba doesn't know this deck's language");
+  if (isBackup(data)) throw new Error("This is a backup of everything. Open it with Settings → Restore a backup.");
+  if (!isDeckFile(data) || !Array.isArray(data.cards) || typeof data.name !== "string" || !data.name.trim()) throw new Error("This isn't a Kotobako deck file");
+  if (data.format > FORMAT) throw new Error("This deck was saved by a newer version of Kotobako");
+  if (!LANGUAGES.includes(data.language)) throw new Error("Kotobako doesn't know this deck's language");
   const bad = data.cards.findIndex((c: any) => !validCard(c));
   if (bad >= 0) throw new Error(`Card ${bad + 1} in this file is damaged, so nothing was added`);
 

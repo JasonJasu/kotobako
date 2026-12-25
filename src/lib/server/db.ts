@@ -1,15 +1,24 @@
 import { createClient, type Client } from "@libsql/client";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 
-const DB_PATH = process.env.DB_PATH ?? join(process.cwd(), "kotoba.db");
+const DB_PATH = process.env.DB_PATH ?? join(process.cwd(), "kotobako.db");
 export const BACKUP_DIR = join(dirname(DB_PATH), "backups");
 const KEEP_BACKUPS = 20;
 let _client: Client | null = null;
 
+// Until December 2026 Kotobako was called Kotoba, and its file kotoba.db. It gets the new name the first time it is opened.
+// While another program uses it, or when it wasn't closed properly, it is opened under the old name, and renamed another time.
+function dataFile(): string {
+  const old = join(dirname(DB_PATH), "kotoba.db");
+  if (basename(DB_PATH) !== "kotobako.db" || existsSync(DB_PATH) || !existsSync(old)) return DB_PATH;
+  if (existsSync(`${old}-journal`) || existsSync(`${old}-wal`)) return old;
+  try { renameSync(old, DB_PATH); return DB_PATH; } catch { return old; }
+}
+
 export function getDB(): Client {
-  if (!_client) _client = createClient({ url: `file:${DB_PATH}` }); // prettier-ignore
+  if (!_client) _client = createClient({ url: `file:${dataFile()}` }); // prettier-ignore
   return _client;
 }
 
@@ -100,7 +109,7 @@ const MIGRATIONS: string[][] = [
 export async function backupDatabase(reason: string): Promise<string> {
   mkdirSync(BACKUP_DIR, { recursive: true });
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-  const path = join(BACKUP_DIR, `kotoba-${stamp}-${randomUUID().slice(0, 4)}-${reason}.db`);
+  const path = join(BACKUP_DIR, `kotobako-${stamp}-${randomUUID().slice(0, 4)}-${reason}.db`);
   await getDB().execute({ sql: "VACUUM INTO ?", args: [path] });
   // Daily copies are counted apart, so they never push out the ones made before an upgrade or a restore
   const daily = (f: { name: string }) => f.name.endsWith("-daily.db");
@@ -115,7 +124,7 @@ export async function backupDatabase(reason: string): Promise<string> {
 export function listBackups(): { name: string; made: number; reason: string }[] {
   if (!existsSync(BACKUP_DIR)) return [];
   return readdirSync(BACKUP_DIR).flatMap((name) => {
-    const m = name.match(/^kotoba-(\d{4}-\d\d-\d\d)-(\d\d)-(\d\d)-(\d\d)-\w{4}-(.+)\.db$/);
+    const m = name.match(/^kotoba(?:ko)?-(\d{4}-\d\d-\d\d)-(\d\d)-(\d\d)-(\d\d)-\w{4}-(.+)\.db$/);
     return m ? [{ name, made: Date.parse(`${m[1]}T${m[2]}:${m[3]}:${m[4]}Z`), reason: m[5] }] : [];
   }).sort((a, b) => b.made - a.made || (a.name < b.name ? 1 : -1));
 }
@@ -142,7 +151,7 @@ export const FIRST_DECK = { name: "My Words", language: "Japanese" };
 
 export async function initializeDB(db: Client): Promise<Client> {
   const version = Number((await db.execute("PRAGMA user_version")).rows[0].user_version);
-  if (version > MIGRATIONS.length) throw new Error("kotoba.db was made by a newer version of Kotoba");
+  if (version > MIGRATIONS.length) throw new Error("kotobako.db was made by a newer version of Kotobako");
   if (version < MIGRATIONS.length) {
     const hasData = (await db.execute("SELECT 1 FROM sqlite_master WHERE name='cards'")).rows.length > 0;
     if (hasData) await backupDatabase("before-update");

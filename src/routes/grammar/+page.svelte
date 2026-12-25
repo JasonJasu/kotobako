@@ -55,7 +55,7 @@
     {#if !search}<button class="btn" onclick={makeDeck} disabled={busy}>Study all of {levelName(level)} as a deck</button>{/if}
   </div>
   {#if message}<p class="notice bad" role="alert">{message}</p>{/if}
-  {#if app.deck && app.deck.language !== lang}<p class="notice">There is no grammar for {app.deck.language} yet, so this is {lang}. Kotoba has grammar for {new Intl.ListFormat('en').format(LANGUAGES.filter((l) => language(l).grammarLevels))}.</p>{/if}
+  {#if app.deck && app.deck.language !== lang}<p class="notice">There is no grammar for {app.deck.language} yet, so this is {lang}. Kotobako has grammar for {new Intl.ListFormat('en').format(LANGUAGES.filter((l) => language(l).grammarLevels))}.</p>{/if}
   {#each shown as p (p.pattern)}
     <section>
       <div class="head">

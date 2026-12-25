@@ -1,6 +1,6 @@
-# Kotoba 言葉
+# Kotobako 言箱
 
-A dictionary and flashcard app for learning vocabulary, running on your own computer. Look up a word, save it to a deck, and Kotoba brings it back for review until you remember it.
+A dictionary and flashcard app for learning vocabulary, running on your own computer. Look up a word, save it to a deck, and Kotobako brings it back for review until you remember it.
 
 It is made for **Japanese** first, and also works with English, German, Indonesian, Chinese, Korean, French, Spanish, Russian and Ukrainian.
 
@@ -19,9 +19,9 @@ It is made for **Japanese** first, and also works with English, German, Indonesi
 
 ## Start
 
-You need [Node.js](https://nodejs.org), a free program: the version marked LTS, or any from 22.17 except 23. If you got Kotoba as a zip file, unzip all of it first.
+You need [Node.js](https://nodejs.org), a free program: the version marked LTS, or any from 22.17 except 23. If you got Kotobako as a zip file, unzip all of it first.
 
-**On Windows**, double-click **Start Kotoba.cmd**.
+**On Windows**, double-click **Start Kotobako.cmd**.
 
 **Anywhere else:**
 
@@ -30,7 +30,7 @@ npm install
 npm start
 ```
 
-Then open http://localhost:3456. The first start needs internet and takes a few minutes, because it fetches the parts Kotoba is built from. There is nothing else to set up: Kotoba makes its own database. Close the window it runs in to stop it.
+Then open http://localhost:3456. The first start needs internet and takes a few minutes, because it fetches the parts Kotobako is built from. There is nothing else to set up: Kotobako makes its own database. Close the window it runs in to stop it.
 
 ## Your first deck
 
@@ -72,7 +72,7 @@ The deck you choose decides which dictionary is searched.
 - Set a daily goal under **Settings → Studying**.
 - See your streak, accuracy and hardest words under **Progress**, with a calendar of every day and a recap of the last 7 days.
 - See how many words of each level you have learned.
-- Kotoba keeps daily totals of your study time and activity on your computer. Turn that off or delete it under **Settings → Activity**.
+- Kotobako keeps daily totals of your study time and activity on your computer. Turn that off or delete it under **Settings → Activity**.
 
 ### Learn to read and write
 
@@ -115,7 +115,7 @@ Looking up the German plural Häuser finds Haus, with its article:
 
 ![The Dictionary page for Häuser, showing das Haus, die Häuser](docs/screenshots/german.png)
 
-Kotoba reminds you when a dictionary is over three months old, or can update them by itself if you turn that on.
+Kotobako reminds you when a dictionary is over three months old, or can update them by itself if you turn that on.
 
 ## Shortcuts
 
@@ -129,7 +129,7 @@ Kotoba reminds you when a dictionary is over three months old, or can update the
 
 ## Use it on your phone
 
-1. Start Kotoba with `Start Kotoba.cmd` or `npm start` (not `npm run dev`).
+1. Start Kotobako with `Start Kotobako.cmd` or `npm start` (not `npm run dev`).
 2. Open **Settings → Phone** on the computer and choose a password.
 3. On the phone, connected to the same Wi-Fi, open the address shown there.
 
@@ -138,19 +138,19 @@ Kotoba reminds you when a dictionary is over three months old, or can update the
   <img src="docs/screenshots/phone-dictionary.png" width="280" alt="Looking up 散歩 on a phone">
 </p>
 
-If the page doesn't load, allow Node.js on private networks in your firewall. Traffic isn't encrypted, so only do this on a network you trust, and don't open the port to the internet. The computer Kotoba runs on never asks for the password.
+If the page doesn't load, allow Node.js on private networks in your firewall. Traffic isn't encrypted, so only do this on a network you trust, and don't open the port to the internet. The computer Kotobako runs on never asks for the password.
 
 ## Your data
 
 | File | Contents |
 | --- | --- |
-| `kotoba.db` | Decks, cards, review history and settings |
+| `kotobako.db` | Decks, cards, review history and settings |
 | `dictionaries.db` | Installed dictionaries, which can be downloaded again |
 | `backups/` | Copies made automatically every day (the last 20), and before an upgrade or a restore (the last 20) |
 
 - **Back up everything:** **Settings → Backup** saves everything in one file and restores it. Keep a copy on another device, because the automatic copies are on the same disk.
-- **Second backup folder:** under **Settings → Backup**, Kotoba can also keep the last 20 daily copies on another drive or in a cloud folder. Those leave out the password.
-- **Share one deck:** **Decks → Save deck as file** saves a deck with its progress. **Open deck file** opens it in another Kotoba.
+- **Second backup folder:** under **Settings → Backup**, Kotobako can also keep the last 20 daily copies on another drive or in a cloud folder. Those leave out the password.
+- **Share one deck:** **Decks → Save deck as file** saves a deck with its progress. **Open deck file** opens it in another Kotobako.
 - **Anki:** import and export under **Settings → Anki**.
 - **Deleted cards and decks** stay in **Settings** until you remove them there.
 
@@ -158,24 +158,24 @@ If the page doesn't load, allow Node.js on private networks in your firewall. Tr
 
 Pronunciation uses your device's own voices. If it has none for the language, the word is sent to Google Translate to fetch the audio. Nothing else you study leaves your computer. Dictionaries are downloaded from their sources, and the typefaces load from Google Fonts when you are online.
 
-For natural Japanese with the right pitch accent, Kotoba can use [COEIROINK](https://coeiroink.com) on the same computer: open it, or put the path of its folder in `voice-engine.txt` and Kotoba starts its engine itself. Each voice has its own terms of use and credit (COEIROINK:つくよみちゃん, for example).
+For natural Japanese with the right pitch accent, Kotobako can use [COEIROINK](https://coeiroink.com) on the same computer: open it, or put the path of its folder in `voice-engine.txt` and Kotobako starts its engine itself. Each voice has its own terms of use and credit (COEIROINK:つくよみちゃん, for example).
 
 ## Docker
 
 ```sh
-docker build -t kotoba .
-docker run -p 3000:3000 -v kotoba-data:/data -e KOTOBA_PASSWORD=choose-one kotoba
+docker build -t kotobako .
+docker run -p 3000:3000 -v kotobako-data:/data -e KOTOBAKO_PASSWORD=choose-one kotobako
 ```
 
-The password is required here, because Kotoba can't tell your computer from others inside a container.
+The password is required here, because Kotobako can't tell your computer from others inside a container.
 
-The image has no decks, cards or dictionaries in it: those are in the volume `kotoba-data`, which stays on your computer. Everyone who runs the image starts empty and chooses their own password.
+The image has no decks, cards or dictionaries in it: those are in the volume `kotobako-data`, which stays on your computer. Everyone who runs the image starts empty and chooses their own password.
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `PORT`, `HOST` | Where to listen | `3456` (`3000` in Docker), `0.0.0.0` |
 | `DB_PATH`, `DICT_DB_PATH` | Database files | next to the app (`/data` in Docker) |
-| `KOTOBA_PASSWORD` | Password, unless one is set in Settings | none |
+| `KOTOBAKO_PASSWORD` | Password, unless one is set in Settings | none |
 | `VOICE_ENGINE` | COEIROINK folder, instead of `voice-engine.txt` | none |
 
 ## Development
@@ -186,7 +186,7 @@ npm test        # tests, on temporary databases
 npm run check   # types
 npm run check:words    # looks up the words of all levels in the installed dictionaries, typed in every way (about 6 minutes)
 npm run first-meanings # works out from the example sentences which meaning of a word comes first
-npm run zip     # kotoba.zip, to give to someone: the last commit, without your cards or dictionaries
+npm run zip     # kotobako.zip, to give to someone: the last commit, without your cards or dictionaries
 ```
 
 Built with [SvelteKit](https://svelte.dev), TypeScript and SQLite.
@@ -208,15 +208,15 @@ A language works with just that. When it needs rules of its own, such as finding
 
 ## Licence
 
-Kotoba is © 2026 Jason, under the [MIT licence](LICENSE): you may use, change and share it, as long as you keep that notice with it.
+Kotobako is © 2026 Jason, under the [MIT licence](LICENSE): you may use, change and share it, as long as you keep that notice with it.
 
-This covers Kotoba itself, not the dictionaries, word lists, stroke drawings and voices it can use. Those keep their own licences, listed below. The level lists for French, Spanish, Russian and Ukrainian are for non-commercial use only, and the German ones may not be passed on, so share Kotoba without your `dictionaries.db`.
+This covers Kotobako itself, not the dictionaries, word lists, stroke drawings and voices it can use. Those keep their own licences, listed below. The level lists for French, Spanish, Russian and Ukrainian are for non-commercial use only, and the German ones may not be passed on, so share Kotobako without your `dictionaries.db`.
 
-One file in Kotoba itself contains dictionary text: [first-meanings.json](src/lib/languages/first-meanings.json) holds about 2,100 short meanings taken from JMdict, CC-CEDICT and Wiktionary. That file is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not the MIT licence.
+One file in Kotobako itself contains dictionary text: [first-meanings.json](src/lib/languages/first-meanings.json) holds about 2,100 short meanings taken from JMdict, CC-CEDICT and Wiktionary. That file is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not the MIT licence.
 
 ## Credits
 
-Kotoba stands on other people's work. Dictionaries are downloaded from their sources and keep their own licences.
+Kotobako stands on other people's work. Dictionaries are downloaded from their sources and keep their own licences.
 
 ### Dictionaries
 
@@ -260,7 +260,7 @@ The Wiktionary data is extracted with [Wiktextract](https://github.com/tatuylone
 
 ### Look
 
-- Colours: [Catppuccin](https://catppuccin.com) Mocha, MIT. The light theme is Kotoba's own.
+- Colours: [Catppuccin](https://catppuccin.com) Mocha, MIT. The light theme is Kotobako's own.
 - Typefaces: [Inter](https://rsms.me/inter/) by Rasmus Andersson, and [Noto Sans JP](https://fonts.google.com/noto/specimen/Noto+Sans+JP) and [Noto Serif JP](https://fonts.google.com/noto/specimen/Noto+Serif+JP) by Google and Adobe, SIL Open Font License, through Google Fonts.
 
 ### Software

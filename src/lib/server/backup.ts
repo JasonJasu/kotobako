@@ -1,6 +1,7 @@
 // Full export and restore as one JSON file.
 import { createClient } from "@libsql/client";
 import { join } from "node:path";
+import { isBackup, isDeckFile } from "#lib/file-kinds.ts";
 import { BACKUP_DIR, backupDatabase, getDB, listBackups } from "./db";
 
 const FORMAT = 1;
@@ -12,16 +13,16 @@ export async function exportAll(db = getDB()) {
   const tables: Record<string, unknown[]> = {};
   for (const table of TABLES) tables[table] = existing.includes(table) ? (await db.execute(`SELECT * FROM ${table}`)).rows.map((r) => ({ ...r })) : [];
   tables.settings = tables.settings.filter((s: any) => !PRIVATE_SETTINGS.includes(s.key));
-  return { app: "kotoba", format: FORMAT, created: new Date().toISOString(), tables };
+  return { app: "kotobako", format: FORMAT, created: new Date().toISOString(), tables };
 }
 
 // Replaces everything. A copy of the current database is saved first, and a bad file changes nothing.
 export async function restoreAll(data: any) {
-  if (data?.app === "kotoba-deck") throw new Error("This file holds one deck. Open it with Decks → Open deck file.");
-  if (data?.app !== "kotoba" || typeof data.tables !== "object" || !Array.isArray(data.tables?.decks) || !Array.isArray(data.tables?.cards)) {
-    throw new Error("This isn't a Kotoba backup file");
+  if (isDeckFile(data)) throw new Error("This file holds one deck. Open it with Decks → Open deck file.");
+  if (!isBackup(data) || typeof data.tables !== "object" || !Array.isArray(data.tables?.decks) || !Array.isArray(data.tables?.cards)) {
+    throw new Error("This isn't a Kotobako backup file");
   }
-  if (data.format > FORMAT) throw new Error("This backup was made by a newer version of Kotoba");
+  if (data.format > FORMAT) throw new Error("This backup was made by a newer version of Kotobako");
 
   const db = getDB();
   const statements: { sql: string; args: any[] }[] = [];

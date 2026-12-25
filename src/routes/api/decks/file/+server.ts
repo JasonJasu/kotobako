@@ -8,7 +8,7 @@ export async function GET({ url }) {
   return new Response(JSON.stringify(deck), {
     headers: {
       "Content-Type": "application/json",
-      "Content-Disposition": `attachment; filename="deck.kotoba.json"; filename*=UTF-8''${encodeURIComponent(name)}.kotoba.json`,
+      "Content-Disposition": `attachment; filename="deck.kotobako.json"; filename*=UTF-8''${encodeURIComponent(name)}.kotobako.json`,
     },
   });
 }
@@ -19,6 +19,6 @@ export async function POST({ request }) {
     const body = await request.json();
     return json(await importDeck(body?.file, body?.progress !== false));
   } catch (e: any) {
-    return json({ error: e instanceof SyntaxError ? "This isn't a Kotoba deck file" : e.message }, { status: 400 });
+    return json({ error: e instanceof SyntaxError ? "This isn't a Kotobako deck file" : e.message }, { status: 400 });
   }
 }

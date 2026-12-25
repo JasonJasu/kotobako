@@ -62,8 +62,8 @@ async function checkAll(wanted) {
 }
 
 async function checkLanguage(lang, part, parts) {
-  const dir = mkdtempSync(join(tmpdir(), "kotoba-check-"));
-  process.env.DB_PATH = join(dir, "kotoba.db"); // the dictionaries are only read
+  const dir = mkdtempSync(join(tmpdir(), "kotobako-check-"));
+  process.env.DB_PATH = join(dir, "kotobako.db"); // the dictionaries are only read
   process.env.VOICE_ENGINE = "";
   const { createServer } = await import("vite");
   const vite = await createServer({ root, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: "custom", logLevel: "error", optimizeDeps: { noDiscovery: true }, cacheDir: join(dir, "vite") });

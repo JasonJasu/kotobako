@@ -62,7 +62,7 @@
       else if (data.matches) found = data;
       else if (data.error) error = data;
       else single = data;
-    } catch { if (mine === request) error = { error: "Can't reach Kotoba. Is it still running?" }; }
+    } catch { if (mine === request) error = { error: "Can't reach Kotobako. Is it still running?" }; }
     if (mine === request) { loading = false; pageEl.scrollTop = 0; }
   }
   $effect(() => {

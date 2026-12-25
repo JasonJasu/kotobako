@@ -1,9 +1,10 @@
-// The computer Kotoba runs on is always trusted. Every other device needs the password.
+// The computer Kotobako runs on is always trusted. Every other device needs the password.
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import type { RequestEvent } from "@sveltejs/kit";
 import { readValue, writeValue } from "./settings";
 
-const COOKIE = "kotoba_session";
+const COOKIE = "kotobako_session";
+const envPassword = () => process.env.KOTOBAKO_PASSWORD || process.env.KOTOBA_PASSWORD; // the name before December 2026
 const SESSION_DAYS = 90;
 const MAX_SESSIONS = 20;
 type Session = { hash: string; expires: number };
@@ -17,14 +18,14 @@ export function isThisComputer(event: Pick<RequestEvent, "getClientAddress" | "r
   const { headers } = event.request;
   // Forwarded requests come from somewhere else, even if the proxy runs here
   if (headers.has("x-forwarded-for") || headers.has("forwarded")) return false;
-  // Checking the host name too stops other websites from reaching Kotoba through a rebound domain
+  // Checking the host name too stops other websites from reaching Kotobako through a rebound domain
   const host = (headers.get("host") ?? "").replace(/:\d+$/, "");
   if (!["localhost", "127.0.0.1", "[::1]"].includes(host)) return false;
   return /^(::1|(::ffff:)?127\.\d+\.\d+\.\d+)$/.test(event.getClientAddress());
 }
 
 export async function hasPassword(): Promise<boolean> {
-  return !!process.env.KOTOBA_PASSWORD || !!(await readValue("password"));
+  return !!envPassword() || !!(await readValue("password"));
 }
 
 export async function setPassword(password: string | null) {
@@ -36,7 +37,7 @@ export async function setPassword(password: string | null) {
 async function checkPassword(password: string): Promise<boolean> {
   const stored = await readValue("password");
   if (stored) return same(scrypt(password, stored.salt), stored.hash);
-  const fromEnv = process.env.KOTOBA_PASSWORD;
+  const fromEnv = envPassword();
   return !!fromEnv && same(sha256(password), sha256(fromEnv));
 }
 
@@ -72,7 +73,7 @@ export async function isAllowed(event: RequestEvent): Promise<boolean> {
   return ((await readValue("sessions")) ?? []).some((s: Session) => s.expires > now() && same(s.hash, hash));
 }
 
-// Stops other websites from sending changes to Kotoba through the user's browser
+// Stops other websites from sending changes to Kotobako through the user's browser
 export function isCrossSite(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin || ["GET", "HEAD"].includes(request.method)) return false;

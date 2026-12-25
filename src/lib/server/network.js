@@ -1,4 +1,4 @@
-// Where other devices on the home network can open Kotoba. Plain JavaScript, because scripts/start.mjs uses it too.
+// Where other devices on the home network can open Kotobako. Plain JavaScript, because scripts/start.mjs uses it too.
 import { createSocket } from "node:dgram";
 import { networkInterfaces } from "node:os";
 

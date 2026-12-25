@@ -26,6 +26,7 @@ vite.config.ts.timestamp-*
 dictionaries.db*
 
 # Personal data: cards, reviews and their backups
+kotobako.db*
 kotoba.db*
 backups/
 
@@ -39,4 +40,5 @@ backup-ollama-version/
 HANDOFF.md
 
 # Made by npm run zip
+/kotobako.zip
 /kotoba.zip

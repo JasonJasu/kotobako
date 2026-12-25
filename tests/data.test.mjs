@@ -28,7 +28,7 @@ test('a backup restores everything exactly', async () => {
 
 test('a bad backup changes nothing', async () => {
 	const old = await words();
-	for (const body of [{}, { app: 'kotoba', format: 1, tables: { decks: [], cards: [{ id: {} }] } }, { app: 'kotoba', format: 99, tables: { decks: [], cards: [] } }]) {
+	for (const body of [{}, { app: 'kotobako', format: 1, tables: { decks: [], cards: [{ id: {} }] } }, { app: 'kotobako', format: 99, tables: { decks: [], cards: [] } }]) {
 		assert.equal((await call('backup', 'POST', { body })).status, 400);
 	}
 	assert.deepEqual(await words(), old);

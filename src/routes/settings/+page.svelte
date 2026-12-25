@@ -46,9 +46,9 @@
     if (!file) return;
     run('backup', async () => {
       let data;
-      try { data = JSON.parse(await file.text()); } catch { throw new Error("This isn't a Kotoba backup file"); }
+      try { data = JSON.parse(await file.text()); } catch { throw new Error("This isn't a Kotobako backup file"); }
       const when = data.created ? new Date(data.created).toLocaleString() : 'an unknown date';
-      if (!confirm(`Replace everything in Kotoba with the backup from ${when}? A copy of your current data is saved first.`)) return 'Nothing changed';
+      if (!confirm(`Replace everything in Kotobako with the backup from ${when}? A copy of your current data is saved first.`)) return 'Nothing changed';
       const r = await api('/api/backup', 'POST', data);
       setTimeout(() => location.reload(), 1500);
       return `Restored ${r.decks} decks and ${r.cards} cards. Reloading…`;
@@ -59,7 +59,7 @@
   onMount(async () => { copies = await api('/api/backup/auto').catch(() => []); });
   const REASONS: Record<string, string> = { daily: 'daily', 'before-update': 'before an upgrade', 'before-restore': 'before a restore' };
   function restoreCopy(c: { name: string; made: number }) {
-    if (!confirm(`Go back to the copy from ${new Date(c.made).toLocaleString()}? Everything in Kotoba is replaced. A copy of your current data is saved first.`)) return;
+    if (!confirm(`Go back to the copy from ${new Date(c.made).toLocaleString()}? Everything in Kotobako is replaced. A copy of your current data is saved first.`)) return;
     run('copies', async () => {
       const r = await api('/api/backup/auto', 'POST', { name: c.name });
       setTimeout(() => location.reload(), 1500);
@@ -118,7 +118,7 @@
     await api('/api/password', 'POST', { password });
     newPassword = '';
     await loadPhone();
-    return password ? 'Password saved. Other devices need to sign in with it.' : 'Password removed. Only this computer can open Kotoba now.';
+    return password ? 'Password saved. Other devices need to sign in with it.' : 'Password removed. Only this computer can open Kotobako now.';
   });
 
   // Trash
@@ -196,7 +196,7 @@
       </div>
       <p><small>Voices: {[...new Set(voices.map((v) => 'COEIROINK:' + v.name.replace(/ \(.*/, '')))].join(', ')}. Words follow the pitch accent marks when the Pitch accent add-on is installed.</small></p>
     {:else}
-      <p>Kotoba is using this device's own voice. For a natural voice with the right pitch accent, open COEIROINK on the computer Kotoba runs on, or put the path of its folder in <code>voice-engine.txt</code> next to Start Kotoba.cmd so it starts by itself.</p>
+      <p>Kotobako is using this device's own voice. For a natural voice with the right pitch accent, open COEIROINK on the computer Kotobako runs on, or put the path of its folder in <code>voice-engine.txt</code> next to Start Kotobako.cmd so it starts by itself.</p>
     {/if}
     {@render result('voice')}
   </section>
@@ -205,9 +205,9 @@
     <section>
       <h2>Phone</h2>
       {#if !phone.local}
-        <p>This device is signed in. The password can only be changed on the computer Kotoba runs on.</p>
+        <p>This device is signed in. The password can only be changed on the computer Kotobako runs on.</p>
       {:else}
-        <p>{phone.set ? 'A password is set, so other devices on your Wi-Fi can sign in.' : 'Choose a password to use Kotoba on your phone. This computer never asks for it.'}</p>
+        <p>{phone.set ? 'A password is set, so other devices on your Wi-Fi can sign in.' : 'Choose a password to use Kotobako on your phone. This computer never asks for it.'}</p>
         <form class="actions" onsubmit={(e) => { e.preventDefault(); setPassword(newPassword); }}>
           <input type="password" autocomplete="new-password" minlength="6" placeholder={phone.set ? 'New password' : 'At least 6 characters'} aria-label="Password" bind:value={newPassword} />
           <button class="btn" disabled={busy || newPassword.length < 6}>{phone.set ? 'Change password' : 'Set password'}</button>
@@ -216,8 +216,8 @@
         {#if phone.set}
           {#if phone.listening}
             <p>On your phone, connected to the same Wi-Fi, open:<br><strong>{phone.addresses[0] ?? 'this computer isn\'t on a network'}</strong></p>
-            <p><small>If it doesn't load, {#if phone.addresses.length > 1}try {new Intl.ListFormat('en', { type: 'disjunction' }).format(phone.addresses.slice(1))}, or {/if}allow Kotoba (Node.js) on private networks in Windows Firewall. Traffic isn't encrypted, so use this only on Wi-Fi you trust.</small></p>
-          {:else}<p>Start Kotoba with <strong>npm start</strong> or <strong>Start Kotoba.cmd</strong> to reach it from your phone.</p>{/if}
+            <p><small>If it doesn't load, {#if phone.addresses.length > 1}try {new Intl.ListFormat('en', { type: 'disjunction' }).format(phone.addresses.slice(1))}, or {/if}allow Kotobako (Node.js) on private networks in Windows Firewall. Traffic isn't encrypted, so use this only on Wi-Fi you trust.</small></p>
+          {:else}<p>Start Kotobako with <strong>npm start</strong> or <strong>Start Kotobako.cmd</strong> to reach it from your phone.</p>{/if}
         {/if}
       {/if}
       {@render result('phone')}
@@ -226,7 +226,7 @@
 
   <section>
     <h2>Activity</h2>
-    <label class="row"><span>Record what I do in Kotoba <small>for a look back later</small></span>
+    <label class="row"><span>Record what I do in Kotobako <small>for a look back later</small></span>
       <input type="checkbox" checked={app.settings.record_activity} onchange={(e) => { const record_activity = e.currentTarget.checked; run('activity', async () => { await app.saveSettings({ record_activity }); return 'Saved'; }); }} /></label>
     <p>Keeps your study time, the study mode of each answer, words you play, kanji you open and searches that find nothing. It stays on this computer and in your own backups.</p>
     {#if activity?.since}
@@ -245,7 +245,7 @@
     </div>
     {@render result('backup')}
     {#if second && !second.on}<p>{second.downloaded ? `Last downloaded: ${new Date(second.downloaded).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'Not downloaded yet.'} To have your cards somewhere else than on this computer, press Download backup on your phone, or copy the file to a USB stick.</p>{/if}
-    <p>Kotoba also saves a copy every day you use it, in the <code>backups</code> folder, and keeps the last 20.</p>
+    <p>Kotobako also saves a copy every day you use it, in the <code>backups</code> folder, and keeps the last 20.</p>
     {#if copies.length}
       <details><summary>Automatic copies ({copies.length})</summary>
         {#each copies as c (c.name)}
@@ -261,18 +261,18 @@
       {#if second.on}
         {#if second.folder}<p class="path">{second.folder}</p>{/if}
         <p>{second.saved ? `Last checked and up to date: ${new Date(second.saved).toLocaleString()}` : 'No copy saved yet'}</p>
-        {#if second.error && notice?.where !== 'folder'}<p class="notice bad">{second.error.replace(/[^?.]$/, '$&.')} Kotoba tries again every hour.</p>{/if}
+        {#if second.error && notice?.where !== 'folder'}<p class="notice bad">{second.error.replace(/[^?.]$/, '$&.')} Kotobako tries again every hour.</p>{/if}
         <div class="actions">
           <button class="btn" disabled={busy} onclick={saveSecond}>Save a copy now</button>
           {#if second.local}<button class="btn danger" disabled={busy} onclick={() => chooseFolder(null)}>Stop using this folder</button>{/if}
         </div>
       {:else if second.local}
-        <p>The copies above are on this computer only. Choose a folder in the cloud or on another drive, and Kotoba keeps the last 20 days there too. To use one, open it with <strong>Restore a backup</strong>.</p>
+        <p>The copies above are on this computer only. Choose a folder in the cloud or on another drive, and Kotobako keeps the last 20 days there too. To use one, open it with <strong>Restore a backup</strong>.</p>
         <form class="actions" onsubmit={(e) => { e.preventDefault(); chooseFolder(newFolder); }}>
-          <input class="folder" bind:value={newFolder} placeholder="D:\Kotoba backups" aria-label="Second backup folder" spellcheck="false" autocomplete="off" />
+          <input class="folder" bind:value={newFolder} placeholder="D:\Kotobako backups" aria-label="Second backup folder" spellcheck="false" autocomplete="off" />
           <button class="btn" disabled={busy || !newFolder.trim()}>Use this folder</button>
         </form>
-      {:else}<p>You can choose one in Settings on the computer Kotoba runs on.</p>{/if}
+      {:else}<p>You can choose one in Settings on the computer Kotobako runs on.</p>{/if}
       {@render result('folder')}
     {/if}
   </section>

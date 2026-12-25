@@ -4,7 +4,7 @@ import { isThisComputer } from "#lib/server/auth.ts";
 import { readValue } from "#lib/server/settings.ts";
 import { chooseSecondFolder, saveSecondBackup, secondBackup } from "#lib/server/second-backup.ts";
 
-// Where the folder is only matters, and is only shown, on the computer Kotoba runs on
+// Where the folder is only matters, and is only shown, on the computer Kotobako runs on
 const status = async (local: boolean) => {
   const { folder, ...rest } = secondBackup();
   return { ...rest, on: !!folder, local, folder: local ? folder : null, downloaded: (await readValue("backup_downloaded")) ?? null };
@@ -13,7 +13,7 @@ const status = async (local: boolean) => {
 export const GET = async (event) => json(await status(isThisComputer(event)));
 
 export async function POST(event) {
-  if (!isThisComputer(event)) return json({ error: "Choose the folder on the computer Kotoba runs on" }, { status: 403 });
+  if (!isThisComputer(event)) return json({ error: "Choose the folder on the computer Kotobako runs on" }, { status: 403 });
   const { folder } = await readBody(event.request);
   if (folder !== null && typeof folder !== "string") return json({ error: "folder required" }, { status: 400 });
   try {

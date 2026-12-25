@@ -2,7 +2,7 @@
   import { page } from '$app/state';
 </script>
 
-<svelte:head><title>{page.status === 404 ? 'Page not found' : 'Something went wrong'} · Kotoba</title></svelte:head>
+<svelte:head><title>{page.status === 404 ? 'Page not found' : 'Something went wrong'} · Kotobako</title></svelte:head>
 
 <div class="panel-page">
   <h1>{page.status === 404 ? 'Page not found' : 'Something went wrong'}</h1>

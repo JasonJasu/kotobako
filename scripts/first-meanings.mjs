@@ -41,8 +41,8 @@ else {
 }
 
 async function oneLanguage(lang, testing) {
-  const dir = mkdtempSync(join(tmpdir(), "kotoba-meanings-"));
-  process.env.DB_PATH = join(dir, "kotoba.db");
+  const dir = mkdtempSync(join(tmpdir(), "kotobako-meanings-"));
+  process.env.DB_PATH = join(dir, "kotobako.db");
   process.env.VOICE_ENGINE = "";
   const { createServer } = await import("vite");
   const vite = await createServer({ root, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: "custom", logLevel: "error", optimizeDeps: { noDiscovery: true }, cacheDir: join(dir, "vite") });

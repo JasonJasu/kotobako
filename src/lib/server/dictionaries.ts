@@ -48,7 +48,7 @@ export async function installedLanguages(): Promise<string[]> {
 
 const TABLES = ["entries", "forms", "inflections", "kanji", "pitch", "conjugations", "readings", "strokes", "parts", "synonyms", "contrasts", "links", "names", "explanations", "levels", "sentences", "sentence_words"];
 
-// In small steps, so Kotoba keeps answering while a large dictionary is cleared
+// In small steps, so Kotobako keeps answering while a large dictionary is cleared
 async function clearPack(tx: Transaction, id: string) {
   const inSteps = async (...statements: string[]) => {
     for (let gone = 1; gone;) {
@@ -100,7 +100,7 @@ export async function installPack(id: string, onProgress: Progress, { ifNewer = 
     }
     if (careful) await checkSpace(pack);
     for (const [i, source] of pack.sources.entries()) {
-      const path = join(tmpdir(), `kotoba-${randomUUID()}.gz`);
+      const path = join(tmpdir(), `kotobako-${randomUUID()}.gz`);
       files.push({ ...source, path });
       await download(found[i], path, onProgress);
     }
@@ -129,12 +129,12 @@ type Found = { url: string; sha256?: string; version?: string };
 async function find(source: Source): Promise<Found> {
   if ("url" in source) {
     if (isFixed(source)) return { url: source.url, version: "fixed" };
-    const res = await fetch(source.url, { method: "HEAD", headers: { "User-Agent": "kotoba" }, signal: AbortSignal.timeout(30_000) }).catch(() => null);
+    const res = await fetch(source.url, { method: "HEAD", headers: { "User-Agent": "kotobako" }, signal: AbortSignal.timeout(30_000) }).catch(() => null);
     const version = res?.ok ? (res.headers.get("last-modified") ?? res.headers.get("etag")) : null;
     return { url: source.url, version: version ?? undefined };
   }
   const res = await fetch(`https://api.github.com/repos/${source.repo}/releases/latest`, {
-    headers: { "User-Agent": "kotoba" },
+    headers: { "User-Agent": "kotobako" },
     signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw new Error(`Could not find the latest dictionary release (${res.status})`);
@@ -144,7 +144,7 @@ async function find(source: Source): Promise<Found> {
 }
 
 async function download({ url, sha256 }: Found, path: string, onProgress: Progress) {
-  const res = await fetch(url, { headers: { "User-Agent": "kotoba" } });
+  const res = await fetch(url, { headers: { "User-Agent": "kotobako" } });
   if (!res.ok || !res.body) throw new Error(`Download failed (${res.status})`);
   const total = Number(res.headers.get("content-length") ?? 0);
   const hash = createHash("sha256");

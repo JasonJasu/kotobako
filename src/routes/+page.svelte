@@ -287,7 +287,7 @@
       <div class="done">
         <div class="done-mark jp">{stats.total ? '完' : '始'}</div>
         {#if !stats.total && app.isNew}
-          <p>Welcome to Kotoba! First, get a dictionary for the language you want to learn.</p>
+          <p>Welcome to Kotobako! First, get a dictionary for the language you want to learn.</p>
           <div class="done-btns"><a class="disc-btn" href="/dictionary#dictionaries">Choose a dictionary</a></div>
         {:else if !stats.total}
           <p>This deck is empty. Look up a word in the <a href="/dictionary">dictionary</a> and save it, or import words and make a ready-made deck under <a href="/decks">Decks</a>.</p>

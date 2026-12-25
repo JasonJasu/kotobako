@@ -84,7 +84,7 @@ export async function levelProgress(deckId: string | null) {
 }
 
 // One day: the words answered (missed ones first), the words looked up and the time spent.
-// Searches belong to a language, not a deck, and time to Kotoba as a whole.
+// Searches belong to a language, not a deck, and time to Kotobako as a whole.
 export async function studyDay(day: string, deckId: string | null) {
   const db = getDB();
   const from = Math.floor(new Date(`${day}T00:00`).getTime() / 1000);

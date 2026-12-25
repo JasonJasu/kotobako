@@ -99,7 +99,7 @@
 <svelte:window onclick={(e) => { if (more && !moreEl?.contains(e.target as Node)) more = false; }}
   onkeydown={(e) => { if (e.key === 'Escape') more = false; }} />
 
-<svelte:head><title>{title ? `${title} · Kotoba` : 'Kotoba'}</title></svelte:head>
+<svelte:head><title>{title ? `${title} · Kotobako` : 'Kotobako'}</title></svelte:head>
 
 {#snippet icon(name: string)}
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -124,7 +124,7 @@
 {:else}
   <div class="shell">
     <nav aria-label="Main">
-      <div class="brand"><span class="jp">言葉</span>kotoba</div>
+      <div class="brand"><span class="jp">言箱</span>kotobako</div>
       {#each LINKS.slice(0, 4) as [href, label]}{@render link(href, label)}{/each}
       <div class="rest" bind:this={moreEl}>
         <button class={['more', { on: LINKS.slice(4).some(([href]) => current(href)) }]} aria-expanded={more} onclick={() => more = !more}>{@render icon('more')}More</button>

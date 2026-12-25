@@ -75,7 +75,7 @@
     {#if error}<p class="notice bad">{error}</p>
     {:else if detail}
       {#if detail.words.length || detail.searches.length || detail.seconds}
-        <p>{[detail.words.length && `${many(detail.words.length, 'word')} studied, ${many(answers, 'answer')}`, detail.seconds && `${detail.seconds < 60 ? 'less than a minute' : `${Math.round(detail.seconds / 60)} min`} in Kotoba`].filter(Boolean).join(' · ')}</p>
+        <p>{[detail.words.length && `${many(detail.words.length, 'word')} studied, ${many(answers, 'answer')}`, detail.seconds && `${detail.seconds < 60 ? 'less than a minute' : `${Math.round(detail.seconds / 60)} min`} in Kotobako`].filter(Boolean).join(' · ')}</p>
         {@render list('Missed', missed)}
         {@render list('Remembered', remembered)}
         {@render list('Looked up', detail.searches)}
