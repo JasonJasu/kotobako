@@ -48,6 +48,7 @@ The deck you choose decides which dictionary is searched.
 
 - Search in the language itself, in English, or by how it sounds in Latin letters: romaji (`tabeta` finds 食べる), pinyin (`pengyou` finds 朋友), Korean (`hakgyo` finds 학교), Russian (`privet` finds привет) and Ukrainian (`dyakuyu` finds дякую). Typos and unknown words get suggestions.
 - Forms lead to their word: 買えなかった → 買う, しない → する, went → go.
+- Names of countries, cities and feasts open without their capitals too: `germany`, `états-unis`, `санкт-петербург`.
 - See meanings, readings and usage labels such as "colloquial", with example sentences where the dictionary has them.
 - Go back over your search history by day, with suggestions for words you keep looking up but haven't saved.
 
