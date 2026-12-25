@@ -15,7 +15,7 @@ const server = createServer(async (req, res) => {
 	for await (const chunk of req) body += chunk;
 	const url = new URL(req.url, 'http://x'), data = body && JSON.parse(body);
 	asked.push([url.pathname, data, url.searchParams]);
-	if (url.pathname === '/speakers') return res.end(JSON.stringify([{ name: '四国めたん', speaker_uuid: 'a', styles: [{ name: 'ノーマル', id: 2, type: 'talk' }, { name: 'あまあま', id: 0, type: 'talk' }, { name: '歌', id: 9, type: 'sing' }] }]));
+	if (url.pathname === '/speakers') return res.end(JSON.stringify([{ name: '四国めたん', speaker_uuid: 'a', styles: [{ name: 'ノーマル', id: 2, type: 'talk' }, { name: 'あまあま', id: 0, type: 'talk' }, { name: '歌', id: 9, type: 'sing' }] }, { name: 'ずんだもん', speaker_uuid: 'b', styles: [{ name: 'ノーマル', id: 3, type: 'talk' }] }]));
 	if (url.pathname === '/accent_phrases') return res.end(JSON.stringify(phrase(url.searchParams.get('text'))));
 	if (url.pathname === '/mora_data') return res.end(body);
 	res.end('RIFF');
@@ -27,7 +27,7 @@ before(async () => {
 	process.env.KOTOBAKO_PREVIEW = '1';
 	await new Promise((r) => server.listen(0, '127.0.0.1', r));
 	process.env.VOICEVOX_URL = `http://127.0.0.1:${server.address().port}/`;
-	process.env.VOICEVOX_STYLE = '2';
+	process.env.VOICEVOX_STYLE = readFileSync('compose.preview.yaml', 'utf8').match(/VOICEVOX_STYLE:-(\d+)/)[1];
 	writeFileSync(join(dir, 'kotobako.db'), CARDS);
 	writeFileSync(join(dir, 'kotoba.db'), CARDS);
 	preview = await load('/src/lib/server/preview.ts');
@@ -139,10 +139,10 @@ const natural = (word, reading = '') => call('audio', 'GET', { query: { natural:
 const askedFor = (path) => asked.filter(([p]) => p === path);
 
 test('VOICEVOX says words with the accent of the dictionary', async () => {
-	assert.deepEqual((await call('voices', 'GET')).body, [{ id: 'voicevox/2', name: '四国めたん (ノーマル)', credit: 'VOICEVOX:四国めたん' }], 'one voice, and none that only sing');
+	assert.deepEqual((await call('voices', 'GET')).body, [{ id: 'voicevox/3', name: 'ずんだもん (ノーマル)', credit: 'VOICEVOX:ずんだもん' }], 'one voice, and none that only sing');
 	assert.equal((await natural('図書館', 'としょかん')).status, 200);
 	assert.equal(askedFor('/mora_data').at(-1)[1][0].accent, 2);
-	assert.equal(askedFor('/synthesis').at(-1)[2].get('speaker'), '2');
+	assert.equal(askedFor('/synthesis').at(-1)[2].get('speaker'), '3');
 	assert.equal((await natural('上手', 'うわて')).status, 200);
 	const [flat] = askedFor('/mora_data').at(-1)[1];
 	assert.deepEqual([flat.accent, flat.moras.map((m) => m.text).join('')], [3, 'ウワテ'], 'the reading decides, and a flat word has the number of its last sound');

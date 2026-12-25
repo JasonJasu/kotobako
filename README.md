@@ -205,7 +205,7 @@ To let others try Kotobako on a website, run it as a preview. Visitors can look 
    docker compose -f compose.preview.yaml --profile public --profile voice up -d
    ```
 
-The page **About** names the dictionaries and the voice, as their licences ask. Keep the preview free and without ads: some level lists are for non-commercial use only. The German level list may not be passed on, so the preview leaves it out. Each VOICEVOX voice has terms of its own. The one set here is VOICEVOX:四国めたん ([terms](https://zunko.jp/con_ongen_kiyaku.html)), and `VOICEVOX_STYLE` chooses another. COEIROINK is never used in a preview, because its terms don't allow giving the audio to just anyone.
+The page **About** names the dictionaries and the voice, as their licences ask. Keep the preview free and without ads: some level lists are for non-commercial use only. The German level list may not be passed on, so the preview leaves it out. Each VOICEVOX voice has terms of its own. The one set here is VOICEVOX:ずんだもん ([terms](https://zunko.jp/con_ongen_kiyaku.html)), and `VOICEVOX_STYLE` chooses another. COEIROINK is never used in a preview, because its terms don't allow giving the audio to just anyone.
 
 ## Development
 
@@ -285,7 +285,7 @@ The Wiktionary data is extracted with [Wiktextract](https://github.com/tatuylone
 ### Audio
 
 - [COEIROINK](https://coeiroink.com), optional and not included, for natural Japanese. Its voices are credited by name, such as COEIROINK:つくよみちゃん and COEIROINK:MANA, and each has its own terms.
-- [VOICEVOX](https://voicevox.hiroshiba.jp) by Hiroshiba Kazuyuki, optional and not included, for natural Japanese in a public preview. Its voices are credited by name, such as VOICEVOX:四国めたん, and each has its own terms.
+- [VOICEVOX](https://voicevox.hiroshiba.jp) by Hiroshiba Kazuyuki, optional and not included, for natural Japanese in a public preview. Its voices are credited by name, such as VOICEVOX:ずんだもん, and each has its own terms.
 - Google Translate, when the device has no voice for a language.
 
 ### Look

@@ -1,5 +1,5 @@
 // Japanese speech from a VOICEVOX engine (https://voicevox.hiroshiba.jp), which also runs on small Linux servers.
-// VOICEVOX_URL says where it is. VOICEVOX_STYLE keeps to one voice, by the number the engine gives it: 2 is 四国めたん.
+// VOICEVOX_URL says where it is. VOICEVOX_STYLE keeps to one voice, by the number the engine gives it: 3 is ずんだもん.
 import { toHiragana } from "../romaji";
 import { wayToSay } from "./sounds";
 import type { Voice } from "./voice";

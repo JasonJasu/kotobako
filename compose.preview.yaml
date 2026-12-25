@@ -10,7 +10,7 @@ services:
       KOTOBAKO_PREVIEW: "1"
       ADDRESS_HEADER: CF-Connecting-IP # tells visitors apart behind the Cloudflare tunnel
       VOICEVOX_URL: http://voicevox:50021 # without that container, browsers use their own voices
-      VOICEVOX_STYLE: "${VOICEVOX_STYLE:-2}" # 四国めたん
+      VOICEVOX_STYLE: "${VOICEVOX_STYLE:-3}" # ずんだもん
     volumes:
       - ./preview-data:/data # dictionaries.db goes here
     ports:
