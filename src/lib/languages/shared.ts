@@ -134,7 +134,7 @@ export function everydayFirst(usual: UsualMeanings = new Map(), meanings: Record
   return meaning && first ? [{ ...first, senses: JSON.stringify([meaning, ...JSON.parse(first.senses)]) }, ...rest] : [first, ...rest].filter(Boolean);
 }; }
 
-// Lines of a word, how the meaning to start with begins, and what to say instead of it: "address|(obsolete) Guidance|where someone lives"
+// Lines of a word, how the meaning to start with begins (or "@noun" for the first noun), and what to say instead of it: "address|(obsolete) Guidance|where someone lives"
 export type UsualMeanings = Map<string, { start: string; meaning?: string }>;
 export function usualMeanings(lines: string): UsualMeanings {
   return new Map(lines.trim().split("\n").map((line) => { const [word, start, meaning] = line.split("|"); return [word, { start, meaning }]; }));
@@ -144,9 +144,10 @@ export function usualFirst<T extends Arranged>(usual: UsualMeanings, form: strin
   const wanted = usual.get(form);
   if (!wanted) return null;
   const { start, meaning } = wanted, fits = (s: string) => s.startsWith(start) || s.replace(/^(?:\((?:[^()]|\([^()]*\))*\) )+/, "").startsWith(start); // (time) minute
-  const at = entries.findIndex((e) => (JSON.parse(e.senses) as string[]).some(fits));
+  const kind = start.startsWith("@") && start.slice(1); // "@noun": the first entry that is a noun
+  const at = entries.findIndex((e) => (kind ? e.word_class === kind : (JSON.parse(e.senses) as string[]).some(fits)));
   if (at < 0) return null;
-  const [first] = oldLast([entries[at]]), senses: string[] = JSON.parse(first.senses), sense = senses.findIndex(fits);
+  const [first] = oldLast([entries[at]]), senses: string[] = JSON.parse(first.senses), sense = kind ? 0 : senses.findIndex(fits);
   return [{ ...first, senses: JSON.stringify(meaning ? [meaning, ...senses] : [senses[sense], ...senses.filter((_, i) => i !== sense)]) }, ...oldLast(entries.filter((_, i) => i !== at))];
 }
 

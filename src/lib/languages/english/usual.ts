@@ -1,6 +1,7 @@
 // What people look for in an English entry. Wiktionary starts with the oldest meaning, which is often one nobody uses any more.
 import type { Arranged } from "../server";
 import { oldLast, usualFirst, usualMeanings } from "../shared";
+import { MEANINGS } from "./meanings";
 
 // Small words, whose definitions are hard to understand, and words that start with a technical meaning: the word, how a meaning of the right entry starts, and what it means
 export const SMALL = usualMeanings(`
@@ -211,5 +212,5 @@ function countryFirst<T extends Arranged>(entries: T[]): T[] {
 }
 
 export function arrange<T extends Arranged>(form: string, entries: T[]): T[] {
-  return usualFirst(SMALL, form, entries) ?? countryFirst(oldLast(entries));
+  return usualFirst(SMALL, form, entries) ?? usualFirst(MEANINGS, form, entries) ?? countryFirst(oldLast(entries));
 }

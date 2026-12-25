@@ -82,6 +82,17 @@ test('names typed in small letters open the name, and ordinary words stay', asyn
 	assert.deepEqual((await extractWords('He met mr Smith in june. May we go?', 'English')).map((w) => w.word).filter((w) => /^(?:mr|june)$/i.test(w)), ['Mr', 'June']);
 });
 
+test('the right part of speech comes first, with its usual meaning', async () => {
+	const { importPack } = await load('/src/lib/server/dictionaries.ts'), { MEANINGS } = await load('/src/lib/languages/english/meanings.ts'), { SMALL } = await load('/src/lib/languages/english/usual.ts');
+	const entry = (word, pos, ...glosses) => JSON.stringify({ word, pos, senses: glosses.map((gloss) => ({ glosses: [gloss] })) });
+	await importPack('wiktionary-english', [{ format: 'wiktionary', path: dictFile('en-usual.gz', [entry('duck', 'verb', 'To quickly lower the head.'), entry('duck', 'noun', 'An aquatic bird of the family Anatidae.'), entry('train', 'noun', 'The elongated back portion of a dress.', 'Connected vehicles.')].join('\n')) }]);
+	const duck = await look('duck'), train = await look('train');
+	assert.deepEqual([duck.word_class, duck.translation, duck.others.map((o) => o.translation)], ['noun', MEANINGS.get('duck').meaning, ['To quickly lower the head.']]);
+	assert.deepEqual(train.meaning.split('\n').length, 3, 'the meanings of the dictionary stay');
+	const kinds = new Set([...MEANINGS.values()].map((m) => m.start));
+	assert.deepEqual([[...MEANINGS.keys()].filter((w) => SMALL.has(w)), [...kinds].filter((k) => k && !/^@(?:noun|verb|adjective|adverb|expression|other)$/.test(k) && !k.startsWith('(')), [...MEANINGS.values()].filter((m) => !m.meaning)], [[], [], []]);
+});
+
 test('everyday words and meanings come before rare ones', async () => {
 	const entry = (word, pos, ...glosses) => JSON.stringify({ word, pos, senses: glosses.map((g) => ({ glosses: [g.replace(/^\([^)]*\) /, '')], raw_glosses: [g] })) });
 	const { importPack } = await load('/src/lib/server/dictionaries.ts');
