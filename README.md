@@ -212,6 +212,8 @@ Kotoba is © 2026 Jason, under the [MIT licence](LICENSE): you may use, change a
 
 This covers Kotoba itself, not the dictionaries, word lists, stroke drawings and voices it can use. Those keep their own licences, listed below. The level lists for French, Spanish, Russian and Ukrainian are for non-commercial use only, and the German ones may not be passed on, so share Kotoba without your `dictionaries.db`.
 
+One file in Kotoba itself contains dictionary text: [first-meanings.json](src/lib/languages/first-meanings.json) holds about 2,100 short meanings taken from JMdict, CC-CEDICT and Wiktionary. That file is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not the MIT licence.
+
 ## Credits
 
 Kotoba stands on other people's work. Dictionaries are downloaded from their sources and keep their own licences.
