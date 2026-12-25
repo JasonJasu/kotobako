@@ -8,10 +8,14 @@ import { inTurn, PREVIEW, refuse } from "#lib/server/preview.ts";
 import { makeSampleDecks } from "#lib/server/sample-decks.ts";
 import { saveSecondBackup, secondBackup } from "#lib/server/second-backup.ts";
 import { startVoice } from "#lib/languages/japanese/server/voice.ts";
+import { startVoicevox } from "#lib/languages/japanese/server/voicevox.ts";
 
 let lastRequest = Date.now();
 
-if (!building) await initializeDB(getDB());
+if (!building) {
+  await initializeDB(getDB());
+  startVoicevox().catch((e) => console.error("[voice]", e.message));
+}
 if (!building && PREVIEW) await makeSampleDecks(); // there is nothing to back up, and dictionaries don't change by themselves
 else if (!building) {
   startVoice().catch((e) => console.error("[voice]", e.message)); // ready a few seconds later

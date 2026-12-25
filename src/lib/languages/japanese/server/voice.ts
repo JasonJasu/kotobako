@@ -96,11 +96,11 @@ async function onceForAll(key: string, make: () => Promise<ArrayBuffer | null>):
   if (kept) return new Uint8Array(kept).buffer;
   const audio = await make();
   if (!audio) return null;
-  await mkdir(FILES, { recursive: true });
-  if ((await readdir(FILES)).length < MOST_FILES) {
+  try {
+    await mkdir(FILES, { recursive: true });
     const part = `${path}.${randomUUID()}`;
-    await writeFile(part, new Uint8Array(audio)).then(() => rename(part, path)).catch((e) => console.error("[voice] could not keep a word:", e.message));
-  }
+    if ((await readdir(FILES)).length < MOST_FILES) await writeFile(part, new Uint8Array(audio)).then(() => rename(part, path));
+  } catch (e: any) { console.error("[voice] could not keep a word:", e.message); } // it can still be heard
   return audio;
 }
 

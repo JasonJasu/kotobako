@@ -199,7 +199,7 @@ To let others try Kotobako on a website, run it as a preview. Visitors can look 
    ```
 
 3. To put it online without opening a port, make a tunnel in the [Cloudflare dashboard](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) that leads your own domain to `http://kotobako:3000`. Put its token in a file called `.env` as `TUNNEL_TOKEN=…`, and start again with `--profile public`.
-4. For a natural Japanese voice, add `--profile voice`. It runs [VOICEVOX](https://voicevox.hiroshiba.jp), about a 2 GB download. Without it, or when it is busy, visitors hear their browser's own voice.
+4. For a natural Japanese voice, add `--profile voice`. It runs [VOICEVOX](https://voicevox.hiroshiba.jp), about a 2 GB download. Without it, or when it is busy, visitors hear their browser's own voice. A small server needs a while to load the voice: `docker compose -f compose.preview.yaml logs kotobako` says when it is ready.
 
    ```sh
    docker compose -f compose.preview.yaml --profile public --profile voice up -d

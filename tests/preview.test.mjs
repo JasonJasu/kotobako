@@ -148,6 +148,21 @@ test('VOICEVOX says words with the accent of the dictionary', async () => {
 	assert.deepEqual([flat.accent, flat.moras.map((m) => m.text).join('')], [3, 'ウワテ'], 'the reading decides, and a flat word has the number of its last sound');
 });
 
+test('the voice is loaded before anyone asks, however late the engine starts', async () => {
+	const { startVoicevox } = await load('/src/lib/languages/japanese/server/voicevox.ts'), url = process.env.VOICEVOX_URL, said = [], { log } = console;
+	console.log = (text) => said.push(text);
+	try {
+		process.env.VOICEVOX_URL = 'http://127.0.0.1:9';
+		const starting = startVoicevox(20), before = askedFor('/synthesis').length;
+		for (let i = 0; i < 100 && !said.length; i++) await new Promise((r) => setTimeout(r, 50));
+		assert.match(said[0], /No VOICEVOX voice at http:\/\/127\.0\.0\.1:9 yet/);
+		process.env.VOICEVOX_URL = url;
+		await starting;
+		assert.equal(askedFor('/synthesis').length, before + 1);
+		assert.match(said[1], /VOICEVOX:ずんだもん is ready/);
+	} finally { console.log = log; process.env.VOICEVOX_URL = url; }
+});
+
 test('a word is made once, and only words from the dictionary are said', async () => {
 	const made = askedFor('/synthesis').length;
 	await Promise.all([natural('図書館', 'としょかん'), natural('図書館', 'としょかん')]);
