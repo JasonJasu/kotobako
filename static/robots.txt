@@ -1,3 +1,5 @@
-# allow crawling everything by default
+# Every word leads to more words, so there is no end to these pages
 User-agent: *
-Disallow:
+Disallow: /api/
+Disallow: /dictionary?
+Disallow: /writing/

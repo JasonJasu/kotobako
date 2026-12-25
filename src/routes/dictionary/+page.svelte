@@ -95,6 +95,12 @@
     delete saved[key(single)];
   }
 
+  let toTry: string[] = $state([]); // in the preview: the words of the sample deck
+  $effect(() => {
+    const id = app.deckId;
+    if (app.preview && id) api(`/api/cards?deck_id=${id}`).then((cards) => { if (id === app.deckId) toTry = cards.map((c: any) => c.word); }).catch(() => {});
+  });
+
   const kanji = $derived<string[]>(single && language(single.language).characters ? [...new Set<string>(single.word.match(/\p{Script=Han}/gu))].filter((k) => k !== '々') : []);
   const meanings = (text: string) => text.split('\n').filter(Boolean);
   // Readings first, for a kanji word; otherwise other words with the same spelling
@@ -106,7 +112,8 @@
 
 {#snippet saveButton(d: any, edits?: Edits | null)}
   {const state = $derived(saved[key(d)])}
-  {#if d.language !== lang}<span class="other">To save it, choose a {d.language} deck above</span>
+  {#if app.preview}<!-- nothing can be saved -->
+  {:else if d.language !== lang}<span class="other">To save it, choose a {d.language} deck above</span>
   {:else}<button class="btn primary" disabled={!!state || !app.deckId} onclick={() => save(d, edits)}>{state === 'saved' ? '✓ Saved' : state ? 'Saving…' : 'Save'}</button>{/if}
 {/snippet}
 {#snippet match(m: any)}
@@ -124,7 +131,10 @@
       placeholder={language(lang).searchHint ?? `${lang} or English`} />
     <button class="btn">Look up</button>
   </form>
-  <div class="deck"><span>Save words to</span><DeckPicker label="Save words to" /><span>{lang}</span>{#if q}<a href="/dictionary">Search history</a>{/if}</div>
+  <div class="deck">
+    {#if app.preview}<span>Language</span><DeckPicker label="Language" />
+    {:else}<span>Save words to</span><DeckPicker label="Save words to" /><span>{lang}</span>{#if q}<a href="/dictionary">Search history</a>{/if}{/if}
+  </div>
 
   <div aria-live="polite" aria-busy={loading}>
   {#if loading}<p class="hint">Looking up <span class="jp">{q}</span>…</p>{/if}
@@ -134,9 +144,9 @@
     <p class="hint">It's only in the name dictionary, not among ordinary words.</p>
   {:else if error}
     <section>
-      <p>{error.code === 'not_found' ? `Not in the ${error.language} dictionary.${error.language === lang && app.decks.some((d: any) => d.language !== error.language) ? ' To look it up in another language, choose a deck in that language above.' : ''}` : error.error}</p>
+      <p>{error.code === 'not_found' ? `Not in the ${error.language} dictionary.${error.language === lang && app.decks.some((d: any) => d.language !== error.language) ? ` To look it up in another language, choose ${app.preview ? 'it' : 'a deck in that language'} above.` : ''}` : error.error}</p>
       <div class="actions">
-        {#if error.code === 'no_dictionary'}<button class="btn" onclick={() => packsOpen = true}>Install it below</button>{/if}
+        {#if error.code === 'no_dictionary' && !app.preview}<button class="btn" onclick={() => packsOpen = true}>Install it below</button>{/if}
         {#if error.suggestions?.length}<span>Did you mean</span>{/if}
         {#each error.suggestions ?? [] as s}<button class="btn jp" onclick={() => open(s)}>{s}</button>{/each}
       </div>
@@ -170,7 +180,7 @@
         {#if single.word_class && single.word_class !== 'other'}<span class="tag">{single.word_class}</span>{/if}
       </div>
       <div class="actions save">
-        {#if single.language === lang}<button class="btn" onclick={() => draft = draft ? null : { meaning: single.meaning, translation: single.translation }}>{draft ? 'Cancel' : 'Edit'}</button>{/if}
+        {#if single.language === lang && !app.preview}<button class="btn" onclick={() => draft = draft ? null : { meaning: single.meaning, translation: single.translation }}>{draft ? 'Cancel' : 'Edit'}</button>{/if}
         {#if !draft}{@render saveButton(single, edited)}{/if}
       </div>
     </div>
@@ -260,14 +270,16 @@
     {/each}
   {/if}
   {#if !q}<p class="hint">{app.isNew ? 'Install the dictionary of the language you want to learn. Then you can look up words here.' : 'Look up one word, or several separated by spaces.'}</p>
-    {#if ready}
+    {#if app.preview}
+      {#if toTry.length}<h2>Words to try</h2><div class="actions">{#each toTry as w}<a class="btn jp" href={address(w)}>{w}</a>{/each}</div>{/if}
+    {:else if ready}
       <WorthSaving language={lang} {address} version={changes} onchange={() => changes++} />
       <SearchHistory language={lang} {address} version={changes} onchange={() => changes++} />
     {/if}
   {/if}
   </div>
 
-  <Dictionaries bind:open={packsOpen} onchange={look} />
+  {#if !app.preview}<Dictionaries bind:open={packsOpen} onchange={look} />{/if}
 </div>
 
 <style>

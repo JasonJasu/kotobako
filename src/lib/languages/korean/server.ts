@@ -205,6 +205,7 @@ const byReading = () => keep("latin", LANG, async () => {
 });
 
 export const korean: LanguageRules = {
+  samples: "먹다 물 친구 크다 책 자다 개 아름답다 학교 읽다 나무 새롭다",
   packs: [wiktionary(LANG, 22), levels(LANG, "Word levels", "한국어 학습용 어휘 목록 © National Institute of Korean Language, KOGL Type 1",
     [{ url: "https://www.korean.go.kr/common/download.do?file_path=etcData&c_file_name=b73a8438-4713-4436-8481-ec26fd0dce2a_0.txt&o_file_name=words.txt", encoding: "euc-kr" }]), sentences(LANG, 1, "en-ko")],
   parsers: { levels: levelList },

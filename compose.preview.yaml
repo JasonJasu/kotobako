@@ -1,0 +1,41 @@
+# A public preview of Kotobako: everyone can look words up and try a sample deck, and nothing can be saved.
+# How to set it up is in the README under "A public preview".
+services:
+  kotobako:
+    build: .
+    image: kotobako
+    restart: unless-stopped
+    user: "${PREVIEW_USER:-1000:1000}" # the owner of the preview-data folder
+    environment:
+      KOTOBAKO_PREVIEW: "1"
+      ADDRESS_HEADER: CF-Connecting-IP # tells visitors apart behind the Cloudflare tunnel
+      VOICEVOX_URL: http://voicevox:50021 # without that container, browsers use their own voices
+      VOICEVOX_STYLE: "${VOICEVOX_STYLE:-2}" # 四国めたん
+    volumes:
+      - ./preview-data:/data # dictionaries.db goes here
+    ports:
+      - "${PREVIEW_PORT:-3000}:3000" # to look at it from your own network
+    # It can only write in its data folder, and has no special rights
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+
+  # Natural Japanese voice, about a 2 GB download: --profile voice
+  voicevox:
+    profiles: [voice]
+    image: voicevox/voicevox_engine:cpu-latest
+    restart: unless-stopped
+    environment:
+      VV_CPU_NUM_THREADS: "${VOICEVOX_THREADS:-4}"
+
+  # Puts it online without opening a port at home: --profile public, with TUNNEL_TOKEN in the file .env
+  tunnel:
+    profiles: [public]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: "${TUNNEL_TOKEN:-}"
+    depends_on: [kotobako]

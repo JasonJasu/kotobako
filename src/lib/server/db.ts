@@ -2,6 +2,7 @@ import { createClient, type Client } from "@libsql/client";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { PREVIEW } from "./preview";
 
 const DB_PATH = process.env.DB_PATH ?? join(process.cwd(), "kotobako.db");
 export const BACKUP_DIR = join(dirname(DB_PATH), "backups");
@@ -11,6 +12,7 @@ let _client: Client | null = null;
 // Until December 2026 Kotobako was called Kotoba, and its file kotoba.db. It gets the new name the first time it is opened.
 // While another program uses it, or when it wasn't closed properly, it is opened under the old name, and renamed another time.
 function dataFile(): string {
+  if (PREVIEW) return join(dirname(DB_PATH), "preview.db");
   const old = join(dirname(DB_PATH), "kotoba.db");
   if (basename(DB_PATH) !== "kotobako.db" || existsSync(DB_PATH) || !existsSync(old)) return DB_PATH;
   if (existsSync(`${old}-journal`) || existsSync(`${old}-wal`)) return old;

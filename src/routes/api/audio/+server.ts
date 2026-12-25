@@ -1,6 +1,7 @@
 import { detectLanguage } from "#lib/server/lookup.ts";
 import { language } from "#lib/languages/index.ts";
 import { rules } from "#lib/languages/server.ts";
+import { PREVIEW } from "#lib/server/preview.ts";
 
 export async function GET({ url }) {
   const word = url.searchParams.get("word") ?? "";
@@ -12,8 +13,10 @@ export async function GET({ url }) {
   if (url.searchParams.has("natural")) {
     const audio = await rules(lang).speak?.(word, reading || null).catch((e) => { console.error("[voice]", e.message); return null; });
     if (!audio) return new Response("no natural voice", { status: 404 });
-    return new Response(audio, { headers: { "Content-Type": "audio/wav", "Cache-Control": "no-store" } });
+    return new Response(audio, { headers: { "Content-Type": "audio/wav", "Cache-Control": PREVIEW ? "public,max-age=86400" : "no-store" } });
   }
+  // Nothing is fetched from elsewhere for strangers
+  if (PREVIEW) return new Response("audio unavailable", { status: 404 });
 
   const { code = "ja", onlineVoice = code, readings } = language(lang);
   // The reading settles how kanji are pronounced

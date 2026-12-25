@@ -20,7 +20,7 @@
   const save = (changes: object) => run('study', async () => { await app.saveSettings(changes); app.loadStats(); return 'Saved'; });
 
   // Voice
-  let voices: { id: string; name: string }[] = $state([]);
+  let voices: { id: string; name: string; credit: string }[] = $state([]);
   onMount(async () => { voices = await api('/api/voices').catch(() => []); });
   const tryVoice = () => run('voice', async () => { await play('日本語', 'Japanese', 'にほんご'); return ''; });
 
@@ -194,7 +194,7 @@
         </select>
         <button class="btn" onclick={tryVoice}><SpeakerIcon /> Listen</button>
       </div>
-      <p><small>Voices: {[...new Set(voices.map((v) => 'COEIROINK:' + v.name.replace(/ \(.*/, '')))].join(', ')}. Words follow the pitch accent marks when the Pitch accent add-on is installed.</small></p>
+      <p><small>Voices: {[...new Set(voices.map((v) => v.credit))].join(', ')}. Words follow the pitch accent marks when the Pitch accent add-on is installed.</small></p>
     {:else}
       <p>Kotobako is using this device's own voice. For a natural voice with the right pitch accent, open COEIROINK on the computer Kotobako runs on, or put the path of its folder in <code>voice-engine.txt</code> next to Start Kotobako.cmd so it starts by itself.</p>
     {/if}
@@ -319,6 +319,7 @@
     {:else}<p>Nothing here.</p>{/each}
     {@render result('trash')}
   </section>
+  <p><a class="btn" href="/about">About Kotobako and credits</a></p>
 </div>
 
 <style>

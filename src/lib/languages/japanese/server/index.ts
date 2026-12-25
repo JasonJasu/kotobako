@@ -16,6 +16,7 @@ import { contentWords, findInSentence, findWords, wordParts, wordsIn } from "./t
 import { speak } from "./voice";
 
 export const japanese: LanguageRules = {
+  samples: "食べる 水 友達 大きい 本 寝る 犬 美しい 学校 書く 木 新しい",
   packs, textFiles,
   parsers: { ...parsers, jawiktionary },
   baseForm,

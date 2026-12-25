@@ -72,6 +72,7 @@ async function indonesianRoot(word: string): Promise<string | null> {
 }
 
 export const indonesian: LanguageRules = {
+  samples: "makan air teman besar buku tidur anjing indah sekolah menulis pohon baru",
   packs: [wiktionary(LANG, 11), sentences(LANG, 1, "en-id")],
   grammar: GRAMMAR,
   arrange: everydayFirst(USUAL_MEANING),

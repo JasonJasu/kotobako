@@ -48,11 +48,11 @@
 </script>
 
 <div class="panel-page">
-  <div class="title"><h1>{lang} grammar</h1><div>Add to <DeckPicker label="Add to" /></div></div>
+  <div class="title"><h1>{lang} grammar</h1><div>{app.preview ? 'Language' : 'Add to'} <DeckPicker label={app.preview ? 'Language' : 'Add to'} /></div></div>
   <div class="actions top">
     {#each levels as [l, name]}<button class={['btn', { primary: level === l && !search }]} aria-pressed={level === l && !search} onclick={() => { chosen = l; search = ''; }}>{name}</button>{/each}
     <input bind:value={search} placeholder="Search: {language(lang).grammarHint}" aria-label="Search grammar" />
-    {#if !search}<button class="btn" onclick={makeDeck} disabled={busy}>Study all of {levelName(level)} as a deck</button>{/if}
+    {#if !search && !app.preview}<button class="btn" onclick={makeDeck} disabled={busy}>Study all of {levelName(level)} as a deck</button>{/if}
   </div>
   {#if message}<p class="notice bad" role="alert">{message}</p>{/if}
   {#if app.deck && app.deck.language !== lang}<p class="notice">There is no grammar for {app.deck.language} yet, so this is {lang}. Kotobako has grammar for {new Intl.ListFormat('en').format(LANGUAGES.filter((l) => language(l).grammarLevels))}.</p>{/if}
@@ -60,7 +60,7 @@
     <section>
       <div class="head">
         <div><h2 class="jp">{p.pattern} <small>{levelName(p.level)}</small></h2><div>{p.meaning}</div><small>{p.form}</small></div>
-        <button class="btn" disabled={p.in_deck || app.deck?.language !== lang} title="Add to {app.deck?.name}" onclick={() => add(p)}>{p.in_deck ? '✓ Card' : '＋ Add'}</button>
+        {#if !app.preview}<button class="btn" disabled={p.in_deck || app.deck?.language !== lang} title="Add to {app.deck?.name}" onclick={() => add(p)}>{p.in_deck ? '✓ Card' : '＋ Add'}</button>{/if}
       </div>
       {#each p.examples as e}
         <div class="ex"><div class="jp"><Sentence tokens={e.tokens} {lang} furigana={app.settings.furigana} /></div><small>{e.en}</small></div>

@@ -162,7 +162,7 @@ If the page doesn't load, allow Node.js on private networks in your firewall. Tr
 
 Pronunciation uses your device's own voices. If it has none for the language, the word is sent to Google Translate to fetch the audio. Nothing else you study leaves your computer. Dictionaries are downloaded from their sources, and the typefaces load from Google Fonts when you are online.
 
-For natural Japanese with the right pitch accent, Kotobako can use [COEIROINK](https://coeiroink.com) on the same computer: open it, or put the path of its folder in `voice-engine.txt` and Kotobako starts its engine itself. Each voice has its own terms of use and credit (COEIROINK:つくよみちゃん, for example).
+For natural Japanese with the right pitch accent, Kotobako can use [COEIROINK](https://coeiroink.com) on the same computer: open it, or put the path of its folder in `voice-engine.txt` and Kotobako starts its engine itself. Each voice has its own terms of use and credit (COEIROINK:つくよみちゃん, for example). A [VOICEVOX](https://voicevox.hiroshiba.jp) engine works too, with its address in `VOICEVOX_URL`.
 
 ## Docker
 
@@ -181,6 +181,31 @@ The image has no decks, cards or dictionaries in it: those are in the volume `ko
 | `DB_PATH`, `DICT_DB_PATH` | Database files                                  | next to the app (`/data` in Docker)  |
 | `KOTOBAKO_PASSWORD`       | Password, unless one is set in Settings         | none                                 |
 | `VOICE_ENGINE`            | COEIROINK folder, instead of `voice-engine.txt` | none                                 |
+| `VOICEVOX_URL`            | Address of a VOICEVOX engine                    | none                                 |
+| `VOICEVOX_STYLE`          | Number of the one VOICEVOX voice to use         | all of them, to choose in Settings   |
+| `KOTOBAKO_PREVIEW`        | `1` for a public preview, see below             | off                                  |
+
+## A public preview
+
+To let others try Kotobako on a website, run it as a preview. Visitors can look words up, read the grammar and writing pages, and study a sample deck of each language. Their answers stay in their own browser tab. The server refuses everything that would save or change something, limits how much one visitor can ask, and never opens your cards: it keeps its sample decks in a file of its own, `preview.db`.
+
+`compose.preview.yaml` sets it up with Docker, also on a small ARM server:
+
+1. Make the folder `preview-data` next to it, and copy `dictionaries.db` from a Kotobako that isn't running into it. That decides which languages the preview has.
+2. Start it, and look at http://your-server:3000:
+
+   ```sh
+   docker compose -f compose.preview.yaml up -d --build
+   ```
+
+3. To put it online without opening a port, make a tunnel in the [Cloudflare dashboard](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) that leads your own domain to `http://kotobako:3000`. Put its token in a file called `.env` as `TUNNEL_TOKEN=…`, and start again with `--profile public`.
+4. For a natural Japanese voice, add `--profile voice`. It runs [VOICEVOX](https://voicevox.hiroshiba.jp), about a 2 GB download. Without it, or when it is busy, visitors hear their browser's own voice.
+
+   ```sh
+   docker compose -f compose.preview.yaml --profile public --profile voice up -d
+   ```
+
+The page **About** names the dictionaries and the voice, as their licences ask. Keep the preview free and without ads: some level lists are for non-commercial use only. The German level list may not be passed on, so the preview leaves it out. Each VOICEVOX voice has terms of its own. The one set here is VOICEVOX:四国めたん ([terms](https://zunko.jp/con_ongen_kiyaku.html)), and `VOICEVOX_STYLE` chooses another. COEIROINK is never used in a preview, because its terms don't allow giving the audio to just anyone.
 
 ## Development
 
@@ -260,6 +285,7 @@ The Wiktionary data is extracted with [Wiktextract](https://github.com/tatuylone
 ### Audio
 
 - [COEIROINK](https://coeiroink.com), optional and not included, for natural Japanese. Its voices are credited by name, such as COEIROINK:つくよみちゃん and COEIROINK:MANA, and each has its own terms.
+- [VOICEVOX](https://voicevox.hiroshiba.jp) by Hiroshiba Kazuyuki, optional and not included, for natural Japanese in a public preview. Its voices are credited by name, such as VOICEVOX:四国めたん, and each has its own terms.
 - Google Translate, when the device has no voice for a language.
 
 ### Look

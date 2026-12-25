@@ -78,6 +78,7 @@ const levelList: Parser = (line, w) => {
 };
 
 export const french: LanguageRules = {
+  samples: "manger eau ami grand livre dormir chien beau école écrire arbre nouveau",
   packs: [wiktionary(LANG, 59), levels(LANG, "Word levels A1–C2", "FLELex, CEFRLex project, UCLouvain, CC BY-NC-SA 4.0", [{ url: "https://cental.uclouvain.be/cefrlex/static/resources/fr/FleLex_TT_Beacco.tsv" }]), sentences(LANG, 8, "en-fr")],
   parsers: { levels: levelList },
   textFiles: ["levels"],

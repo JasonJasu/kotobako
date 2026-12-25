@@ -6,8 +6,11 @@
   import { trackTime } from '#lib/activity.ts';
   import { api } from '#lib/api.ts';
   import { language } from '#lib/languages/index.ts';
+  import { preview, SOURCE } from '#lib/preview.ts';
   import { applyTheme } from '#lib/theme.ts';
-  let { children } = $props();
+  let { children, data } = $props();
+  // svelte-ignore state_referenced_locally (it can't change while Kotobako runs)
+  const isPreview = preview.on = data.preview;
 
   let deckId = $state('');
   let refresh = $state(0);
@@ -42,6 +45,7 @@
   const checkBackup = () => api('/api/backup/folder').then((b) => { backupLate = b.late; }).catch(() => {});
 
   setContext('app', {
+    preview: isPreview, // public: nothing can be saved
     checkBackup,
     get deckId() { return deckId; },
     get refresh() { return refresh; },
@@ -67,13 +71,13 @@
 
   const path = $derived(page.url.pathname);
   const counted = () => (path === '/' ? 'study' : path.startsWith('/writing') ? 'kanji' : ['dictionary', 'grammar'].find((p) => path.startsWith(`/${p}`)) ?? null);
-  onMount(() => trackTime(counted));
+  onMount(() => (isPreview ? undefined : trackTime(counted)));
   const signingIn = $derived(path === '/login');
   $effect(() => {
     if (signingIn) return;
     loadDecks().catch(() => {});
     loadPacks().catch(() => {});
-    checkBackup();
+    if (!isPreview) checkBackup();
     api('/api/settings').then((s) => { settings = s; }).catch(() => {}).finally(() => { settingsLoaded = true; });
   });
   $effect(() => { deckId; loadStats(); });
@@ -88,9 +92,10 @@
   });
 
   // Phones show the first four; the rest are under More
-  const LINKS = $derived([['/', 'Study'], ['/dictionary', 'Dictionary'], ['/decks', 'Decks'], ['/writing', language(deck?.language).writing?.menu ?? 'Writing'], ['/grammar', 'Grammar'], ['/progress', 'Progress'], ['/settings', 'Settings']]);
+  const LINKS = $derived([['/', 'Study'], ['/dictionary', 'Dictionary'], ['/decks', 'Decks'], ['/writing', language(deck?.language).writing?.menu ?? 'Writing'], ['/grammar', 'Grammar'], ['/progress', 'Progress'], ['/settings', 'Settings'], ['/about', 'About']]
+    .filter(([href]) => (isPreview ? !['/decks', '/progress', '/settings'].includes(href) : href !== '/about')));
   const current = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
-  const title = $derived((path === '/dictionary' && page.url.searchParams.get('q')) || LINKS.find(([href]) => href !== '/' && current(href))?.[1]);
+  const title = $derived((path === '/dictionary' && page.url.searchParams.get('q')) || (current('/about') ? 'About' : LINKS.find(([href]) => href !== '/' && current(href))?.[1]));
   let more = $state(false);
   let moreEl: HTMLElement | undefined = $state();
   afterNavigate(() => { more = false; loadStats(); });
@@ -99,7 +104,10 @@
 <svelte:window onclick={(e) => { if (more && !moreEl?.contains(e.target as Node)) more = false; }}
   onkeydown={(e) => { if (e.key === 'Escape') more = false; }} />
 
-<svelte:head><title>{title ? `${title} · Kotobako` : 'Kotobako'}</title></svelte:head>
+<svelte:head>
+  <title>{title ? `${title} · Kotobako` : 'Kotobako'}</title>
+  {#if isPreview}<meta name="description" content="Look words up in ten languages and try flashcards with spaced repetition. A preview of Kotobako, a free dictionary and flashcard app for your own computer." />{/if}
+</svelte:head>
 
 {#snippet icon(name: string)}
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -110,6 +118,7 @@
     {:else if name === '/grammar'}<path d="M5 4h14v12H9l-4 4z" />
     {:else if name === '/progress'}<path d="M5 20v-9M12 20V4M19 20v-6" />
     {:else if name === '/settings'}<path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" />
+    {:else if name === '/about'}<circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" />
     {:else}<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3" />{/if}
   </svg>
 {/snippet}
@@ -131,13 +140,18 @@
         <div class={['menu', { open: more }]}>{#each LINKS.slice(4) as [href, label]}{@render link(href, label)}{/each}</div>
       </div>
     </nav>
-    <main style:--font-jp={language(deck?.language).font}>{@render children()}</main>
+    <main style:--font-jp={language(deck?.language).font}>
+      {#if isPreview}<p class="preview">This is a preview, so nothing is saved. <a href={SOURCE}>Get Kotobako</a> to make your own decks.</p>{/if}
+      {@render children()}
+    </main>
   </div>
 {/if}
 
 <style>
 .shell { display:flex; height:100dvh; overflow:hidden; }
 main { flex:1; min-width:0; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+.preview { flex-shrink:0; padding:7px 14px; font-size:14px; text-align:center; background:var(--ctp-surface0); color:var(--ctp-text); }
+.preview a { color:var(--ctp-blue); }
 nav { width:200px; flex-shrink:0; display:flex; flex-direction:column; gap:4px; padding:18px 12px; background:var(--ctp-mantle); border-right:1px solid var(--ctp-surface0); overflow-y:auto; }
 .brand { display:flex; align-items:baseline; gap:9px; padding:0 10px 14px; font-size:15px; font-weight:600; color:var(--ctp-text); }
 .brand .jp { font-size:24px; font-weight:400; color:var(--ctp-mauve); }

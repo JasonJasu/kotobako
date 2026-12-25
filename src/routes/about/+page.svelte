@@ -1,0 +1,52 @@
+<script lang="ts">
+  import { getContext, onMount } from 'svelte';
+  import { api } from '#lib/api.ts';
+  import { SOURCE } from '#lib/preview.ts';
+
+  const app: any = getContext('app');
+  const installed = $derived(app.packs.filter((p: any) => p.installed));
+  const languages = $derived([...new Set<string>(installed.map((p: any) => p.language))]);
+  let voices: string[] = $state([]);
+  onMount(async () => { voices = await api('/api/voices').then((list) => [...new Set<string>(list.map((v: any) => v.credit))]).catch(() => []); });
+</script>
+
+<div class="panel-page">
+  <h1>About Kotobako</h1>
+  <p>Kotobako is a dictionary and flashcard app. Look up a word, save it to a deck, and Kotobako brings it back until you remember it.</p>
+  {#if app.preview}
+    <section>
+      <h2>This is a preview</h2>
+      <p>The dictionaries, grammar and writing pages work as in the app. Each language has a small sample deck to study: your answers stay in this browser tab and are gone once you close it.</p>
+      <p>The app itself runs on your own computer, free and without an account. There you also make your own decks, import words and Anki files, see your progress, and look words up without internet.</p>
+      <div class="actions"><a class="btn primary" href={SOURCE}>Get Kotobako on GitHub</a></div>
+    </section>
+  {:else}
+    <div class="actions"><a class="btn" href={SOURCE}>Kotobako on GitHub</a></div>
+  {/if}
+
+  <section>
+    <h2>Dictionaries and data</h2>
+    <p>Kotobako stands on other people's work, under their own licences. The <a href="{SOURCE}#credits">full list of credits</a> has links to all of them.</p>
+    {#each languages as language (language)}
+      <h3>{language}</h3>
+      <ul>{#each installed.filter((p: any) => p.language === language) as p (p.id)}<li>{p.name}: {p.credit}</li>{/each}</ul>
+    {/each}
+  </section>
+  {#if voices.length}
+    <section>
+      <h2>Japanese voice</h2>
+      <p>{voices.join(', ')}</p>
+      <p>Made with {#if voices.some((v) => v.startsWith('VOICEVOX'))}<a href="https://voicevox.hiroshiba.jp">VOICEVOX</a>{:else}<a href="https://coeiroink.com">COEIROINK</a>{/if}. Other languages use the voices of your own device.</p>
+    </section>
+  {/if}
+</div>
+
+<style>
+  p { max-width:65ch; }
+  p + p, .actions { margin-top:10px; }
+  section { margin-top:14px; }
+  p a { color:var(--ctp-blue); }
+  h3 { margin:14px 0 4px; font-size:15px; font-weight:600; color:var(--ctp-text); }
+  ul { padding-left:18px; list-style:disc; }
+  li { margin:2px 0; }
+</style>

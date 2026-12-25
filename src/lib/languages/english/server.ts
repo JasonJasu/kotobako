@@ -90,6 +90,7 @@ async function nameFirst(name: string, word: string): Promise<boolean> {
 const isCaseOf = (sense: string, word: string) => sense.match(/^(?:\([^)]*\) )?[A-Z][\p{L} -]*\b(?:form|spelling) of ([\p{L}'’.-]*[\p{L}])/u)?.[1] === word;
 
 export const english: LanguageRules = {
+  samples: "eat water friend big book sleep dog beautiful school write tree new",
   packs: [wiktionary(LANG, 534), levels(LANG, "Word levels A1–C2", "CEFR-J Wordlist 1.5 © Tono Laboratory, Tokyo University of Foreign Studies, free to use. C1–C2: Octanove Vocabulary Profile, CC BY-SA 4.0",
     [{ url: `${LISTS}/cefrj-vocabulary-profile-1.5.csv` }, { url: `${LISTS}/octanove-vocabulary-profile-c1c2-1.0.csv` }]), { ...sentences(LANG, 7, "en-ja", false), name: "More example sentences" }],
   parsers: { levels: levelList },

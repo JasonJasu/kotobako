@@ -18,7 +18,7 @@
   {#key own}<Letters writing={own.writing} lang={app.deck.language} />{/key}
 {:else}
 <div class="panel-page">
-  <div class="top"><h1>{own.writing?.menu ?? 'Characters'} in your deck</h1><DeckPicker /></div>
+  <div class="top"><h1>{own.writing?.menu ?? 'Characters'} in {app.preview ? 'the sample' : 'your'} deck</h1><DeckPicker /></div>
   {#if kanji}
     <div class="grid">
       {#each kanji as k (k.literal)}

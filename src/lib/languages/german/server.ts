@@ -283,7 +283,8 @@ const levelList: Parser = (line, w) => {
 };
 
 export const german: LanguageRules = {
-  packs: [wiktionary(LANG, 99), levels(LANG, "Word levels A1–B1", "Goethe-Zertifikat word lists © Goethe-Institut, offered by DWDS (dwds.de)", ["A1", "A2", "B1"].map((l, i) => ({ url: `https://www.dwds.de/api/lemma/goethe/${l}.csv`, level: i + 1 }))), sentences(LANG, 10, "de-en")],
+  samples: "essen Wasser Freund groß Buch schlafen Hund schön Schule schreiben Baum neu",
+  packs: [wiktionary(LANG, 99), { ...levels(LANG, "Word levels A1–B1", "Goethe-Zertifikat word lists © Goethe-Institut, offered by DWDS (dwds.de)", ["A1", "A2", "B1"].map((l, i) => ({ url: `https://www.dwds.de/api/lemma/goethe/${l}.csv`, level: i + 1 }))), personal: true }, sentences(LANG, 10, "de-en")],
   parsers: { levels: levelList },
   textFiles: ["levels"],
   grammar: GRAMMAR,

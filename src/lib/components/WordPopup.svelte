@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getContext } from 'svelte';
   import { api } from '#lib/api.ts';
   import { playWord } from '#lib/audio.ts';
   import { rememberSearch } from '#lib/searches.ts';
@@ -8,6 +9,7 @@
   let { word, lang, deckId, place, furigana, explain, onclose, onsaved }:
     { word: string; lang: string; deckId: string; place: string; furigana: boolean; explain: boolean; onclose: () => void; onsaved: () => void } = $props();
 
+  const app: any = getContext('app');
   let data: any = $state(null);
   let edits: { meaning: string; translation: string } | null = $state(null);
   let changed: { meaning: string; translation: string } | null = $state(null);
@@ -49,8 +51,8 @@
       {#if data.reading}<span class="wp-reading jp">{data.reading}</span>{/if}
       <div class="wp-header-btns">
         <button class="wp-icon-btn" aria-label="Play" onclick={() => playWord(data.word, lang, data.reading ?? '').catch(() => (error = 'No audio available'))}><SpeakerIcon /></button>
-        <button class={['wp-icon-btn', { active: !!edits }]} aria-label={edits ? 'Cancel edit' : 'Edit'}
-          onclick={() => edits = edits ? null : { meaning: data.meaning, translation: data.translation }}>{edits ? '✕' : '✎'}</button>
+        {#if !app.preview}<button class={['wp-icon-btn', { active: !!edits }]} aria-label={edits ? 'Cancel edit' : 'Edit'}
+          onclick={() => edits = edits ? null : { meaning: data.meaning, translation: data.translation }}>{edits ? '✕' : '✎'}</button>{/if}
       </div>
     </div>
     {#if edits}
@@ -73,9 +75,9 @@
           <div class="wp-words">{#each data.words as w}<button class="wp-word-chip jp" onclick={() => look(w)}>{w}</button>{/each}</div>
         {/if}
       </div>
-      <button class="wp-add" onclick={save} disabled={saving || (data.in_deck && !changed)}>
+      {#if !app.preview}<button class="wp-add" onclick={save} disabled={saving || (data.in_deck && !changed)}>
         {saving ? 'Adding…' : data.in_deck && !changed ? '✓ Already a card' : '＋ Save to deck'}
-      </button>
+      </button>{/if}
     {/if}
   {:else if !error}
     <div class="wp-shimmer"><div class="sk-word"></div><div class="sk-line"></div><div class="sk-line short"></div></div>

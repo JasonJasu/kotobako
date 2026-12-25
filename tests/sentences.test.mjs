@@ -82,6 +82,14 @@ test('languages with spaces between words find sentences by every form of a word
 	assert.deepEqual([await examples('gehen', 'German'), await examples('ami', 'French')], [[], ["Voici l'ami de Tom."]], 'only its own sentences are removed');
 });
 
+test('a pattern such as "X me la come" is no example to start with', async () => {
+	const d = await load('/src/lib/server/dictionaries.ts');
+	const senses = [{ glosses: ['to eat'], examples: [['X me la come', 'I do not care about X'], ['Me gusta comer pan.', 'I like to eat bread.'], ['Tengo ganas de comer.', 'I feel like eating.']].map(([text, english]) => ({ text, english, translation: english })) }];
+	await d.importPack('wiktionary-spanish', [{ format: 'wiktionary', path: dictFile('es-x.gz', JSON.stringify({ word: 'comer', pos: 'verb', senses })) }]);
+	const { examples } = await (await load('/src/lib/server/lookup.ts')).lookup('comer', 'Spanish');
+	assert.deepEqual(examples.map((e) => e.split('\n')[0]), ['Me gusta comer pan.', 'Tengo ganas de comer.']);
+});
+
 test('only the easiest sentences are kept for each word', async () => {
 	const { easiest } = await load('/src/lib/server/sentences.ts'), short = 'der hund schläft heute sehr gut', pairs = new Map([['der hund schläft heute sehr gut und morgen auch wieder ganz lange', '-'], [short, '-']]);
 	for (let i = 0; i < 12; i++) pairs.set(`${short} ${'abcdefghijkl'[i]}`, '-');

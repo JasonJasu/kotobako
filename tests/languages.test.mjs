@@ -25,6 +25,11 @@ test('every language has its own module and dictionary', async () => {
 	assert.deepEqual([language('Klingon'), rules('Klingon').packs], [{}, []]);
 });
 
+test('every language has twelve words to try in the public preview', async () => {
+	const { LANGUAGES } = await load('/src/lib/languages/index.ts'), { rules } = await load('/src/lib/languages/server.ts');
+	for (const l of LANGUAGES) assert.equal(new Set(rules(l).samples?.split(' ')).size, 12, l);
+});
+
 test('shared code has no rules for single languages', async () => {
 	const { LANGUAGES } = await load('/src/lib/languages/index.ts');
 	const rule = new RegExp(`(===|!==|includes\\(|\\[)\\s*["'](${LANGUAGES.join('|')})["']`);

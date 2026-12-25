@@ -25,6 +25,11 @@ vite.config.ts.timestamp-*
 # Installed dictionaries (re-downloadable from the app)
 dictionaries.db*
 
+# The public preview: its sample decks, spoken words and dictionaries
+preview.db*
+/speech/
+/preview-data/
+
 # Personal data: cards, reviews and their backups
 kotobako.db*
 kotoba.db*

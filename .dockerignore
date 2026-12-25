@@ -12,5 +12,8 @@ backup*
 HANDOFF.md
 voice-engine.txt
 docs
+speech
+preview-data
+compose.preview.yaml
 tests
 nix

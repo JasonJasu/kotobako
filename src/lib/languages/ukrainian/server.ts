@@ -101,6 +101,7 @@ const LISTS = "https://raw.githubusercontent.com/jake0lawrence/UA-Vocab/45bab69f
 const dictionary = wiktionary(LANG, 37);
 
 export const ukrainian: LanguageRules = {
+  samples: "їсти вода друг великий книжка спати собака гарний школа писати дерево новий",
   packs: [{
     ...dictionary,
     credit: `${dictionary.credit}; the most used words from UA Vocab, CC BY`,

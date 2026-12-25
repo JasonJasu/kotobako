@@ -62,6 +62,7 @@ const levelList: Parser = (line, w) => {
 };
 
 export const spanish: LanguageRules = {
+  samples: "comer agua amigo grande libro dormir perro hermoso escuela escribir árbol nuevo",
   packs: [wiktionary(LANG, 103), levels(LANG, "Word levels A1–C1", "ELELex, CEFRLex project, UCLouvain, CC BY-NC-SA 4.0", [{ url: "https://cental.uclouvain.be/cefrlex/static/resources/es/ELELex.tsv" }], 2), sentences(LANG, 7, "en-es")],
   parsers: { levels: levelList },
   textFiles: ["levels"],

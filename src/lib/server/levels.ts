@@ -4,11 +4,15 @@ import { rules } from "#lib/languages/server.ts";
 import { getDictDB } from "./dict-db";
 import { exampleWords, findEntries, keep } from "./entries";
 import { findBaseForm } from "./lookup";
+import { PREVIEW } from "./preview";
 
 export interface LevelWord { id: number; word: string; level: number }
 
+// Some lists may not be passed on, so the public preview doesn't show their levels
+const isHidden = (lang: string) => PREVIEW && rules(lang).packs.some((p) => p.levels && p.personal);
+
 export async function levelOf(word: string, lang: string, own: number | null = null): Promise<number | null> {
-  if (own || !language(lang).levels) return own;
+  if (own || !language(lang).levels || isHidden(lang)) return own;
   const spelling = rules(lang).levelSpelling?.(word) ?? word;
   const { rows } = await (await getDictDB()).execute({ sql: "SELECT MIN(level) level FROM levels WHERE language=? AND word=?", args: [lang, spelling] });
   return rows[0].level as number | null;
@@ -19,7 +23,7 @@ export const breathe = () => new Promise((r) => setImmediate(r)); // let other r
 // Every word with a level that the dictionary has: easiest level first, and the most useful words of each level first
 export const gradedWords = (lang: string) => keep<LevelWord[]>("graded", lang, async () => {
   const { levels } = language(lang);
-  if (!levels) return [];
+  if (!levels || isHidden(lang)) return [];
   const db = await getDictDB(), place = new Map(levels.list.map(([l], i) => [l, i]));
   const own = (await db.execute({
     sql: "SELECT id, word, jlpt level FROM entries WHERE language=? AND jlpt IS NOT NULL ORDER BY common DESC, json_array_length(examples) DESC, id", args: [lang],

@@ -46,6 +46,7 @@ const levelList: Parser = (line, w) => {
 };
 
 export const russian: LanguageRules = {
+  samples: "есть вода друг большой книга спать собака красивый школа писать дерево новый",
   packs: [wiktionary(LANG, 91), levels(LANG, "Word levels A1–C2", "Kelly project, University of Leeds, CC BY-NC-SA 2.0", [{ url: "https://raw.githubusercontent.com/rogerbf/kelly-lists/c22d493bc357afd37e5f55d290fa1b20efaa261c/source/russian.json" }]), sentences(LANG, 14, "en-ru")],
   parsers: { levels: levelList },
   textFiles: ["levels"],

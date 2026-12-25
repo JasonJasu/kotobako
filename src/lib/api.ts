@@ -1,5 +1,11 @@
+import { answerHere, preview } from "./preview";
+
 // fetch + JSON, throwing the server's error message when a request fails
 export async function api<T = any>(path: string, method = "GET", body?: unknown): Promise<T> {
+  return (preview.on ? answerHere(path, method, body, ask) : null) ?? ask(path, method, body);
+}
+
+async function ask(path: string, method = "GET", body?: unknown): Promise<any> {
   const res = await fetch(path, {
     method,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },

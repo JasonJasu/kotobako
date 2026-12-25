@@ -274,7 +274,7 @@
       {#if message}<button class="disc-err" onclick={() => message = ''}>{message} ✕</button>{/if}
       <button class="disc-btn" onclick={undo} disabled={!canUndo} title="Take back the last answer (U)">↶ Undo</button>
       {#if practice}<button class="disc-btn" onclick={() => setPractice(false)}>Stop practice</button>
-      {:else}<button class="disc-btn" onclick={discover} disabled={discovering || !app.deckId}>{#if discovering}<span class="spin">✦</span> …{:else}✦ Discover{/if}</button>{/if}
+      {:else if !app.preview}<button class="disc-btn" onclick={discover} disabled={discovering || !app.deckId}>{#if discovering}<span class="spin">✦</span> …{:else}✦ Discover{/if}</button>{/if}
     </div>
   </div>
 

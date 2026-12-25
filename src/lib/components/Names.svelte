@@ -34,7 +34,7 @@
         <a href={address(n.word)}><span class="jp word">{n.word}</span>{#if n.reading !== n.word}{' '}<span class="jp reading">{n.reading}</span>{/if}</a>
         <span class="gloss">{n.meaning}{#if n.kinds.length}<small>{n.kinds.join(', ')}</small>{/if}</span>
         <button class="btn" aria-label="Listen to {n.reading}" title="Listen" onclick={() => playWord(n.word, 'Japanese', n.reading).catch(() => { error = 'No audio available'; })}><SpeakerIcon /></button>
-        {#if app.deck?.language === 'Japanese'}<button class="btn" disabled={!!state} aria-label="Save {n.word}, {n.reading}" onclick={() => save(n)}>{state === 'saved' ? '✓ Saved' : state ? 'Saving…' : 'Save'}</button>{/if}
+        {#if app.deck?.language === 'Japanese' && !app.preview}<button class="btn" disabled={!!state} aria-label="Save {n.word}, {n.reading}" onclick={() => save(n)}>{state === 'saved' ? '✓ Saved' : state ? 'Saving…' : 'Save'}</button>{/if}
       </li>
     {/each}
   </ul>

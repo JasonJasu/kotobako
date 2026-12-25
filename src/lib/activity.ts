@@ -1,7 +1,10 @@
+import { preview } from "./preview";
+
 // Sends what was done to the activity record. Nothing is kept while recording is off in Settings.
 type Event = { kind: "time" | "listen" | "kanji" | "missed"; detail: string; language?: string; seconds?: number };
 
 export function record(...events: Event[]) {
+  if (preview.on) return;
   // keepalive lets it finish while the page is closing
   fetch("/api/activity", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ events }) }).catch(() => {});
 }

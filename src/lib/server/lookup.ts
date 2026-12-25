@@ -93,11 +93,11 @@ export async function difficulty(word: string, lang: string, common: boolean, le
 }
 
 // The examples of an entry: short sentences, long ones, which are often from old books, and what isn't a sentence to learn from:
-// pieces such as "в Росси́и", lines of a poem, quotes with an editor's notes, and those in Latin letters where the language has its own
+// pieces such as "в Росси́и", lines of a poem, quotes with an editor's notes, patterns such as "X me gusta", and those in Latin letters where the language has its own
 function byEase(examples: Example[], lang: string): { short: Example[]; long: Example[]; pieces: Example[] } {
   const { explainsItself, latin, unspaced } = language(lang), short: Example[] = [], long: Example[] = [], pieces: Example[] = [];
   for (const x of examples) {
-    const text = x.text.trim(), whole = (x.en || explainsItself) && (unspaced || text.split(/\s+/).length > 2) && !/^\p{Ll}|[[\]\n]| \/ /u.test(text) && (latin || /[^\x00-\x7F]/.test(text));
+    const text = x.text.trim(), whole = (x.en || explainsItself) && (unspaced || text.split(/\s+/).length > 2) && !/^\p{Ll}|[[\]\n]| \/ |^X /u.test(text) && (latin || /[^\x00-\x7F]/.test(text));
     (!whole ? pieces : text.length > 80 ? long : short).push(x);
   }
   return { short, long, pieces };

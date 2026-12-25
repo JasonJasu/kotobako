@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getContext } from 'svelte';
   import HoverAudio from './HoverAudio.svelte';
   import Pitch from './Pitch.svelte';
   import Sentence from './Sentence.svelte';
@@ -12,6 +13,7 @@
     hint?: string; onreview: (q: Quality) => void; onhint: () => void; onedit: (note: boolean) => void; onlookup: (e: MouseEvent, word: string) => void;
   } = $props();
 
+  const app: any = getContext('app');
   const GRADES: [Quality, string, string][] = [[AGAIN, 'Again', 'again'], [HARD, 'Hard', 'hard'], [GOOD, 'Good', 'good'], [EASY, 'Easy', 'easy']];
   const COLORS: Record<string, string> = {
     noun: 'blue', verb: 'maroon', adjective: 'green', adverb: 'yellow', expression: 'mauve',
@@ -177,8 +179,10 @@
           </div>
           <div class="easier-row">
             {#if !hint && card.language === 'Japanese' && /[\u4E00-\u9FFF]/.test(card.word)}<button class="easier-btn" onclick={onhint}>Kanji hint</button>{/if}
-            {#if !card.notes}<button class="easier-btn" onclick={() => onedit(true)}>Add note</button>{/if}
-            <button class="easier-btn" onclick={() => onedit(false)}>Edit</button>
+            {#if !app.preview}
+              {#if !card.notes}<button class="easier-btn" onclick={() => onedit(true)}>Add note</button>{/if}
+              <button class="easier-btn" onclick={() => onedit(false)}>Edit</button>
+            {/if}
           </div>
           <div class="rev-btns">
             {#each GRADES as [quality, label, cls], i}

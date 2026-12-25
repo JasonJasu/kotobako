@@ -28,6 +28,7 @@ export type Arranged = Pick<Entry, "word" | "reading" | "jlpt" | "word_class" | 
 
 export interface LanguageRules {
   packs: Pack[]; // its dictionaries
+  samples?: string; // twelve everyday words, for the deck to try in the public preview: much the same things in every language
   parsers?: Record<string, Parser>; // for files in a format of their own, by the name of the format
   textFiles?: string[]; // the formats that don't come as .gz
 

@@ -145,6 +145,7 @@ async function explain(senses: string[]): Promise<string[]> {
 }
 
 export const chinese: LanguageRules = {
+  samples: "吃 水 朋友 大 书 睡觉 狗 漂亮 学校 写 树 新",
   arrange: (form, entries) => usualFirst(USUAL_MEANING, form, entries) ?? entries,
   packs: [{
     id: "cc-cedict",

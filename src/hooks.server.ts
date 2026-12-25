@@ -4,13 +4,16 @@ import type { Handle, HandleServerError } from "@sveltejs/kit/hooks";
 import { isAllowed, isCrossSite } from "#lib/server/auth.ts";
 import { dailyBackup, getDB, initializeDB } from "#lib/server/db.ts";
 import { autoUpdate } from "#lib/server/dictionary-updates.ts";
+import { inTurn, PREVIEW, refuse } from "#lib/server/preview.ts";
+import { makeSampleDecks } from "#lib/server/sample-decks.ts";
 import { saveSecondBackup, secondBackup } from "#lib/server/second-backup.ts";
 import { startVoice } from "#lib/languages/japanese/server/voice.ts";
 
 let lastRequest = Date.now();
 
-if (!building) {
-  await initializeDB(getDB());
+if (!building) await initializeDB(getDB());
+if (!building && PREVIEW) await makeSampleDecks(); // there is nothing to back up, and dictionaries don't change by themselves
+else if (!building) {
   startVoice().catch((e) => console.error("[voice]", e.message)); // ready a few seconds later
   const daily = async () => {
     await dailyBackup().catch((e) => console.error("[backup]", e.message));
@@ -27,6 +30,7 @@ if (!building) {
 export const handle: Handle = async ({ event, resolve }) => {
   lastRequest = Date.now();
   if (isCrossSite(event.request)) return json({ error: "Blocked a request from another website" }, { status: 403 });
+  if (PREVIEW) return refuse(event) ?? inTurn(event, () => resolve(event)); // no password: nobody can change anything
   const { pathname } = event.url;
   if (pathname !== "/login" && pathname !== "/api/login" && !(await isAllowed(event))) {
     if (pathname.startsWith("/api/")) return json({ error: "Please sign in again" }, { status: 401 });
@@ -39,5 +43,5 @@ export const handle: Handle = async ({ event, resolve }) => {
 export const handleError: HandleServerError = ({ error, kind, event }) => {
   if (kind !== "unknown") return;
   console.error(`[${event.request.method} ${event.url.pathname}]`, error);
-  return { message: "Something went wrong in Kotobako. The window it runs in shows the details." };
+  return { message: PREVIEW ? "Something went wrong. Try again in a moment." : "Something went wrong in Kotobako. The window it runs in shows the details." };
 };

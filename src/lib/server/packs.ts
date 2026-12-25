@@ -11,6 +11,7 @@ export interface Pack {
   extra?: boolean; // adds to a dictionary instead of being one
   levels?: boolean; // says how hard words are
   strokes?: boolean; // says how characters are written
+  personal?: boolean; // may not be passed on, so a public preview leaves it out
   sources: Source[];
 }
 

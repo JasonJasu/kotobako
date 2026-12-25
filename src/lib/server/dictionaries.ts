@@ -14,6 +14,7 @@ import { rules } from "#lib/languages/server.ts";
 import { DICT_DB_PATH, getDictDB } from "./dict-db";
 import { PackWriter } from "./pack-writer";
 import type { Pack, Source } from "./packs";
+import { PREVIEW } from "./preview";
 import { easiest, sentencePairs } from "./sentences";
 import { unzip } from "./unzip";
 import { wiktionary } from "./wiktionary";
@@ -37,7 +38,7 @@ export async function listPacks(now = Date.now() / 1000) {
       ...pack, installed: !!row, entries: Number(row?.entries ?? 0), installing: installing.has(pack.id),
       changes, current, large: pack.downloadMB > LARGE, old: !!row && changes && now - current > REMIND_AFTER,
     };
-  });
+  }).filter((p) => !PREVIEW || (p.installed && !p.personal));
 }
 
 export async function installedLanguages(): Promise<string[]> {
