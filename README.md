@@ -1,8 +1,12 @@
 # Kotobako 言箱
 
-A dictionary and flashcard app for learning vocabulary, running on your own computer. Look up a word, save it to a deck, and Kotobako brings it back for review until you remember it.
+A language-wide dictionary and flashcard app for learning vocabulary, running on your own rig. Look up a word, save it to a deck, and Kotobako brings it back; its like anki!
 
-It is made for **Japanese** first, and also works with English, German, Indonesian, Chinese, Korean, French, Spanish, Russian and Ukrainian.
+It was made for Japanese at first, but then eh, lets make it works with English, German, Indonesian, Chinese, Korean, French, Spanish, Russian and Ukrainian. Might as well LOL
+
+This was a fork of a kotoba project from a friend [Andrew Y](https://github.com/YushchenkoAndrew), his version was that a flashcard app wired to a local LLM, and let it look up for everything for you.
+I advocate for the use-llm-only-when-you-need-it association, so I stripped them and replaced it with actual dictionaries open for personal use. Though, it will take some space, its entirely
+worth it. I am not bringing a whole entire walking translator to a reading session, kek.
 
 - **Private:** no account, and your cards stay on your computer.
 - **Offline:** once a dictionary is installed, looking up words and studying need no internet.
@@ -30,7 +34,7 @@ npm install
 npm start
 ```
 
-Then open http://localhost:3456. The first start needs internet and takes a few minutes, because it fetches the parts Kotobako is built from. There is nothing else to set up: Kotobako makes its own database. Close the window it runs in to stop it.
+Then open <http://localhost:3456>. The first start needs internet and takes a few minutes, because it fetches the parts Kotobako is built from. There is nothing else to set up: Kotobako makes its own database. Close the window it runs in to stop it.
 
 ## Your first deck
 
@@ -96,18 +100,18 @@ The fourth page in the menu follows the language of your deck. You can hear ever
 
 Each dictionary is a separate add-on under **Dictionary → Dictionaries**. You can install, update or remove any of them without losing cards.
 
-| Language | Download | Notes |
-| --- | --- | --- |
-| Japanese | 16 MB | Includes JLPT levels. Add-ons: names (14 MB), pitch accent (3 MB), stroke order and kanji parts (4 MB), similar words (49 MB), explanations in Japanese (67 MB), more example sentences (7 MB) |
-| English | 534 MB | Meanings in English. Forms lead to their word: went → go. Add-on: more example sentences (7 MB) |
-| German | 99 MB | Articles and plurals (das Haus, die Häuser), split verbs (steht … auf → aufstehen), long words taken apart, and typing without ä, ö, ü or ß. Add-on: example sentences (10 MB) |
-| Indonesian | 11 MB | Prefixes, endings and doubled words: bukunya → buku. Add-on: example sentences (under 1 MB) |
-| Chinese | 4 MB | Everyday readings and meanings first. Simplified and traditional. Add-ons: stroke order (26 MB) and example sentences (2 MB) |
-| Korean | 22 MB | Finds words with their endings: 학교에서 → 학교. Words it lacks are taken apart: 공연하다 → 공연 + 하다. Add-on: example sentences (under 1 MB, only a few thousand) |
-| French | 59 MB | Finds words without their accents, and after l' and qu'. Answers may leave accents out too. Articles: la maison, l'eau (f), le cheval, les chevaux. Add-on: example sentences (8 MB) |
-| Spanish | 103 MB | Finds words without their accents, and answers may leave them out too. Articles: la casa, el agua (f). Add-on: example sentences (7 MB) |
-| Russian | 91 MB | Finds forms of words, with or without stress marks. Add-on: example sentences (14 MB) |
-| Ukrainian | 37 MB | The same, and typing without ґ or the apostrophe: сімя → сім'я. Add-on: example sentences (4 MB) |
+| Language   | Download | Notes                                                                                                                                                                                          |
+| ---------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Japanese   | 16 MB    | Includes JLPT levels. Add-ons: names (14 MB), pitch accent (3 MB), stroke order and kanji parts (4 MB), similar words (49 MB), explanations in Japanese (67 MB), more example sentences (7 MB) |
+| English    | 534 MB   | Meanings in English. Forms lead to their word: went → go. Add-on: more example sentences (7 MB)                                                                                                |
+| German     | 99 MB    | Articles and plurals (das Haus, die Häuser), split verbs (steht … auf → aufstehen), long words taken apart, and typing without ä, ö, ü or ß. Add-on: example sentences (10 MB)                 |
+| Indonesian | 11 MB    | Prefixes, endings and doubled words: bukunya → buku. Add-on: example sentences (under 1 MB)                                                                                                    |
+| Chinese    | 4 MB     | Everyday readings and meanings first. Simplified and traditional. Add-ons: stroke order (26 MB) and example sentences (2 MB)                                                                   |
+| Korean     | 22 MB    | Finds words with their endings: 학교에서 → 학교. Words it lacks are taken apart: 공연하다 → 공연 + 하다. Add-on: example sentences (under 1 MB, only a few thousand)                           |
+| French     | 59 MB    | Finds words without their accents, and after l' and qu'. Answers may leave accents out too. Articles: la maison, l'eau (f), le cheval, les chevaux. Add-on: example sentences (8 MB)           |
+| Spanish    | 103 MB   | Finds words without their accents, and answers may leave them out too. Articles: la casa, el agua (f). Add-on: example sentences (7 MB)                                                        |
+| Russian    | 91 MB    | Finds forms of words, with or without stress marks. Add-on: example sentences (14 MB)                                                                                                          |
+| Ukrainian  | 37 MB    | The same, and typing without ґ or the apostrophe: сімя → сім'я. Add-on: example sentences (4 MB)                                                                                               |
 
 Levels are small add-ons of their own, up to 3 MB: HSK 1–9 for Chinese, A1–C2 for English, French and Russian, A1–C1 for Spanish and Ukrainian, A1–B1 for German, and three levels for Korean. Indonesian has no free list, so its words are ordered by how often they are used.
 
@@ -119,13 +123,13 @@ Kotobako reminds you when a dictionary is over three months old, or can update t
 
 ## Shortcuts
 
-| Key | Action |
-| --- | --- |
-| Arrow keys | Choose a card |
-| Space | Flip |
-| 1 2 3 4 | Again, Hard, Good, Easy |
-| U | Undo the last answer |
-| P | Play the word |
+| Key        | Action                  |
+| ---------- | ----------------------- |
+| Arrow keys | Choose a card           |
+| Space      | Flip                    |
+| 1 2 3 4    | Again, Hard, Good, Easy |
+| U          | Undo the last answer    |
+| P          | Play the word           |
 
 ## Use it on your phone
 
@@ -142,11 +146,11 @@ If the page doesn't load, allow Node.js on private networks in your firewall. Tr
 
 ## Your data
 
-| File | Contents |
-| --- | --- |
-| `kotobako.db` | Decks, cards, review history and settings |
-| `dictionaries.db` | Installed dictionaries, which can be downloaded again |
-| `backups/` | Copies made automatically every day (the last 20), and before an upgrade or a restore (the last 20) |
+| File              | Contents                                                                                            |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| `kotobako.db`     | Decks, cards, review history and settings                                                           |
+| `dictionaries.db` | Installed dictionaries, which can be downloaded again                                               |
+| `backups/`        | Copies made automatically every day (the last 20), and before an upgrade or a restore (the last 20) |
 
 - **Back up everything:** **Settings → Backup** saves everything in one file and restores it. Keep a copy on another device, because the automatic copies are on the same disk.
 - **Second backup folder:** under **Settings → Backup**, Kotobako can also keep the last 20 daily copies on another drive or in a cloud folder. Those leave out the password.
@@ -171,12 +175,12 @@ The password is required here, because Kotobako can't tell your computer from ot
 
 The image has no decks, cards or dictionaries in it: those are in the volume `kotobako-data`, which stays on your computer. Everyone who runs the image starts empty and chooses their own password.
 
-| Variable | Meaning | Default |
-| --- | --- | --- |
-| `PORT`, `HOST` | Where to listen | `3456` (`3000` in Docker), `0.0.0.0` |
-| `DB_PATH`, `DICT_DB_PATH` | Database files | next to the app (`/data` in Docker) |
-| `KOTOBAKO_PASSWORD` | Password, unless one is set in Settings | none |
-| `VOICE_ENGINE` | COEIROINK folder, instead of `voice-engine.txt` | none |
+| Variable                  | Meaning                                         | Default                              |
+| ------------------------- | ----------------------------------------------- | ------------------------------------ |
+| `PORT`, `HOST`            | Where to listen                                 | `3456` (`3000` in Docker), `0.0.0.0` |
+| `DB_PATH`, `DICT_DB_PATH` | Database files                                  | next to the app (`/data` in Docker)  |
+| `KOTOBAKO_PASSWORD`       | Password, unless one is set in Settings         | none                                 |
+| `VOICE_ENGINE`            | COEIROINK folder, instead of `voice-engine.txt` | none                                 |
 
 ## Development
 
@@ -191,13 +195,13 @@ npm run zip     # kotobako.zip, to give to someone: the last commit, without you
 
 Built with [SvelteKit](https://svelte.dev), TypeScript and SQLite.
 
-| Folder | Contents |
-| --- | --- |
-| `src/routes` | Pages, and the API under `api/` |
-| `src/lib/components` | Parts of the pages |
-| `src/lib/languages` | One folder per language: its dictionaries, writing, grammar and look-up rules |
-| `src/lib/server` | Look-ups, installing dictionaries, studying and backups, for every language |
-| `tests` | Tests |
+| Folder               | Contents                                                                      |
+| -------------------- | ----------------------------------------------------------------------------- |
+| `src/routes`         | Pages, and the API under `api/`                                               |
+| `src/lib/components` | Parts of the pages                                                            |
+| `src/lib/languages`  | One folder per language: its dictionaries, writing, grammar and look-up rules |
+| `src/lib/server`     | Look-ups, installing dictionaries, studying and backups, for every language   |
+| `tests`              | Tests                                                                         |
 
 To add a language that has a Wiktionary dictionary on [kaikki.org](https://kaikki.org):
 
