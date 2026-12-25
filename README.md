@@ -2,11 +2,15 @@
 
 A language-wide dictionary and flashcard app for learning vocabulary, running on your own rig. Look up a word, save it to a deck, and Kotobako brings it back; its like anki!
 
-It was made for Japanese at first, but then eh, lets make it works with English, German, Indonesian, Chinese, Korean, French, Spanish, Russian and Ukrainian. Might as well LOL
+**[Try the preview](https://kotobako.nightpotatou.uk)**: look up words and study a sample deck, nothing to install. It doesn't save anything; for your own decks, [run it yourself](#start).
 
 This was a fork of a kotoba project from a friend [Andrew Y](https://github.com/YushchenkoAndrew), his version was that a flashcard app wired to a local LLM, and let it look up for everything for you.
 I advocate for the use-llm-only-when-you-need-it association, so I stripped them and replaced it with actual dictionaries open for personal use. Though, it will take some space, its entirely
 worth it. I am not bringing a whole entire walking translator to a reading session, kek.
+
+Everyday, there is always moments when I need to double check words in some languages, that turned into a jumbles of open tabs. I was hoping to compile all those tabs into one; what
+I'm trying to achieve with Kotobako. It was made for Japanese, English, and Bahasa Indonesia at first, but then eh, lets make it works with German, Chinese, Korean, French, Spanish, Russian
+and Ukrainian. Might as well LOL.
 
 - **Private:** no account, and your cards stay on your computer.
 - **Offline:** once a dictionary is installed, looking up words and studying need no internet.
@@ -175,25 +179,25 @@ The password is required here, because Kotobako can't tell your computer from ot
 
 The image has no decks, cards or dictionaries in it: those are in the volume `kotobako-data`, which stays on your computer. Everyone who runs the image starts empty and chooses their own password.
 
-| Variable                  | Meaning                                         | Default                              |
-| ------------------------- | ----------------------------------------------- | ------------------------------------ |
-| `PORT`, `HOST`            | Where to listen                                 | `3456` (`3000` in Docker), `0.0.0.0` |
-| `DB_PATH`, `DICT_DB_PATH` | Database files                                  | next to the app (`/data` in Docker)  |
-| `KOTOBAKO_PASSWORD`       | Password, unless one is set in Settings         | none                                 |
-| `VOICE_ENGINE`            | COEIROINK folder, instead of `voice-engine.txt` | none                                 |
-| `VOICEVOX_URL`            | Address of a VOICEVOX engine                    | none                                 |
-| `VOICEVOX_STYLE`          | Number of the one VOICEVOX voice to use         | all of them, to choose in Settings   |
-| `ONLINE_VOICE`            | `off` to never fetch audio from Google Translate | on                                  |
-| `KOTOBAKO_PREVIEW`        | `1` for a public preview, see below             | off                                  |
+| Variable                  | Meaning                                          | Default                              |
+| ------------------------- | ------------------------------------------------ | ------------------------------------ |
+| `PORT`, `HOST`            | Where to listen                                  | `3456` (`3000` in Docker), `0.0.0.0` |
+| `DB_PATH`, `DICT_DB_PATH` | Database files                                   | next to the app (`/data` in Docker)  |
+| `KOTOBAKO_PASSWORD`       | Password, unless one is set in Settings          | none                                 |
+| `VOICE_ENGINE`            | COEIROINK folder, instead of `voice-engine.txt`  | none                                 |
+| `VOICEVOX_URL`            | Address of a VOICEVOX engine                     | none                                 |
+| `VOICEVOX_STYLE`          | Number of the one VOICEVOX voice to use          | all of them, to choose in Settings   |
+| `ONLINE_VOICE`            | `off` to never fetch audio from Google Translate | on                                   |
+| `KOTOBAKO_PREVIEW`        | `1` for a public preview, see below              | off                                  |
 
 ## A public preview
 
-To let others try Kotobako on a website, run it as a preview. Visitors can look words up, read the grammar and writing pages, and study a sample deck of each language. Their answers stay in their own browser tab. The server refuses everything that would save or change something, limits how much one visitor can ask, and never opens your cards: it keeps its sample decks in a file of its own, `preview.db`.
+To let others try Kotobako on a website, run it as a preview. Visitors can look words up, read the grammar and writing pages, and study a sample deck of each language. Their answers stay in their own browser tab. The server refuses everything that would save or change something, limits how much one visitor can ask, and never opens your cards: it keeps its sample decks in a file of its own, `preview.db`. See it running at <https://kotobako.nightpotatou.uk>.
 
 `compose.preview.yaml` sets it up with Docker, also on a small ARM server:
 
 1. Make the folder `preview-data` next to it, and copy `dictionaries.db` from a Kotobako that isn't running into it. That decides which languages the preview has.
-2. Start it, and look at http://your-server:3000:
+2. Start it, and look at <http://your-server:3000>:
 
    ```sh
    docker compose -f compose.preview.yaml up -d --build
@@ -240,7 +244,7 @@ A language works with just that. When it needs rules of its own, such as finding
 
 ## Licence
 
-Kotobako is © 2026 Jason, under the [MIT licence](LICENSE): you may use, change and share it, as long as you keep that notice with it.
+Kotobako is under the [MIT licence](LICENSE): you may use, change and share it, as long as you keep that notice with it.
 
 This covers Kotobako itself, not the dictionaries, word lists, stroke drawings and voices it can use. Those keep their own licences, listed below. The level lists for French, Spanish, Russian and Ukrainian are for non-commercial use only, and the German ones may not be passed on, so share Kotobako without your `dictionaries.db`.
 
@@ -248,7 +252,7 @@ One file in Kotobako itself contains dictionary text: [first-meanings.json](src/
 
 ## Credits
 
-Kotobako stands on other people's work. Dictionaries are downloaded from their sources and keep their own licences.
+Kotobako stands on other people's work. Dictionaries are downloaded from their sources and keep their own licences. And again, this was built from [Andrew Y](https://github.com/YushchenkoAndrew)'s fork.
 
 ### Dictionaries
 
