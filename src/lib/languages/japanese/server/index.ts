@@ -10,7 +10,7 @@ import { packs } from "./packs";
 import { parsers, textFiles } from "./parsers";
 import { annotate, conjugation, present } from "./present";
 import { getJapaneseReading } from "./reading";
-import { baseForm, searchRomaji, soundsLike } from "./search";
+import { baseForm, readTheSame, searchRomaji, soundsLike } from "./search";
 import { similarWords } from "./similar";
 import { contentWords, findInSentence, findWords, wordParts, wordsIn } from "./text";
 import { speak } from "./voice";
@@ -27,6 +27,7 @@ export const japanese: LanguageRules = {
   parts: async (word, suggestions) => (suggestions.length && /^[\u3040-\u30FF]{1,7}$/.test(word) ? [] : wordParts(word)),
   similar: similarWords,
   soundsLike,
+  alike: async (typed, word) => ((await baseForm(typed, true, true)) === typed ? [] : readTheSame(typed, word)),
   neighbours,
   names: { find: findNames, card: nameCard },
   searchTyped: searchRomaji,

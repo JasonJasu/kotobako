@@ -4,7 +4,7 @@ import { getDB } from "./db";
 import { getDictDB, type Example } from "./dict-db";
 import { installedLanguages } from "./dictionaries";
 import { levelOf } from "./levels";
-import { findEntries, formOf, isForm, listed, type EnglishMatch, type FoundWord } from "./entries";
+import { arranged, findEntries, formOf, isForm, listed, type EnglishMatch, type FoundWord } from "./entries";
 import { byAccents, byLetters, language, LANGUAGES, levelDifficulty, levelName } from "#lib/languages/index.ts";
 import { rules } from "#lib/languages/server.ts";
 import { sentencesWith } from "./sentences";
@@ -110,12 +110,12 @@ export async function lookup(word: string, lang: string, entryId = 0, typed = fa
   const asked = entryId && (await db.execute({ sql: "SELECT 1 FROM forms WHERE language=? AND form=? AND entry_id=?", args: [lang, word, entryId] })).rows.length;
   const base = asked ? word : await findBaseForm(word, lang, true, typed);
   if (!base) return null;
-  const { arrange, explain, heading, marksCommon, related, sentences = sentencesWith } = rules(lang);
+  const { explain, heading, marksCommon, related, sentences = sentencesWith } = rules(lang);
   const all = (await db.execute({
     sql: "SELECT e.*, f.reading, f.rank FROM forms f JOIN entries e ON e.id=f.entry_id WHERE f.language=? AND f.form=? ORDER BY f.rank, e.id", args: [lang, base],
   })).rows as any[];
-  const rows = arrange?.(base, all) ?? all;
-  const [top, ...rest] = [...rows.filter((r) => Number(r.id) === entryId), ...rows.filter((r) => Number(r.id) !== entryId)].slice(0, 6);
+  const rows = arranged(lang, base, all);
+  const [top, ...rest] = [...rows.filter((r) => Number(r.id) === entryId), ...rows.filter((r) => Number(r.id) !== entryId)].slice(0, 12);
   const shown = (typed && heading?.(base, top.word)) || base;
   const listedSenses: string[] = JSON.parse(top.senses).slice(0, 5);
   const senses = (await explain?.(listedSenses)) ?? listedSenses;

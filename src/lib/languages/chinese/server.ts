@@ -9,7 +9,8 @@ import { commonness, searchPinyin } from "./search";
 import { sentencePairs, sentencesWith } from "./sentences";
 import { strokeOrder, traditionalStrokes } from "./strokes";
 import { toneMark } from "./tones";
-import { USUAL } from "./usual";
+import { usualFirst } from "../shared";
+import { USUAL, USUAL_MEANING } from "./usual";
 
 const MAX_WORD = 8;
 const MAX_JOIN = 3;
@@ -144,6 +145,7 @@ async function explain(senses: string[]): Promise<string[]> {
 }
 
 export const chinese: LanguageRules = {
+  arrange: (form, entries) => usualFirst(USUAL_MEANING, form, entries) ?? entries,
   packs: [{
     id: "cc-cedict",
     language: "Chinese",

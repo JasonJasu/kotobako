@@ -1,12 +1,13 @@
 // English forms: went → go, but building is also a word of its own (see ./forms).
-import { baseWords, findEntries, firstEntry, formOf, inLists, listed, pointsTo } from "#lib/server/entries.ts";
+import { getDictDB } from "#lib/server/dict-db.ts";
+import { baseWords, explain, findEntries, firstEntry, formOf, inLists, listed, pointsTo } from "#lib/server/entries.ts";
 import { levels, sentences, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel, cells } from "../levels";
 import type { LanguageRules } from "../server";
 import { capital, smallLetters } from "../shared";
 import { GRAMMAR } from "./grammar";
-import { formMeans } from "./forms";
+import { formMeans, isIrregular } from "./forms";
 import { ALSO_WORDS, NAMES } from "./names";
 import { arrange } from "./usual";
 
@@ -46,9 +47,10 @@ function spellings(small: string): string[] {
   return [...new Set(all)].filter((w) => w !== small);
 }
 
-async function baseForm(typed: string): Promise<string | null> {
-  if (NAMES.has(typed) && (await listed(typed, LANG)) === typed) return typed; // Laos isn't the plural of Lao
-  const word = await smallLetters(typed, LANG), found = await known(word);
+// `exact` when someone looks it up: swimming is the sport then, and in a text it is a form of swim
+async function baseForm(typed: string, _guess = true, exact = false): Promise<string | null> {
+  if ((NAMES.has(typed) || (exact && ALSO_WORDS.has(typed))) && (await listed(typed, LANG)) === typed) return typed; // Laos isn't the plural of Lao
+  const word = await smallLetters(typed, LANG, (w) => NAMES.has(w) || ALSO_WORDS.has(w)), found = await known(word, exact);
   if (word !== word.toLowerCase()) return found ?? known(asName(word));
   for (const name of spellings(word)) {
     if (found && ALSO_WORDS.has(name)) continue;
@@ -58,11 +60,18 @@ async function baseForm(typed: string): Promise<string | null> {
   return found;
 }
 
-async function known(word: string): Promise<string | null> {
+async function known(word: string, exact = false): Promise<string | null> {
   const form = await listed(word, LANG);
   if (!form) return formOf(word, LANG);
   const [base] = await baseWords(form, LANG);
-  return base && formMeans(form, base) === "base" ? base : form;
+  return base && formMeans(form, base) === "base" && !(exact && !isIrregular(form) && (await isListedItself(form, base))) ? base : form;
+}
+
+// amusing and marketing are words themselves. But trying, a hard adjective, is a form of try, an easy verb, before it is "annoying".
+async function isListedItself(form: string, base: string): Promise<boolean> {
+  const { rows } = await (await getDictDB()).execute({ sql: "SELECT word, MIN(level) level FROM levels WHERE language=? AND word IN (?,?) GROUP BY word", args: [LANG, form, base] });
+  const level = new Map(rows.map((r) => [String(r.word), Number(r.level)]));
+  return level.has(form) && (!level.has(base) || level.get(form)! <= level.get(base)! + 1 || (await findEntries([form], LANG)).get(form)?.[0].word_class === "noun");
 }
 
 // june is the month, and not "to rush"; mr is a title, and not a millirem. But may and miss are ordinary words.
@@ -85,6 +94,7 @@ export const english: LanguageRules = {
   textFiles: ["levels"],
   grammar: GRAMMAR,
   baseForm,
+  explain: (senses) => explain(senses, LANG), // "Alternative spelling of judgment: The act of judging."
   async related(word, base) {
     const lower = word.toLowerCase();
     const own = base !== word && base.toLowerCase() !== lower ? await firstEntry(lower, LANG) : undefined;

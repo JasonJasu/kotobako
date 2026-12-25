@@ -1,5 +1,7 @@
 // Words that sound the same, typed in kana: きのう is 昨日 before 機能
 import type { Arranged } from "../../server";
+import { usualFirst } from "../../shared";
+import { USUAL_MEANING } from "./usual";
 
 // How likely each is meant. The dictionary's rank says whether a word is usually written in kana (below 5) or in kanji (5 to 6),
 // and how often it is in newspapers; other spellings and rare words come from 10 on. Its JLPT level says how early it is learnt.
@@ -14,6 +16,11 @@ function points({ rank, jlpt, word_class }: Arranged): number {
 }
 
 export function arrange<T extends Arranged>(form: string, entries: T[]): T[] {
+  const all = byLikelihood(form, entries);
+  return usualFirst(USUAL_MEANING, form, all) ?? all;
+}
+
+function byLikelihood<T extends Arranged>(form: string, entries: T[]): T[] {
   if (entries.length < 2 || !/^[\u3041-\u309Fー]+$/.test(form)) return entries;
   // Those written in kana stay in their order: あの is "that" before "um"
   const read = entries.filter((e) => e.reading === form), kana = Math.max(...read.filter((e) => e.rank < 5).map(points));

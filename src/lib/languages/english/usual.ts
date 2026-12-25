@@ -118,6 +118,17 @@ face|(anatomy)|the front of the head
 fast|(dated) Firmly|quick; moving or happening at high speed
 fix|(obsolete) To pierce|to repair; to make something stay in its place
 focus|(optics)|what gets the most attention
+guy||(informal) a man; (in the plural) people
+place||a particular spot, building, town or area; to put
+serve||to give people food or drink; to work for; to be useful
+capital||the city with the government of a country; money for a business; a large letter such as A
+solution||the answer to a problem; a liquid with something dissolved in it
+final||last; the last game of a competition
+view||what can be seen from a place; an opinion
+strike||to hit; to stop work as a protest
+cook||to prepare food by heating it; a person who does so
+fly||to move through the air; a small insect
+corn||maize, a tall plant with yellow seeds; (UK) any grain, such as wheat
 google|To search for|to look for something on the internet
 globe|(medicine)|a ball with a map of the world on it; the world
 gold|(chemistry)|a yellow metal that costs a lot

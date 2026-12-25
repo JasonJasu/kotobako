@@ -1,12 +1,13 @@
 // Names that people learn like other words: countries, cities, feasts and planets. The dictionaries leave out most names.
 // These are kept, and come first when typed in small letters: paris is the city, and not a form of pari, "bet".
-import { findEntries, pointsTo, type FoundWord } from "#lib/server/entries.ts";
+import { findEntries, isForm, pointsTo, type FoundWord } from "#lib/server/entries.ts";
 
 // Function declarations, because this file and the languages import each other
 export function nameList(text: string): string[] { return text.trim().split(/\s*[,\n]\s*/).filter(Boolean); }
 function bare(word: string): string { return word.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(); }
 
 export interface Names {
+  has(word: string): boolean;
   keeps(e: { word: string; pos: string }): boolean; // whether an entry of the dictionary is one of them
   typed(word: string, exact?: boolean): Promise<string | null>; // the name someone means. `exact` when a capital is meant as one, and isn't just the start of a sentence
   loose(word: string): string[]; // how a name typed without its capitals or accents may be written: etats-unis, new-york
@@ -19,9 +20,11 @@ export function everydayNames(lang: string, names: string, alsoWords = ""): Name
   const small = new Map([...first].map((name) => [name.toLowerCase(), name])), plain = new Map([...first].map((name) => [bare(name), name]));
   const inDictionary = async (name: string) => (await findEntries([name], lang)).get(name)?.find((e) => e.word === name);
   return {
+    has: (word) => first.has(word) || also.has(word),
     keeps: ({ word, pos }) => pos === "name" && (first.has(word) || also.has(word)),
     async typed(word, exact = false) {
-      const name = first.has(word) || (exact && also.has(word)) ? word : small.get(word.toLowerCase());
+      let name = first.has(word) || (exact && also.has(word)) ? word : small.get(word.toLowerCase());
+      if (!name && plain.has(bare(word)) && !(await isForm(word, lang)) && !(await isForm(word.toLowerCase(), lang))) name = plain.get(bare(word)); // peru, paques
       return name && (await inDictionary(name)) ? name : null;
     },
     loose(word) {

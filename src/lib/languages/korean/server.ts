@@ -1,9 +1,11 @@
 // Korean: endings that say what a noun does in the sentence are written on to it, as in 학교에서.
-import { baseWords, explain, findEntries, isForm, type BaseRow, type Entry, type WordPart } from "#lib/server/entries.ts";
+import { getDictDB } from "#lib/server/dict-db.ts";
+import { baseWords, explain, findEntries, isForm, keep, type BaseRow, type Entry, type WordPart } from "#lib/server/entries.ts";
 import { levels, sentences, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import type { LanguageRules } from "../server";
 import { everydayRank, isPlace, oldLast, relatedForms, usualFirst } from "../shared";
+import type { Option } from "../spellings";
 import { wordsSpelled } from "../typed";
 import { GRAMMAR } from "./grammar";
 import { hangul } from "./latin";
@@ -192,6 +194,16 @@ const levelList: Parser = (line, w) => {
   if (level && !(kind === "고" && CITIES.has(word))) w.grade(word, "ABC".indexOf(level.trim()) + 1, Number(place) || 1e6); // names have no place
 };
 
+// The words by how the dictionary writes them in Latin letters: 밝히다 is balkida, which the rules for letters don't lead back to
+const byReading = () => keep("latin", LANG, async () => {
+  const words = new Map<string, string[]>();
+  for (const r of (await (await getDictDB()).execute({ sql: "SELECT DISTINCT form, reading FROM forms WHERE language=? AND reading IS NOT NULL", args: [LANG] })).rows) {
+    const key = String(r.reading).toLowerCase().replace(/[^a-z]/g, "");
+    words.set(key, [...(words.get(key) ?? []), String(r.form)]);
+  }
+  return words;
+});
+
 export const korean: LanguageRules = {
   packs: [wiktionary(LANG, 22), levels(LANG, "Word levels", "한국어 학습용 어휘 목록 © National Institute of Korean Language, KOGL Type 1",
     [{ url: "https://www.korean.go.kr/common/download.do?file_path=etcData&c_file_name=b73a8438-4713-4436-8481-ec26fd0dce2a_0.txt&o_file_name=words.txt", encoding: "euc-kr" }]), sentences(LANG, 1, "en-ko")],
@@ -200,7 +212,10 @@ export const korean: LanguageRules = {
   baseForm,
   arrange: (form, entries) => usualFirst(USUAL_MEANING, form, entries) ?? oldLast(entries),
   parts: wordParts,
-  searchTyped: (typed, guess) => wordsSpelled(hangul(typed), LANG, baseForm, guess),
+  searchTyped: async (typed, guess) => {
+    const read = ((await byReading()).get(typed.toLowerCase().replaceAll(" ", "")) ?? []).map((word): Option => [word, 0]);
+    return wordsSpelled([...read, ...hangul(typed).filter(([word]) => !read.some(([r]) => r === word))], LANG, baseForm, guess);
+  },
   related: (word, base) => relatedForms(word, base, LANG),
   explain: (senses) => explain(senses, LANG),
   grammar: GRAMMAR,

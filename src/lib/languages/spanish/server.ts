@@ -46,7 +46,7 @@ const prefer = mostUsed(LANG, (form, verb) => (form === verb.slice(0, -1) + "les
 async function baseForm(word: string, guess: boolean, exact = false): Promise<string | null> {
   const name = await NAMES.typed(word, exact);
   if (name) return name;
-  const found = await formOrWord(await smallLetters(word, LANG), LANG, AS_FORM, prefer);
+  const found = await formOrWord(await smallLetters(word, LANG, NAMES.has), LANG, AS_FORM, prefer);
   if (found || !guess) return found;
   const lower = word.toLowerCase(), spellings = [lower, ...withAccents(lower, ACCENTS)];
   return firstKnown([...NAMES.loose(lower), capital(lower), ...spellings, ...spellings.map(capital)], LANG, prefer);

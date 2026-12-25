@@ -184,6 +184,8 @@ The image has no decks, cards or dictionaries in it: those are in the volume `ko
 npm run dev     # development server on http://localhost:5173
 npm test        # tests, on temporary databases
 npm run check   # types
+npm run check:words    # looks up the words of all levels in the installed dictionaries, typed in every way (about 6 minutes)
+npm run first-meanings # works out from the example sentences which meaning of a word comes first
 npm run zip     # kotoba.zip, to give to someone: the last commit, without your cards or dictionaries
 ```
 

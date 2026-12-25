@@ -42,6 +42,7 @@ function isRegularForm(form: string, base: string): boolean {
 }
 
 // "base": the word it comes from is meant. "both": its own meaning is, but the base is worth a mention. "own": nothing to say.
+export const isIrregular = (form: string): boolean => IRREGULAR.has(form);
 export function formMeans(form: string, base: string): "base" | "both" | "own" {
   if (PLAIN.has(form)) return "own";
   if (IRREGULAR.has(form)) return "base";

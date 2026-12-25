@@ -59,11 +59,12 @@ const prefer = mostUsed(LANG, (form) => (/ions$/.test(form) ? Infinity : /(?:es|
 async function baseForm(word: string, guess: boolean, exact = false): Promise<string | null> {
   const name = await NAMES.typed(word.replaceAll("’", "'"), exact);
   if (name) return name;
-  const typed = await smallLetters(word.replaceAll("’", "'"), LANG);
+  const typed = await smallLetters(word.replaceAll("’", "'"), LANG, NAMES.has);
   const found = await formOrWord(typed, LANG, AS_FORM, prefer);
   if (found) return found;
   const inner = typed.replace(BEFORE, "").replace(AFTER, "");
-  if (inner !== typed) return baseForm(inner, guess);
+  const rest = inner !== typed ? await baseForm(inner, guess) : null; // c'est-a-dire has nothing to do with est
+  if (rest) return rest;
   if (!guess) return null;
   const lower = typed.toLowerCase();
   const spellings = [lower, lower.replaceAll("oe", "œ")].flatMap((w) => [w, ...withAccents(w, ACCENTS)]);

@@ -3,9 +3,10 @@
 import { baseWords, commonInExamples, explain, findEntries, formOf, listed, pointsTo } from "#lib/server/entries.ts";
 import { sentences, wiktionary } from "#lib/server/packs.ts";
 import type { LanguageRules } from "../server";
-import { capital, isPlace } from "../shared";
+import { capital, everydayFirst, isPlace } from "../shared";
 import { GRAMMAR } from "./grammar";
 import { NAMES } from "./names";
+import { USUAL_MEANING } from "./usual";
 
 const LANG = "Indonesian";
 const VOWEL = /^[aeiou]/;
@@ -73,6 +74,7 @@ async function indonesianRoot(word: string): Promise<string | null> {
 export const indonesian: LanguageRules = {
   packs: [wiktionary(LANG, 11), sentences(LANG, 1, "en-id")],
   grammar: GRAMMAR,
+  arrange: everydayFirst(USUAL_MEANING),
   async baseForm(word, guess, exact) {
     const found = (await NAMES.typed(word, exact)) ?? (await listed(word, LANG)) ?? (await formOf(word, LANG));
     if (found || !guess) return found;

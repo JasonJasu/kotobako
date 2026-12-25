@@ -4,7 +4,7 @@ import { levels, sentences, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cefrLevel, cells } from "../levels";
 import type { LanguageRules } from "../server";
-import { accentTwins, capital, everydayRank, firstKnown, formOrWord, isPlace, otherSpelling, relatedForms, saysMeaning, smallLetters, usualFirst, withAccents } from "../shared";
+import { accentTwins, capital, everydayRank, firstKnown, formOrWord, isPlace, oldLast, otherSpelling, relatedForms, saysMeaning, smallLetters, usualFirst, withAccents } from "../shared";
 import { wordsSpelled } from "../typed";
 import { GRAMMAR } from "./grammar";
 import { inCyrillic } from "./latin";
@@ -24,7 +24,7 @@ const known = (word: string) => formOrWord(word, LANG, AS_FORM, prefer);
 async function baseForm(word: string, guess: boolean, exact = false): Promise<string | null> {
   const name = await NAMES.typed(plain(word), exact);
   if (name) return name;
-  const typed = await smallLetters(plain(word), LANG), found = await known(typed);
+  const typed = await smallLetters(plain(word), LANG, NAMES.has), found = await known(typed);
   if (found) return found;
   const lower = typed.toLowerCase();
   // створюється → створює, of створювати
@@ -109,7 +109,7 @@ export const ukrainian: LanguageRules = {
   parsers: { usage: usageList, levels: levelList },
   textFiles: ["usage", "levels"],
   baseForm,
-  arrange: (form, entries) => usualFirst(USUAL_MEANING, form, entries) ?? entries,
+  arrange: (form, entries) => usualFirst(USUAL_MEANING, form, entries) ?? oldLast(entries),
   isPhrase: async (text) => !!(await NAMES.typed(plain(text))),
   searchTyped: (typed, guess) => wordsSpelled(inCyrillic(typed), LANG, baseForm, guess),
   related: (word, base) => relatedForms(plain(word), base, LANG, prefer),

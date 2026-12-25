@@ -1,0 +1,31 @@
+# Look-ups that npm run check:words finds odd, and that are right as they are: language|check|words (a space in a word is written _)
+Japanese|itself|おいて とんだ もって よって
+Japanese|kana|基 好 官 師 教 痛 秭 視 試 話し手 追って
+Japanese|latin|基 好 官 師 教 秭 視 試
+Japanese|forms|最
+Japanese|old|かんかん 侍 天津 尉 昭和 見世物
+English|itself|bearded bearing belonging bent blooming bothered canned caring compromised contested crippling dated detailed developing divided done exalted existing expected fallen fighting filling fixed flagging forbidden found frozen given hearing hearted hidden impressed improved jarring killing known lost metalled moving neighboring neighbouring packed paid remaining removed revealing saw scheduled shaken shooting skilled standing striking stuck swollen terrifying thought trying withdrawn wooded worn worrying written
+English|letters|AM pH web_page
+English|old|Lisa anna fro jones listen whilst
+Chinese|latin|忌
+Korean|itself|가요 건 게 뭘 보고 볼 온 올 해
+Korean|old|석
+German|itself|Circus Eck Namen Schade blöde bös nützen selbständig weiß
+German|letters|Alternative Bekannte Deutsche Erwachsene Junge Kranke LKW Sucht Tote Verwandte i/languages_A_to_L ihre letzen
+German|empty|Netzpräsenz
+French|itself|as belle blanche bonne dit donne donné est fait fini laisse parti passe soit
+French|accents|boîtier générale habilité né
+French|forms|canapé
+French|old|baise clope déconner
+French|empty|mac
+Spanish|itself|baja deja era mira pasa pintado queda son va ve
+Spanish|letters|sr
+Spanish|accents|austríaco chófer médica vídeo
+Spanish|empty|sr
+Russian|itself|может ничего себе та те тем том чего эта
+Russian|latin|День_Победы ЕС
+Russian|old|девка
+Russian|english|Петербург г-н дал мл премьер старушка
+Ukrainian|itself|Дружба Козак кола названий поставлений
+Ukrainian|latin|й
+Ukrainian|old|особливе

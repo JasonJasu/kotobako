@@ -1,5 +1,7 @@
 // The reading to show first and the everyday meaning, where CC-CEDICT starts with a rare one: 说 is "to speak" before "to persuade".
 // word pinyin=meaning. The meaning is left out when only the order was wrong; a second spelling is the traditional one, which tells 後 from 后.
+import { usualMeanings } from "../shared";
+
 const LIST = `
 说 shuō|看 kàn|吧 ba|吗 ma|几 jǐ|听 tīng|读 dú|着 zhe=(shows that something is going on)|得 de|比 bǐ|跑 pǎo|药/藥 yào|累 lèi|更 gèng|底 dǐ|骑 qí|胖 pàng|页 yè|脏 zāng|场 chǎng|转 zhuǎn|强 qiáng|重 zhòng|约 yuē|弄 nòng|证/證 zhèng
 背 bèi|汤 tāng|厂 chǎng|弹 tán|答 dá|趟 tàng|云/雲 yún|汗 hàn|咸/鹹 xián|咳 ké|落 luò|困/睏 kùn|哦 ò|啦 la|处 chù|刷 shuā
@@ -27,3 +29,20 @@ export const USUAL = new Map(LIST.trim().split(/[|\n]/).map((entry) => {
   const [, word, traditional, pinyin, meaning] = entry.match(/^([^ /]+)(?:\/(\S+))? ([^=]+)(?:=(.+))?$/)!;
   return [`${word} ${pinyin}`, { traditional, meaning }];
 }));
+
+// The same for meanings only, where neither the dictionary nor the example sentences (see first-meanings.json) start with the usual one.
+// These need no new install.
+export const USUAL_MEANING = usualMeanings(`
+活动||activity; event; to move about
+活動||activity; event; to move about
+表||form, table; watch; surface
+码||number, code; (unit of length) yard
+不过|but
+不過|but
+收入|income
+除非|unless
+每|every
+好像|to seem like
+妈|mother
+媽|mother
+`);

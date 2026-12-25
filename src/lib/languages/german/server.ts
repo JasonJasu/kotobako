@@ -1,6 +1,6 @@
 // What is special about German: articles, capital letters, umlauts and words joined into one.
 import { getDictDB } from "#lib/server/dict-db.ts";
-import { baseWords, commonInExamples, contentSize, explain, FEMALE, findEntries, firstEntry, isForm, pointsTo, type BaseRow, type Entry, type FoundWord, type WordPart } from "#lib/server/entries.ts";
+import { baseWords, commonInExamples, contentSize, explain, FEMALE, findEntries, firstEntry, inLists, isForm, isOwnWord, pointsTo, type BaseRow, type Entry, type FoundWord, type WordPart } from "#lib/server/entries.ts";
 import { levels, sentences, wiktionary } from "#lib/server/packs.ts";
 import type { Parser } from "#lib/server/pack-writer.ts";
 import { cells } from "../levels";
@@ -76,7 +76,7 @@ const nearSpellings = (word: string) => [
 function fullSpellings(word: string): string[] {
   let all = [word];
   for (const [typed, letter] of [["ae", "ä"], ["oe", "ö"], ["ue", "ü"], ["Ae", "Ä"], ["Oe", "Ö"], ["Ue", "Ü"], ["ss", "ß"]]) {
-    all = all.flatMap((w) => (w.includes(typed) ? [w.replaceAll(typed, letter), w] : [w]));
+    all = all.flatMap((w) => (w.includes(typed) ? [w.replaceAll(typed, letter), w.replace(typed, letter), w] : [w]));
   }
   const digraphs = all.filter((w) => w !== word).slice(0, 32);
   return [...new Set([...digraphs, ...[word, ...digraphs].flatMap(nearSpellings)])].slice(0, 200);
@@ -202,9 +202,14 @@ function closest(rows: BaseRow[], form: string): BaseRow | undefined {
 }
 const bases = (form: string) => baseWords(form, LANG, closest);
 
+// Words that look like a form of another one: a Zeuge is a witness, and has nothing to do with Zeug
+const OWN = new Set("Zeuge Marke Herde Akte Plätzchen Billet Französin Mitarbeiterin Sekretärin".split(" "));
+const AS_FORM = new Set(["weiß"]); // "I know" more often than "white"
+
 // Whether a German form is likelier to be meant as part of `base` than as its own entry
 async function outweighs(base: string, form: string): Promise<boolean> {
-  if ((base === base.toLowerCase()) !== (form === form.toLowerCase())) return false;
+  if ((base === base.toLowerCase()) !== (form === form.toLowerCase()) || OWN.has(form)) return false;
+  if (!AS_FORM.has(form) && (await isOwnWord(form, base, LANG))) return false;
   const { rows } = await (await getDictDB()).execute({
     sql: "SELECT e.word_class, e.senses, f.rank FROM forms f JOIN entries e ON e.id=f.entry_id WHERE f.language='German' AND f.form=? ORDER BY f.rank, e.id LIMIT 1", args: [form],
   });
@@ -213,25 +218,44 @@ async function outweighs(base: string, form: string): Promise<boolean> {
   return (await contentSize(base, LANG)) >= 4 * (await contentSize(form, LANG));
 }
 
+// auf jeden Fall, typed in small letters or at the start of a sentence
+function phrases(text: string): string[] {
+  return [text.toLowerCase().replace(/(?<= )\p{L}(?=[^ ]*$)/u, (c) => c.toUpperCase()), text.charAt(0).toLowerCase() + text.slice(1)];
+}
+
+// Whether a noun is meant though its capital is missing: wein, arbeit and zimmer are, while macht is of machen, and junge of jung
+async function meansNoun(noun: string, lower: string, base: string): Promise<boolean> {
+  const { listed } = await inLists([noun, lower, base], LANG);
+  if (!listed.has(noun) || listed.has(lower)) return false;
+  if (listed.has(base) && !/^(?:ab|an|auf|aus|ein|vor|zu)/.test(base) && base.replace(/e?n$/, "") + "t" === lower) return false; // abfahrt is no form that stands in one word
+  return !(listed.has(base) && base + "e" === lower);
+}
+
 async function baseForm(word: string, guess: boolean): Promise<string | null> {
   const name = await NAMES.typed(word);
   if (name) return name;
+  if (word === "Schade") return "schade"; // "a pity!", and not the damage, which is Schaden
   const lower = word.toLowerCase(), noun = capital(lower);
   for (const form of new Set([word, lower])) {
     // Tage is far more often days than the rare word with this spelling, and Jungen are boys, not jungen
     const [base] = await bases(form), own = await isForm(form, LANG);
-    if (base && (own ? await outweighs(base, form) : form !== lower)) return base;
+    if (base && (own ? await outweighs(base, form) : form !== lower)) {
+      const { listed } = await inLists([form, lower], LANG);
+      if (form === lower || !listed.has(lower) || listed.has(form)) return base;
+      continue; // Weil at the start of a sentence is weil, and not of Weile
+    }
     if (own) return form;
   }
   // Nouns have a capital, which is often left out. "macht" is still a form of machen first, and "haus" is hardly one of hausen.
   const [verb] = word === lower ? await bases(lower) : [];
+  if (word === lower && verb && (await isForm(noun, LANG)) && (await meansNoun(noun, lower, verb))) return noun;
   if (verb && /^e[nrsm]?$/.test(lower.replace(verb, "")) && (await findEntries([verb], LANG)).get(verb)?.[0].word_class === "adjective") return verb; // weiße isn't die Weiße
   if (word !== noun && (await isForm(noun, LANG)) && (!verb || (await contentSize(noun, LANG)) > (await contentSize(verb, LANG)))) return noun;
   for (const form of new Set([word, lower, noun])) {
     const [base] = await bases(form);
     if (base) return base;
   }
-  for (const form of NAMES.loose(lower)) if (await isForm(form, LANG)) return form;
+  for (const form of [...phrases(word), ...(lower.length < 5 ? [lower.toUpperCase()] : []), ...NAMES.loose(lower)]) if (await isForm(form, LANG)) return form;
   if (!guess) return null;
   const spellings = fullSpellings(word).flatMap((s) => [...new Set([s, capital(s)])]);
   const known = await findEntries(spellings, LANG);
@@ -265,7 +289,7 @@ export const german: LanguageRules = {
   grammar: GRAMMAR,
   baseForm,
   arrange: everydayFirst(USUAL_MEANING, { Freundin: "friend (female); girlfriend", Lift: "lift; elevator", Ober: "waiter", Zentrum: "centre" }),
-  isPhrase: async (text) => (await bases(text)).length > 0 || !!(await NAMES.typed(text)), // steht auf, saudi-arabien
+  isPhrase: async (text) => (await bases(text)).length > 0 || !!(await NAMES.typed(text)) || (await findEntries(phrases(text), LANG)).size > 0, // steht auf, saudi-arabien
   async related(word, base) {
     if (base === word) return { form_of: (await bases(word)).filter((b) => b !== "der").slice(0, 2) }; // weiß: also from wissen
     const own = await firstEntry(word, LANG);

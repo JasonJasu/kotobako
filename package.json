@@ -19,6 +19,8 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"zip": "git archive --format=zip --prefix=kotoba/ -o kotoba.zip HEAD",
+		"first-meanings": "node scripts/first-meanings.mjs",
+		"check:words": "node scripts/check-words.mjs",
 		"test": "node --test \"tests/*.test.mjs\""
 	},
 	"devDependencies": {

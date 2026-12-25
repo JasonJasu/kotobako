@@ -1,0 +1,9 @@
+# Words that keep the meaning their dictionary starts with, because the sentences mislead `npm run first-meanings`: language|words
+Japanese|うだる おしえる からむ くずす くずれる すます つぶす つめる とける なおる なくす ならす ぬける ほうる ほとんど まる まわす まわる みえる 見える みる やく アウト イギリス クラブ マイナス マック 中 丸 伏せる 何もの 何事 余り 作り方 傷つける 傷付ける 円盤 再生 分る 取り付く 取り扱う 合わす 回す 回る 場 天然 字 安定 尽くす 帯 引く 引ける 恩 惜しい 成る 挙げる 推理 握り 敵 死ぬ 浮かぶ うかぶ 物 玉 生じる 病む 目 祈る 移動 笛 結ぶ 縦 義理 触れる 誕生 通る 進行 過ぎる 都 野 鍵 済ます 初め はじめ ただ すごい 盲目 前提
+Chinese|三次 元 维 间 間 胜 表 收 氣 活动 活動 圈 利益
+Indonesian|apa api awal bebas bintang bunga dengar hati hidup kepala kredit sayang tangan tidur
+German|Argument Bord Ersparnis Fläche Funktion Geist Gleichgewicht Holm Hundert Kurve Ladung Lebensraum Ohrfeige abschlagen auslegen auslesen ausreden ballen bedienen befahren beide blank eichen ergeben mehr nennen rüsten scheuern selig springen tigern versehen aus diskret trollen
+French|abattre abondance amuser assumer bail barrière bétail casse char crever diriger doublé décliner détourner embrouiller envers forcément habileté merde précis précisément préoccupation quoi recul solder tentative théâtre tube type ça crack cellulaire
+Spanish|che colectivo cuanto cuchi departamento enredar faltar grano hoja indicación manteca mierda negra nevado perder pieza pileta pollera reo riñón someter tocado vaya volcar
+Russian|блок британец бросить выздоравливать выпуск деликатный корпус куда-либо манера напряжённый отстаивать отход очень подача подъём познание рак рассеиваться сдать сельчанин скачка супруг управление христос танцующий дочка
+Ukrainian|перегін передача рушниця манера бабка руда гладкий парний малоймовірно

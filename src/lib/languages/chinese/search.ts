@@ -35,7 +35,8 @@ const readings = () => keep("pinyin", LANG, async () => {
 
 export async function searchPinyin(query: string): Promise<EnglishMatch[]> {
   if (!/^[\p{Script=Latin}\p{M}1-5:'’ -]+$/u.test(query)) return [];
-  const typed = typedPinyin(query), ids = new Set((await readings()).get(withoutTones(typed)));
+  const typed = typedPinyin(query), known = await readings(), plain = withoutTones(typed);
+  const ids = new Set([plain, plain.replace(/(?<=[nl])u(?![oan])/g, "v")].flatMap((p) => known.get(p) ?? [])); // nuren: 女人 is nǚ rén
   if (!ids.size) return [];
   const db = await getDictDB();
   const words = (await db.execute({ sql: "SELECT DISTINCT word FROM entries WHERE id IN (SELECT value FROM json_each(?))", args: [JSON.stringify([...ids])] })).rows.map((r) => String(r.word));

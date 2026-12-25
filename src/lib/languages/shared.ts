@@ -1,7 +1,7 @@
 // Rules that several languages share. Each language picks the ones it needs in its server.ts.
 // They are functions, and not constants, because this file and those import each other.
 import { baseWords, contentSize, findEntries, firstEntry, inLists, isForm, pointsTo, usage, type BaseRow, type FoundWord, type Prefer } from "#lib/server/entries.ts";
-import type { Arranged } from "./server";
+import { rules, type Arranged } from "./server";
 
 // ── Looking up ──────────────────────────────────────────────────────────
 
@@ -22,10 +22,12 @@ export async function formOrWord(word: string, lang: string, asForm: Set<string>
 // Phones write the first letter as a capital, and so does every sentence: Apple is an apple, and not the company.
 // Turkey, March and other names that people learn keep theirs.
 const LEARNT_NAME = /\b(?:country|nation|continent|capital|city|month|day of the week|language)\b|^(?:Of|From|Relating|Pertaining)\b.{0,40}\b(?:from|of|to|in) (?:the )?\p{Lu}/u;
-export async function smallLetters(word: string, lang: string): Promise<string> {
+// `isName` knows the names that are learnt. Others give way to a word of the level lists: Moist is a place in Switzerland, but moist is meant.
+export async function smallLetters(word: string, lang: string, isName: (word: string) => boolean = () => false): Promise<string> {
   const small = word.toLowerCase();
   if (small === word || !/^\p{Lu}[\p{Ll}\p{M}'’-]*$/u.test(word)) return word;
-  const entries = await findEntries([word, small], lang), own = entries.get(word)?.[0];
+  const entries = await findEntries([word, small], lang), own = entries.get(word)?.[0], inList = rules(lang).levelSpelling?.(small) ?? small;
+  if (!isName(word) && entries.has(small) && (await inLists([inList], lang)).listed.has(inList)) return small;
   if (own && LEARNT_NAME.test(JSON.parse(own.senses)[0])) return word;
   const [base] = entries.has(small) ? [small] : await baseWords(small, lang); // Friends: friend
   if (!base) return word;
@@ -69,8 +71,8 @@ export function mostUsed(lang: string, rarer: (form: string, verb: string) => nu
 // The first of these spellings that the dictionary has, or that is a form of a word it has
 export async function firstKnown(spellings: string[], lang: string, prefer?: Prefer): Promise<string | null> {
   const known = await findEntries(spellings, lang);
-  const own = spellings.find((s) => known.has(s));
-  if (own) return own;
+  const own = [...new Set(spellings)].filter((s) => known.has(s));
+  if (own.length) { const { listed } = own.length > 1 ? await inLists(own, lang) : { listed: null }; return own.find((s) => listed?.has(s)) ?? own[0]; } // generale is générale, not a form of gêner
   for (const s of spellings) {
     const [base] = await baseWords(s, lang, prefer);
     if (base) return base;

@@ -32,7 +32,7 @@ const prefer = mostUsed(LANG, () => 2, { черт: "чёрт" });
 async function baseForm(word: string, guess: boolean, exact = false): Promise<string | null> {
   const name = await NAMES.typed(unstressed(word), exact);
   if (name) return name;
-  const typed = await smallLetters(unstressed(word), LANG), found = await formOrWord(typed, LANG, AS_FORM, prefer);
+  const typed = await smallLetters(unstressed(word), LANG, NAMES.has), found = await formOrWord(typed, LANG, AS_FORM, prefer);
   if (found || !guess) return found;
   const lower = typed.toLowerCase();
   return firstKnown([...NAMES.loose(lower), capital(lower), ...withAccents(lower, { е: "ё" })], LANG, prefer);

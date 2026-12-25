@@ -1,6 +1,9 @@
 // Finding entries and forms in the installed dictionaries. The rules of single languages build on this.
-import { rules } from "#lib/languages/server.ts";
+import MEANINGS from "#lib/languages/first-meanings.json" with { type: "json" };
+import { rules, type Arranged } from "#lib/languages/server.ts";
 import { getDictDB, type Example } from "./dict-db";
+
+const MEANT: Record<string, Record<string, string>> = MEANINGS;
 
 export async function isForm(form: string, lang: string) {
   const r = await (await getDictDB()).execute({ sql: "SELECT 1 FROM forms WHERE language=? AND form=? LIMIT 1", args: [lang, form] });
@@ -23,9 +26,20 @@ export async function findEntries(forms: Iterable<string>, lang: string): Promis
     })).rows as unknown as Entry[];
     for (const row of rows) byForm.set(row.form, [...(byForm.get(row.form) ?? []), row]);
   }
-  const { arrange } = rules(lang);
-  if (arrange) for (const [form, entries] of byForm) byForm.set(form, arrange(form, entries));
+  for (const [form, entries] of byForm) byForm.set(form, arranged(lang, form, entries));
   return byForm;
+}
+
+// The entries of a form, the likeliest and its usual meaning first: what a language says itself, or else what example sentences
+// showed for the word (see scripts/first-meanings.mjs)
+export function arranged<T extends Arranged>(lang: string, form: string, entries: T[]): T[] {
+  const own = rules(lang).arrange?.(form, entries) ?? entries, words = MEANT[lang];
+  if (!words || !Object.hasOwn(words, form)) return own; // "constructor" is a word too
+  const start = words[form];
+  const at = own.findIndex((e) => e.senses.includes(JSON.stringify(start).slice(1, -1)) && (JSON.parse(e.senses) as string[]).some((s) => s.startsWith(start)));
+  if (at < 0) return own;
+  const senses: string[] = JSON.parse(own[at].senses), sense = senses.findIndex((s) => s.startsWith(start));
+  return [{ ...own[at], senses: JSON.stringify([senses[sense], ...senses.filter((_, i) => i !== sense)]) }, ...own.filter((_, i) => i !== at)];
 }
 
 export interface FoundWord { entry_id: number; word: string; reading: string | null; translation: string }
@@ -50,6 +64,14 @@ export interface Hit { entry: Entry; word: string; sentence: string }
 export async function inLists(words: string[], lang: string): Promise<{ listed: Set<string>; has: boolean }> {
   const db = await getDictDB(), { rows } = await db.execute({ sql: "SELECT DISTINCT word FROM levels WHERE language=? AND word IN (SELECT value FROM json_each(?))", args: [lang, JSON.stringify(words)] });
   return { listed: new Set(rows.map((r) => String(r.word))), has: rows.length > 0 || (await db.execute({ sql: "SELECT 1 FROM levels WHERE language=? LIMIT 1", args: [lang] })).rows.length > 0 };
+}
+
+// Whether a form is meant as a word of its own, because the level lists have it as one: heiß is "hot", and not a form of heißen
+export async function isOwnWord(form: string, base: string, lang: string): Promise<boolean> {
+  const { listed } = await inLists([form, base], lang);
+  if (!listed.has(form) || !listed.has(base)) return listed.has(form);
+  const entries = await findEntries([form, base], lang), kind = (word: string) => entries.get(word)?.[0].word_class;
+  return kind(form) !== kind(base);
 }
 
 // How much the dictionary says about a word, which is more for common ones
