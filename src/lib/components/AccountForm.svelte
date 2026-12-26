@@ -57,7 +57,7 @@
       {#if error}<p role="alert">{error}</p>{/if}
     </form>
     {#if kind === 'login'}
-      <p>{#if open}New here? <a href="/signup">Make an account</a>. {/if}Forgot your password? Ask whoever runs this Kotobako for a link to choose a new one.</p>
+      <p>{#if open}New here? <a href="/signup">Make an account</a>.{' '}{/if}Forgot your password? Ask whoever runs this Kotobako for a link to choose a new one.</p>
     {:else if kind === 'signup'}
       <p>Kotobako keeps your email address, and for 90 days when and from where you logged in. Only you see your decks in the app. You can delete everything at any time.</p>
       <p>Already have an account? <a href="/login">Log in</a></p>
