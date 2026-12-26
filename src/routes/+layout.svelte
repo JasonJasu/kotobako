@@ -92,7 +92,7 @@
   });
 
   // Phones show the first four; the rest are under More
-  const LINKS = $derived([['/', 'Study'], ['/dictionary', 'Dictionary'], ['/decks', 'Decks'], ['/writing', language(deck?.language).writing?.menu ?? 'Writing'], ['/grammar', 'Grammar'], ['/progress', 'Progress'], ['/settings', 'Settings'], ['/about', 'About']]
+  const LINKS = $derived([['/', 'Study'], ['/dictionary', 'Dictionary'], ['/decks', 'Decks'], ['/writing', language(deck?.language).writing?.menu ?? 'Writing'], ['/grammar', 'Grammar'], ['/match', 'Match'], ['/progress', 'Progress'], ['/settings', 'Settings'], ['/about', 'About']]
     .filter(([href]) => (isPreview ? !['/decks', '/progress', '/settings'].includes(href) : href !== '/about')));
   const current = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
   const title = $derived((path === '/dictionary' && page.url.searchParams.get('q')) || (current('/about') ? 'About' : LINKS.find(([href]) => href !== '/' && current(href))?.[1]));
@@ -116,6 +116,7 @@
     {:else if name === '/decks'}<path d="M4 6h16M4 12h16M4 18h10" />
     {:else if name === '/writing'}<path d="M4 4h16v16H4zM12 4v16M4 12h16" />
     {:else if name === '/grammar'}<path d="M5 4h14v12H9l-4 4z" />
+    {:else if name === '/match'}<path d="M3 5h7v6H3zM14 13h7v6h-7zM10 8h4a3 3 0 0 1 3 3v2" />
     {:else if name === '/progress'}<path d="M5 20v-9M12 20V4M19 20v-6" />
     {:else if name === '/settings'}<path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" />
     {:else if name === '/about'}<circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" />
