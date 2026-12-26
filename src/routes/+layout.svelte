@@ -13,7 +13,7 @@
   const isPreview = preview.on = data.preview;
 
   // svelte-ignore state_referenced_locally (signing in or out loads the page again)
-  const { accounts, user, donate } = data;
+  const { accounts, user, donate, signUpAt } = data;
 
   let deckId = $state('');
   let refresh = $state(0);
@@ -98,7 +98,7 @@
 
   // Phones show the first four; the rest are under More
   const LINKS = $derived([['/', 'Study'], ['/dictionary', 'Dictionary'], ['/decks', 'Decks'], ['/writing', language(deck?.language).writing?.menu ?? 'Writing'], ['/grammar', 'Grammar'], ['/match', 'Match'], ['/progress', 'Progress'], ['/settings', 'Settings'], ['/account', 'Account'], ['/admin', 'People'], ['/about', 'About']]
-    .filter(([href]) => (isPreview ? !['/decks', '/progress', '/settings'].includes(href) : href === '/account' || href === '/about' ? accounts : href === '/admin' ? user?.admin : true)));
+    .filter(([href]) => (isPreview ? !['/decks', '/progress', '/settings', '/account', '/admin'].includes(href) : href === '/account' || href === '/about' ? accounts : href === '/admin' ? user?.admin : true)));
   const current = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
   const title = $derived((path === '/dictionary' && page.url.searchParams.get('q')) || (current('/about') ? 'About' : LINKS.find(([href]) => href !== '/' && current(href))?.[1]));
   let more = $state(false);
@@ -150,7 +150,10 @@
       </div>
     </nav>
     <main style:--font-jp={language(deck?.language).font}>
-      {#if isPreview}<p class="preview">This is a preview, so nothing is saved. <a href={SOURCE}>Get Kotobako</a> to make your own decks.</p>{/if}
+      {#if isPreview && signUpAt}
+        <div class="preview"><span>This is a preview, so nothing is saved. Make an account for your own decks, or <a href={SOURCE}>run Kotobako yourself</a>.</span>
+          <span class="join"><a class="btn primary" href="{signUpAt}/signup">Sign up</a><a class="btn" href="{signUpAt}/login">Log in</a></span></div>
+      {:else if isPreview}<p class="preview">This is a preview, so nothing is saved. <a href={SOURCE}>Get Kotobako</a> to make your own decks.</p>{/if}
       {@render children()}
     </main>
   </div>
@@ -160,7 +163,9 @@
 .shell { display:flex; height:100dvh; overflow:hidden; }
 main { flex:1; min-width:0; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
 .preview { flex-shrink:0; padding:7px 14px; font-size:14px; text-align:center; background:var(--ctp-surface0); color:var(--ctp-text); }
-.preview a { color:var(--ctp-blue); }
+.preview a:not(.btn) { color:var(--ctp-blue); }
+div.preview { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px 14px; }
+.join { display:flex; gap:8px; }
 nav { width:200px; flex-shrink:0; display:flex; flex-direction:column; gap:4px; padding:18px 12px; background:var(--ctp-mantle); border-right:1px solid var(--ctp-surface0); overflow-y:auto; }
 .brand { display:flex; align-items:baseline; gap:9px; padding:0 10px 14px; font-size:15px; font-weight:600; color:var(--ctp-text); }
 .brand .jp { font-size:24px; font-weight:400; color:var(--ctp-mauve); }

@@ -191,6 +191,7 @@ The image has no decks, cards or dictionaries in it: those are in the volume `ko
 | `KOTOBAKO_PREVIEW`        | `1` for a public preview, see below              | off                                  |
 | `KOTOBAKO_ACCOUNTS`       | `1` to host it for several people, see below     | off                                  |
 | `KOTOBAKO_DONATE_URL`     | An `https://` page for donations                 | none, and no link is shown           |
+| `KOTOBAKO_ACCOUNTS_URL`   | For a preview: the `https://` address of a Kotobako with accounts, for **Sign up** and **Log in** | none, and no buttons are shown |
 
 ## A public preview
 
@@ -241,6 +242,10 @@ With `KOTOBAKO_ACCOUNTS=1`, people log in with an email address and a password, 
 
 3. Install the dictionaries, under **Dictionary → Dictionaries**. Or copy `dictionaries.db` from a Kotobako that isn't running into `accounts-data` before you start.
 4. To put it online, make a new tunnel in the Cloudflare dashboard that leads your domain to `http://accounts:3000`. Put its token in `.env` as `ACCOUNTS_TUNNEL_TOKEN=…`, and start again with `--profile public`. Don't reuse the token of the preview: visitors would end up at either one. Always use https, because people send their passwords. Another proxy has to set `X-Forwarded-Proto`, and `ADDRESS_HEADER` has to name the header with the visitor's address.
+
+If the preview already runs on this server from the same folder, its tunnel can serve both, without a new one or its token: add `-f compose.shared-tunnel.yaml` after `-f compose.accounts.yaml`, leave out `--profile public`, and give the tunnel a second address that leads to `http://accounts:3000`.
+
+To let people try it first, run the preview next to it at another address, and put `KOTOBAKO_ACCOUNTS_URL=https://…` in `.env` with the address of the one with accounts. The preview then shows **Sign up** and **Log in**, which lead there. Without `KOTOBAKO_SIGNUP=open`, people who press **Sign up** read that they need an invitation.
 
 Kotobako sends no email. When someone forgets their password, an admin makes a link for a new one under **People**. If the only admin forgets theirs, start once with `KOTOBAKO_RESET=their@email`: the link is in the log.
 

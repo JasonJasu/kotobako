@@ -205,3 +205,11 @@ test('languages without a voice are spoken by Google, but only words from the di
 		assert.ok(asked.length <= 30, 'no more than 30 new words a minute');
 	} finally { globalThis.fetch = fetch; delete process.env.ONLINE_VOICE; }
 });
+
+test('visitors are only sent to a safe address to sign up', () => {
+	const at = preview.accountsAddress;
+	assert.equal(at('https://app.example.com'), 'https://app.example.com');
+	assert.equal(at(' https://app.example.com/signup?x=1 '), 'https://app.example.com');
+	assert.equal(at('http://localhost:3001/'), 'http://localhost:3001');
+	for (const bad of ['', 'app.example.com', 'http://app.example.com', 'http://localhost.example.com', 'javascript:alert(1)']) assert.equal(at(bad), null, bad);
+});

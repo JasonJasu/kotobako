@@ -5,6 +5,12 @@ import type { RequestEvent } from "@sveltejs/kit";
 
 export const PREVIEW = /^(1|true|yes|on)$/i.test(process.env.KOTOBAKO_PREVIEW ?? "");
 
+// The Kotobako with accounts where visitors can sign up, or null. Passwords are typed there, so it has to be https, except on this computer.
+export function accountsAddress(typed = process.env.KOTOBAKO_ACCOUNTS_URL): string | null {
+  const url = URL.parse(typed?.trim() ?? "");
+  return url && (url.protocol === "https:" || (url.protocol === "http:" && url.hostname === "localhost")) ? url.origin : null;
+}
+
 // Only these are answered, and only when asked to read. Anything added to the API later stays closed until it is listed here.
 const OPEN = new Set(["audio", "cards", "decks", "dictionaries", "dictionary", "grammar", "kanji", "kanji/parts", "settings", "stats", "strokes", "voices"]);
 const CLOSED_PAGES = /^\/(decks|progress|settings|login)(\/|$)/;

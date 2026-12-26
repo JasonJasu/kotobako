@@ -13,6 +13,7 @@ services:
       VOICEVOX_STYLE: "${VOICEVOX_STYLE:-3}" # ずんだもん
       ONLINE_VOICE: "${ONLINE_VOICE:-on}" # Google Translate, for browsers without a voice for a language; off turns it off
       KOTOBAKO_DONATE_URL: "${KOTOBAKO_DONATE_URL:-}" # an https:// page for donations; empty shows no link
+      KOTOBAKO_ACCOUNTS_URL: "${KOTOBAKO_ACCOUNTS_URL:-}" # the address of a Kotobako with accounts; empty shows no Sign up and Log in
     volumes:
       - ./preview-data:/data # dictionaries.db goes here
     ports:
