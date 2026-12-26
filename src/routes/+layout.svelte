@@ -8,7 +8,7 @@
   import { api } from '#lib/api.ts';
   import { language } from '#lib/languages/index.ts';
   import { preview, SOURCE } from '#lib/preview.ts';
-  import { applyTheme } from '#lib/theme.ts';
+  import { applyTheme, usedTheme } from '#lib/theme.ts';
   let { children, data } = $props();
   // svelte-ignore state_referenced_locally (signing in or out loads the page again)
   const isPreview = data.preview;
@@ -86,18 +86,26 @@
     loadDecks().catch(() => {});
     loadPacks().catch(() => {});
     if (!isPreview && !accounts) checkBackup();
-    api('/api/settings').then((s) => { settings = s; }).catch(() => {}).finally(() => { settingsLoaded = true; });
+    api('/api/settings').then((s) => { settings = isPreview ? { ...s, theme: usedTheme() || s.theme } : s; }).catch(() => {}).finally(() => { settingsLoaded = true; });
   });
   $effect(() => { deckId; loadStats(); });
   $effect(() => {
     const { theme } = settings;
     if (!theme) return; // not loaded yet
-    applyTheme(theme);
+    light = applyTheme(theme);
     const device = matchMedia('(prefers-color-scheme: light)');
-    const follow = () => applyTheme(theme);
+    const follow = () => { light = applyTheme(theme); };
     device.addEventListener('change', follow);
     return () => device.removeEventListener('change', follow);
   });
+
+  // The button in the menu. People with settings of their own find the same choice there, with a third: as the device.
+  let light = $state(false);
+  onMount(() => { light = document.documentElement.dataset.theme === 'light'; });
+  function switchTheme() {
+    settings = { ...settings, theme: light ? 'dark' : 'light' }; // at once, also when it can't be saved
+    api('/api/settings', 'PATCH', { theme: settings.theme }).catch(() => {});
+  }
 
   // Phones show the first four; the rest are under More
   const LINKS = $derived([['/', 'Study'], ['/dictionary', 'Dictionary'], ['/decks', 'Decks'], ['/writing', language(deck?.language).writing?.menu ?? 'Writing'], ['/grammar', 'Grammar'], ['/match', 'Match'], ['/progress', 'Progress'], ['/settings', 'Settings'], ['/account', 'Account'], ['/admin', 'People'], ['/about', 'About']]
@@ -145,6 +153,8 @@
     {:else if name === '/account'}<circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" />
     {:else if name === '/admin'}<circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18.5 14.5a6.5 6.5 0 0 1 3 5.5" />
     {:else if name === 'donate'}<path d="M12 20S4 15 4 9.5A4 4 0 0 1 12 8a4 4 0 0 1 8 1.5C20 15 12 20 12 20z" />
+    {:else if name === 'light'}<circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
+    {:else if name === 'dark'}<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />
     {:else if name === '/about'}<circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" />
     {:else}<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3" />{/if}
   </svg>
@@ -164,7 +174,8 @@
       {#each LINKS.slice(0, 4) as [href, label]}{@render link(href, label)}{/each}
       <div class="rest" bind:this={moreEl}>
         <button class={['more', { on: LINKS.slice(4).some(([href]) => current(href)) }]} aria-expanded={more} onclick={() => more = !more}>{@render icon('more')}More</button>
-        <div class={['menu', { open: more }]}>{#each LINKS.slice(4) as [href, label]}{@render link(href, label)}{/each}{#if donate}<a href={donate} target="_blank" rel="noopener">{@render icon('donate')}Donate</a>{/if}</div>
+        <div class={['menu', { open: more }]}>{#each LINKS.slice(4) as [href, label]}{@render link(href, label)}{/each}{#if donate}<a href={donate} target="_blank" rel="noopener">{@render icon('donate')}Donate</a>{/if}
+          <button class="mode" disabled={!settingsLoaded} onclick={switchTheme}>{@render icon(light ? 'dark' : 'light')}{light ? 'Dark mode' : 'Light mode'}</button></div>
       </div>
     </nav>
     <main style:--font-jp={language(deck?.language).font}>
@@ -187,14 +198,15 @@ div.preview { display:flex; flex-wrap:wrap; align-items:center; justify-content:
 nav { width:200px; flex-shrink:0; display:flex; flex-direction:column; gap:4px; padding:18px 12px; background:var(--ctp-mantle); border-right:1px solid var(--ctp-surface0); overflow-y:auto; }
 .brand { display:flex; align-items:baseline; gap:9px; padding:0 10px 14px; font-size:15px; font-weight:600; color:var(--ctp-text); }
 .brand .jp { font-size:24px; font-weight:400; color:var(--ctp-mauve); }
-nav a, .more { display:flex; align-items:center; gap:11px; padding:10px; border-radius:8px; color:var(--ctp-subtext1); font:15px var(--font-ui); text-decoration:none; }
-nav a:hover { background:var(--ctp-surface0); }
+nav a, .more, .mode { display:flex; align-items:center; gap:11px; padding:10px; border-radius:8px; color:var(--ctp-subtext1); font:15px var(--font-ui); text-decoration:none; }
+nav a:hover, .mode:hover { background:var(--ctp-surface0); }
 nav a[aria-current=page] { background:var(--ctp-mauve); color:var(--ctp-crust); font-weight:600; }
 svg { width:20px; height:20px; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .count { margin-left:auto; font-size:13px; }
 .rest, .menu { display:flex; flex-direction:column; gap:4px; flex:1; }
-.menu a:last-child { margin-top:auto; }
-.more { display:none; background:none; border:none; cursor:pointer; }
+.menu a:last-of-type { margin-top:auto; }
+.more, .mode { background:none; border:none; cursor:pointer; }
+.more { display:none; }
 @media (max-width: 768px) {
   .shell { flex-direction:column-reverse; }
   nav { width:100%; flex-direction:row; gap:2px; padding:5px 6px calc(5px + env(safe-area-inset-bottom)); border-right:none; border-top:1px solid var(--ctp-surface0); overflow:visible; position:relative; z-index:50; }
@@ -206,6 +218,6 @@ svg { width:20px; height:20px; flex-shrink:0; fill:none; stroke:currentColor; st
   .more { display:flex; }
   .menu { display:none; position:absolute; right:8px; bottom:calc(100% + 8px); width:190px; padding:6px; background:var(--ctp-mantle); border:1px solid var(--ctp-surface1); border-radius:12px; box-shadow:0 8px 30px rgba(0,0,0,.35); }
   .menu.open { display:flex; }
-  .menu a { padding:13px 12px; font-size:16px; }
+  .menu a, .mode { padding:13px 12px; font-size:16px; }
 }
 </style>

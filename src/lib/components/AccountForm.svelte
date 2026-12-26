@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { api } from '#lib/api.ts';
+  import { usedTheme } from '#lib/theme.ts';
 
   let { kind }: { kind: 'login' | 'signup' | 'reset' } = $props();
   let email = $state('');
@@ -31,6 +32,7 @@
     busy = true; error = '';
     try {
       await api(`/api/account/${kind}`, 'POST', kind === 'reset' ? { token, password } : { email, password, ...(kind === 'signup' && { invite: token }) });
+      if (kind === 'signup' && usedTheme()) await fetch('/api/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-Kotobako-As': 'member' }, body: JSON.stringify({ theme: usedTheme() }) }).catch(() => {}); // chosen while looking around
       location.href = '/';
     } catch (err: any) { error = err.message; busy = false; }
   }
