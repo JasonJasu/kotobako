@@ -63,6 +63,7 @@
       <p>Already have an account? <a href="/login">Log in</a></p>
     {/if}
   {/if}
+  {#if page.data.visitors}<p><a href="/" data-sveltekit-reload>Look around without an account</a></p>{/if}
   {#if page.data.donate}<p><a href={page.data.donate} rel="noopener">Support Kotobako with a donation</a></p>{/if}
 </main>
 

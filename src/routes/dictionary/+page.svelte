@@ -4,6 +4,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { api } from '#lib/api.ts';
+  import { openedFor } from '#lib/preview.ts';
   import { language } from '#lib/languages/index.ts';
   import { playWord } from '#lib/audio.ts';
   import { rememberSearch } from '#lib/searches.ts';
@@ -53,7 +54,7 @@
     if (!q) { loading = false; return; }
     loading = true;
     try {
-      const res = await fetch(`/api/dictionary?word=${encodeURIComponent(q)}&lang=${encodeURIComponent(lang)}${entry ? `&entry=${entry}` : ''}`);
+      const res = await fetch(`/api/dictionary?word=${encodeURIComponent(q)}&lang=${encodeURIComponent(lang)}${entry ? `&entry=${entry}` : ''}`, { headers: openedFor() });
       const data = await res.json();
       if (mine !== request) return;
       const [name] = data.names ?? [];

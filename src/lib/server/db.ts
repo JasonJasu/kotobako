@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { PREVIEW } from "./preview";
-import { ACCOUNTS, asUser, currentUser } from "./user";
+import { ACCOUNTS, asUser, currentUser, VISITOR } from "./user";
 
 const DB_PATH = process.env.DB_PATH ?? join(process.cwd(), "kotobako.db");
 export const DATA_DIR = dirname(DB_PATH);
@@ -50,7 +50,24 @@ export async function closeUser(id: string) {
   await found?.ready.catch(() => {});
   found?.client.close();
 }
+
+// The sample decks for visitors, in a file apart from everyone's cards. It only holds those, so it is made anew at every start.
+let samples: Client | null = null;
+export async function openSamples() {
+  const path = join(DATA_DIR, "preview.db");
+  mkdirSync(DATA_DIR, { recursive: true });
+  for (const end of ["", "-journal", "-wal", "-shm"]) rmSync(path + end, { force: true });
+  const client = createClient({ url: `file:${path}` });
+  await asUser(VISITOR, () => initializeDB(client));
+  samples = client;
+}
+export function closeSamples() { samples?.close(); samples = null; }
+
 function userDB(): Client {
+  if (currentUser() === VISITOR) {
+    if (!samples) throw new Error("There are no sample decks here");
+    return samples;
+  }
   const found = open.get(currentUser());
   if (!found) throw new Error("This account isn't open");
   found.used = Date.now();

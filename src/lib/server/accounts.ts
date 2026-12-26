@@ -183,6 +183,10 @@ export async function signedIn(event: Visit): Promise<User | null> {
   return { id: String(row.id), email: String(row.email), admin: !!row.admin, session: String(row.session) };
 }
 
+// Someone who was signed in, though it may have ended
+export const wasSignedIn = (event: Pick<Visit, "cookies">) => !!event.cookies.get(COOKIE);
+export const forget = (event: Pick<Visit, "cookies">) => event.cookies.delete(COOKIE, { path: "/" });
+
 export async function logOut(event: Visit, user: User) {
   await run("DELETE FROM sessions WHERE id=?", user.session);
   event.cookies.delete(COOKIE, { path: "/" });

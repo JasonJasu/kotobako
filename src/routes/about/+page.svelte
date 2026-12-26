@@ -14,7 +14,14 @@
 <div class="panel-page">
   <h1>About Kotobako</h1>
   <p>Kotobako is a dictionary and flashcard app. Look up a word, save it to a deck, and Kotobako brings it back until you remember it.</p>
-  {#if app.preview}
+  {#if app.preview && app.accounts}
+    <section>
+      <h2>Without an account</h2>
+      <p>You can use the dictionaries, the grammar and the writing pages, and study a small sample deck of each language. Your answers stay in this browser tab and are gone once you close it.</p>
+      <p>With an account you make your own decks, import words and Anki files, and see your progress{data.signUpOpen ? '' : '. Accounts here are by invitation'}.</p>
+      <div class="actions">{#if data.signUpOpen}<a class="btn primary" href="/signup">Sign up</a>{/if}<a class="btn" href="/login">Log in</a><a class="btn" href={SOURCE}>Run it on your own computer</a></div>
+    </section>
+  {:else if app.preview}
     <section>
       <h2>This is a preview</h2>
       <p>The dictionaries, grammar and writing pages work as in the app. Each language has a small sample deck to study: your answers stay in this browser tab and are gone once you close it.</p>
@@ -34,9 +41,10 @@
   {/if}
   {#if data.accounts}
     <section>
-      <h2>What is kept about you</h2>
+      <h2>What is kept about {app.preview ? 'people with an account' : 'you'}</h2>
       <p>Your email address, a scrambled form of your password, and for 90 days when, from which address and with which browser you logged in. Your decks, answers, searches and settings are in a file of their own, which other people here can't open. Whoever runs this server could.</p>
-      <p>You can download all your decks and history in <a href="/settings">Settings</a>, and delete everything under <a href="/account">Account</a>.</p>
+      {#if app.preview}<p>With an account you can download all your decks and history, and delete everything, at any time.</p>
+      {:else}<p>You can download all your decks and history in <a href="/settings">Settings</a>, and delete everything under <a href="/account">Account</a>.</p>{/if}
     </section>
   {/if}
 

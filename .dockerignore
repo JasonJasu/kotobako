@@ -18,4 +18,3 @@ accounts-data
 compose.preview.yaml
 compose.accounts.yaml
 tests
-compose.shared-tunnel.yaml

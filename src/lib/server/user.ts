@@ -4,6 +4,9 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { PREVIEW } from "./preview";
 
 export const ACCOUNTS = !PREVIEW && /^(1|true|yes|on)$/i.test(process.env.KOTOBAKO_ACCOUNTS ?? "");
+// With accounts, people who aren't signed in may look around as in the preview: they get the sample decks, and nothing is saved
+export const VISITORS = ACCOUNTS && /^(1|true|yes|on)$/i.test(process.env.KOTOBAKO_VISITORS ?? "");
+export const VISITOR = "visitor"; // never the id of an account, and there is no folder for it
 export const PUBLIC = PREVIEW || ACCOUNTS; // strangers use it, so lists and voices that may not be passed on are left out
 
 const current = new AsyncLocalStorage<string>();

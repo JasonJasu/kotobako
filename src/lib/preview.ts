@@ -1,7 +1,9 @@
-// In the public preview, answers and settings stay in this browser tab, and are gone once it is closed: the server saves nothing.
+// In the public preview, and for visitors where people have accounts, answers and settings stay in this browser tab, and are gone once it is closed: the server saves nothing.
 import { AGAIN, RELEARN_MINUTES, schedule, type Quality } from "./srs";
 
-export const preview = { on: false };
+export const preview = { on: false, as: "" }; // as: "visitor" or "member" where people have accounts
+// Tells the server whom this page was opened for, in case someone signed in or out in another tab since
+export const openedFor = (): Record<string, string> => (preview.as ? { "X-Kotobako-As": preview.as } : {});
 export const SOURCE = "https://github.com/JasonJasu/kotobako";
 
 type Ask = (path: string, method?: string, body?: unknown) => Promise<any>;

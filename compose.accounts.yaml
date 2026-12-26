@@ -9,6 +9,7 @@ services:
     user: "${KOTOBAKO_USER:-1000:1000}" # the owner of the accounts-data folder
     environment:
       KOTOBAKO_ACCOUNTS: "1"
+      KOTOBAKO_VISITORS: "${KOTOBAKO_VISITORS:-on}" # others may look around with sample decks; off shows them only the login page
       KOTOBAKO_SIGNUP: "${KOTOBAKO_SIGNUP:-invited}" # open lets anyone sign up
       KOTOBAKO_MAX_ACCOUNTS: "${KOTOBAKO_MAX_ACCOUNTS:-50}" # with open: only invitations work from this many accounts on
       KOTOBAKO_DONATE_URL: "${KOTOBAKO_DONATE_URL:-}"
@@ -17,11 +18,15 @@ services:
       TMPDIR: /data # dictionaries are downloaded to the disk: /tmp is in memory, and the English one is 534 MB
       BODY_SIZE_LIMIT: 50M # the largest backup someone can restore
       ONLINE_VOICE: "${ACCOUNTS_ONLINE_VOICE:-off}"
-      VOICEVOX_URL: "${VOICEVOX_URL:-}"
+      VOICEVOX_URL: "${VOICEVOX_URL:-http://voicevox:50021}" # without that container, browsers use their own voices
+      VOICEVOX_STYLE: "${VOICEVOX_STYLE:-3}" # ずんだもん
     volumes:
       - ./accounts-data:/data # everyone's cards, the accounts and the dictionaries
     ports:
       - "127.0.0.1:${KOTOBAKO_PORT:-3001}:3000" # only this computer: others come through the tunnel, with https
+    networks:
+      default:
+        aliases: [kotobako] # so a tunnel made for the preview, which leads to http://kotobako:3000, works here too
     # It can only write in its data folder, and has no special rights
     read_only: true
     tmpfs: [/tmp]
@@ -29,8 +34,16 @@ services:
     security_opt: ["no-new-privileges:true"]
     mem_limit: 2g
 
+  # Natural Japanese voice, about a 2 GB download: --profile voice
+  voicevox:
+    profiles: [voice]
+    image: voicevox/voicevox_engine:cpu-latest
+    restart: unless-stopped
+    environment:
+      VV_CPU_NUM_THREADS: "${VOICEVOX_THREADS:-4}"
+
   # Puts it online without opening a port at home: --profile public, with ACCOUNTS_TUNNEL_TOKEN in the file .env
-  # It needs a tunnel of its own: with the token of the preview, visitors would end up at either one
+  # The token of the preview works too, but only once the preview is stopped: otherwise visitors end up at either one
   tunnel:
     profiles: [public]
     image: cloudflare/cloudflared:latest

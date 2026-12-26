@@ -206,14 +206,6 @@ test('languages without a voice are spoken by Google, but only words from the di
 	} finally { globalThis.fetch = fetch; delete process.env.ONLINE_VOICE; }
 });
 
-test('visitors are only sent to a safe address to sign up', () => {
-	const at = preview.accountsAddress;
-	assert.equal(at('https://app.example.com'), 'https://app.example.com');
-	assert.equal(at(' https://app.example.com/signup?x=1 '), 'https://app.example.com');
-	assert.equal(at('http://localhost:3001/'), 'http://localhost:3001');
-	for (const bad of ['', 'app.example.com', 'http://app.example.com', 'http://localhost.example.com', 'javascript:alert(1)']) assert.equal(at(bad), null, bad);
-});
-
 test('an address written in another way is still the same address', () => {
 	assert.equal(status('/%61pi/decks', 'POST'), 403);
 	assert.equal(status('/%61pi/backup'), 403);

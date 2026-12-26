@@ -1,6 +1,7 @@
 <script lang="ts">
   import '../app.css';
   import { onMount, setContext } from 'svelte';
+  import { browser } from '$app/env';
   import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import { trackTime } from '#lib/activity.ts';
@@ -9,11 +10,13 @@
   import { preview, SOURCE } from '#lib/preview.ts';
   import { applyTheme } from '#lib/theme.ts';
   let { children, data } = $props();
-  // svelte-ignore state_referenced_locally (it can't change while Kotobako runs)
-  const isPreview = preview.on = data.preview;
+  // svelte-ignore state_referenced_locally (signing in or out loads the page again)
+  const isPreview = data.preview;
 
   // svelte-ignore state_referenced_locally (signing in or out loads the page again)
-  const { accounts, user, donate, signUpAt } = data;
+  const { accounts, user, donate, signUpOpen } = data;
+  // Only in the browser: the server draws pages for visitors and others at the same time
+  if (browser) { preview.on = isPreview; preview.as = !accounts ? '' : user ? 'member' : isPreview ? 'visitor' : ''; }
 
   let deckId = $state('');
   let refresh = $state(0);
@@ -111,7 +114,7 @@
 
 <svelte:head>
   <title>{title ? `${title} · Kotobako` : 'Kotobako'}</title>
-  {#if isPreview}<meta name="description" content="Look words up in ten languages and try flashcards with spaced repetition. A preview of Kotobako, a free dictionary and flashcard app for your own computer." />{/if}
+  {#if isPreview}<meta name="description" content="Look words up in ten languages and try flashcards with spaced repetition. {accounts ? 'Kotobako is a free dictionary and flashcard app.' : 'A preview of Kotobako, a free dictionary and flashcard app for your own computer.'}" />{/if}
 </svelte:head>
 
 {#snippet icon(name: string)}
@@ -150,9 +153,9 @@
       </div>
     </nav>
     <main style:--font-jp={language(deck?.language).font}>
-      {#if isPreview && signUpAt}
-        <div class="preview"><span>This is a preview, so nothing is saved. Make an account for your own decks, or <a href={SOURCE}>run Kotobako yourself</a>.</span>
-          <span class="join"><a class="btn primary" href="{signUpAt}/signup">Sign up</a><a class="btn" href="{signUpAt}/login">Log in</a></span></div>
+      {#if isPreview && accounts}
+        <div class="preview"><span>Have a look around: your answers aren't saved. {signUpOpen ? 'Make an account' : 'Log in'} for decks of your own.</span>
+          <span class="join">{#if signUpOpen}<a class="btn primary" href="/signup">Sign up</a>{/if}<a class={['btn', { primary: !signUpOpen }]} href="/login">Log in</a></span></div>
       {:else if isPreview}<p class="preview">This is a preview, so nothing is saved. <a href={SOURCE}>Get Kotobako</a> to make your own decks.</p>{/if}
       {@render children()}
     </main>

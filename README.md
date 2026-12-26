@@ -191,7 +191,6 @@ The image has no decks, cards or dictionaries in it: those are in the volume `ko
 | `KOTOBAKO_PREVIEW`        | `1` for a public preview, see below              | off                                  |
 | `KOTOBAKO_ACCOUNTS`       | `1` to host it for several people, see below     | off                                  |
 | `KOTOBAKO_DONATE_URL`     | An `https://` page for donations                 | none, and no link is shown           |
-| `KOTOBAKO_ACCOUNTS_URL`   | For a preview: the `https://` address of a Kotobako with accounts, for **Sign up** and **Log in** | none, and no buttons are shown |
 
 ## A public preview
 
@@ -223,6 +222,7 @@ With `KOTOBAKO_ACCOUNTS=1`, people log in with an email address and a password, 
 
 - **Separate data:** everyone has a database file of their own, `users/<id>/kotobako.db`. The dictionaries are shared.
 - **Account page:** where you're logged in, with a button to log out each device, and the logins and failed tries of the last 90 days. People can also change their password or delete their account there.
+- **Looking around:** with `KOTOBAKO_VISITORS=on`, people without an account can use the dictionaries, grammar and writing pages, and study a sample deck of each language. As in the preview, nothing of theirs is saved, and the sample decks are in a file of their own, `preview.db`. Without it, they only see the login page. `compose.accounts.yaml` turns it on.
 - **By invitation:** an admin makes links under **People**. Each makes one account. `KOTOBAKO_SIGNUP=open` lets anyone sign up, at most 10 an hour and until there are 50 accounts. Invitations always work. Email addresses aren't checked, so expect made-up ones.
 - **Admins** install dictionaries, invite people, turn off accounts, and delete accounts that are turned off. The app doesn't show them anyone's cards, but whoever runs the server can open the files.
 
@@ -240,17 +240,16 @@ With `KOTOBAKO_ACCOUNTS=1`, people log in with an email address and a password, 
    docker compose -f compose.accounts.yaml logs accounts
    ```
 
-3. Install the dictionaries, under **Dictionary → Dictionaries**. Or copy `dictionaries.db` from a Kotobako that isn't running into `accounts-data` before you start.
-4. To put it online, make a new tunnel in the Cloudflare dashboard that leads your domain to `http://accounts:3000`. Put its token in `.env` as `ACCOUNTS_TUNNEL_TOKEN=…`, and start again with `--profile public`. Don't reuse the token of the preview: visitors would end up at either one. Always use https, because people send their passwords. Another proxy has to set `X-Forwarded-Proto`, and `ADDRESS_HEADER` has to name the header with the visitor's address.
+3. Install the dictionaries, under **Dictionary → Dictionaries**. Visitors get the sample deck of a new language within a minute. Or copy `dictionaries.db` from a Kotobako that isn't running into `accounts-data` before you start.
+4. To put it online, make a new tunnel in the Cloudflare dashboard that leads your domain to `http://accounts:3000`. Put its token in `.env` as `ACCOUNTS_TUNNEL_TOKEN=…`, and start again with `--profile public`. Don't use the token of a preview that is still running: visitors would end up at either one. Always use https, because people send their passwords. For a natural Japanese voice, add `--profile voice`, as for the preview. Another proxy has to set `X-Forwarded-Proto`, and `ADDRESS_HEADER` has to name the header with the visitor's address.
 
-If the preview already runs on this server from the same folder, its tunnel can serve both, without a new one or its token: add `-f compose.shared-tunnel.yaml` after `-f compose.accounts.yaml`, leave out `--profile public`, and give the tunnel a second address that leads to `http://accounts:3000`.
-
-To let people try it first, run the preview next to it at another address, and put `KOTOBAKO_ACCOUNTS_URL=https://…` in `.env` with the address of the one with accounts. The preview then shows **Sign up** and **Log in**, which lead there. Without `KOTOBAKO_SIGNUP=open`, people who press **Sign up** read that they need an invitation.
+If the preview was online before, this can take its place at the same address: stop the preview, and use its token as `ACCOUNTS_TUNNEL_TOKEN`. The address that leads to `http://kotobako:3000` then opens this one.
 
 Kotobako sends no email. When someone forgets their password, an admin makes a link for a new one under **People**. If the only admin forgets theirs, start once with `KOTOBAKO_RESET=their@email`: the link is in the log.
 
 | Variable              | Meaning                                                            | Default |
 | --------------------- | ------------------------------------------------------------------ | ------- |
+| `KOTOBAKO_VISITORS`   | `on` to let people look around without an account                  | off, but on in `compose.accounts.yaml` |
 | `KOTOBAKO_SIGNUP`     | `open` to let anyone sign up                                       | invited |
 | `KOTOBAKO_MAX_ACCOUNTS` | With `open`: from how many accounts on only invitations work     | `50`    |
 | `KOTOBAKO_USER_MB`    | How large one person's file may get before nothing more can be added. Their copies together may take as much again | `100`   |

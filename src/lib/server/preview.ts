@@ -5,12 +5,6 @@ import type { RequestEvent } from "@sveltejs/kit";
 
 export const PREVIEW = /^(1|true|yes|on)$/i.test(process.env.KOTOBAKO_PREVIEW ?? "");
 
-// The Kotobako with accounts where visitors can sign up, or null. Passwords are typed there, so it has to be https, except on this computer.
-export function accountsAddress(typed = process.env.KOTOBAKO_ACCOUNTS_URL): string | null {
-  const url = URL.parse(typed?.trim() ?? "");
-  return url && (url.protocol === "https:" || (url.protocol === "http:" && url.hostname === "localhost")) ? url.origin : null;
-}
-
 // Only these are answered, and only when asked to read. Anything added to the API later stays closed until it is listed here.
 const OPEN = new Set(["audio", "cards", "decks", "dictionaries", "dictionary", "grammar", "kanji", "kanji/parts", "settings", "stats", "strokes", "voices"]);
 const CLOSED_PAGES = /^\/(decks|progress|settings|login)(\/|$)/;
@@ -42,13 +36,13 @@ export function asksTooMuch(who: string, now = Date.now(), most = EACH): boolean
 const no = (status: number, error: string, headers?: Record<string, string>) => json({ error }, { status, headers });
 
 // The answer for what the preview doesn't do, or null when the request may go on
-export function refuse(event: Pick<RequestEvent, "getClientAddress" | "request" | "url">, now = Date.now()): Response | null {
+export function refuse(event: Pick<RequestEvent, "getClientAddress" | "request" | "url">, now = Date.now(), closed = "This is a preview, so nothing can be saved or changed here."): Response | null {
   const { searchParams } = event.url, pathname = pathOf(event.url), { method } = event.request;
   if (!pathname.startsWith("/api/")) return CLOSED_PAGES.test(pathname) ? new Response(null, { status: 303, headers: { location: "/" } }) : null;
 
   const route = pathname.slice(5).replace(/\/$/, "");
   const hint = method === "POST" && /^cards\/[^/]+$/.test(route) && searchParams.get("action") === "hint"; // only reads
-  if (!hint && !(["GET", "HEAD"].includes(method) && OPEN.has(route))) return no(403, "This is a preview, so nothing can be saved or changed here.");
+  if (!hint && !(["GET", "HEAD"].includes(method) && OPEN.has(route))) return no(403, closed);
   if ([...searchParams.values()].some((v) => v.length > LONGEST)) return no(400, "That's too long to look up here. Try fewer words.");
   if (asksTooMuch(visitor(event), now)) return no(429, "That was a lot at once. Wait a minute and try again.", { "Retry-After": "60" });
   return null;

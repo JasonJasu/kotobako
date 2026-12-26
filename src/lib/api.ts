@@ -1,4 +1,4 @@
-import { answerHere, preview } from "./preview";
+import { answerHere, openedFor, preview } from "./preview";
 
 // fetch + JSON, throwing the server's error message when a request fails
 export async function api<T = any>(path: string, method = "GET", body?: unknown): Promise<T> {
@@ -8,7 +8,7 @@ export async function api<T = any>(path: string, method = "GET", body?: unknown)
 async function ask(path: string, method = "GET", body?: unknown): Promise<any> {
   const res = await fetch(path, {
     method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    headers: { ...openedFor(), ...(body !== undefined && { "Content-Type": "application/json" }) },
     body: body === undefined ? undefined : JSON.stringify(body),
   }).catch(() => { throw new Error("Can't reach Kotobako. Is it still running?"); });
   if (res.status === 401 && location.pathname !== "/login") location.href = "/login";

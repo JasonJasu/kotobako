@@ -5,6 +5,7 @@ declare global {
 		// interface Error {}
 		interface Locals {
 			user?: import("#lib/server/accounts.ts").User; // only with accounts
+			visitor?: boolean; // looks around without an account
 		}
 		// interface PageData {}
 		// interface PageState {}

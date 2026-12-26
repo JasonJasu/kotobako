@@ -1,17 +1,24 @@
-// Every request to a Kotobako with accounts passes here: it finds out who is asking, and answers with that person's data or not at all.
+// Every request to a Kotobako with accounts passes here: it finds out who is asking, and answers with that person's data.
+// Anyone else gets the sample decks, or nothing where visitors aren't let in.
 import { json } from "@sveltejs/kit";
 import type { RequestEvent } from "@sveltejs/kit";
-import { dailyAccounts, firstAdmin, isFull, prepareAccounts, Refused, signedIn, withUser, type User } from "./accounts";
+import { dailyAccounts, firstAdmin, forget, isFull, prepareAccounts, Refused, signedIn, wasSignedIn, withUser, type User } from "./accounts";
+import { openSamples } from "./db";
+import { installedLanguages } from "./dictionaries";
 import { autoUpdate } from "./dictionary-updates";
-import { asksTooMuch, inTurn, pathOf } from "./preview";
+import { asksTooMuch, inTurn, pathOf, refuse } from "./preview";
+import { makeSampleDecks } from "./sample-decks";
 import { atMost, readAll, whenRead } from "./turns";
+import { asUser, VISITOR, VISITORS } from "./user";
 
 const OUTSIDE = /^\/(login|signup|reset|api\/account\/(login|signup|reset))$/; // for people who aren't signed in
 // These are about the one computer Kotobako runs on, which nobody here should see or change
 const CLOSED = /^\/api\/(password|login|backup\/folder)(\/|$)/;
 const ADMIN = /^\/(api\/)?admin(\/|$)/;
+const OWN = /^\/(decks|progress|settings|account|admin)(\/|$)/; // pages that are about one's own things
 const EACH = 600; // requests a minute for one person
 const AT_ONCE = 12; // requests of one person being answered
+const VISITORS_AT_ONCE = 15; // of all visitors together, so they leave room for people with an account
 const LONG_AT_ONCE = 3; // of the long ones, for everyone together
 // These work through a whole file or list, so each person gets one at a time
 const isLong = (path: string, method: string) => (["GET", "HEAD"].includes(method) ? /^\/api\/(backup|decks\/file)$/ : /^\/api\/(backup(\/auto)?|decks\/file|anki|article|import|starter)$/).test(path);
@@ -36,12 +43,18 @@ async function decide<E extends Event>(event: E, resolve: (event: E) => Response
   const path = pathOf(event.url).replace(/(.)\/$/, "$1"), { method } = event.request, isApi = path.startsWith("/api/"), reads = ["GET", "HEAD"].includes(method);
   if (path === "/api/login" && reads) return resolve(event);
   if (CLOSED.test(path)) return no(404, "Not found");
-  const user = await signedIn(event);
+  // A page says whom it was opened for. One that was left open while someone signed in or out elsewhere never mixes the two.
+  const as = event.request.headers.get("x-kotobako-as");
+  const user = VISITORS && as === "visitor" && isApi ? null : await signedIn(event);
   if (OUTSIDE.test(path)) {
     if (user && !isApi && path === "/login") return go("/");
+    if (!user && VISITORS) event.locals.visitor = true;
     return (reads ? null : await readAll(event, MOST_OUTSIDE)) ?? resolve(event);
   }
-  if (!user) return isApi ? no(401, "Please log in again") : go("/login");
+  if (!user) {
+    if (VISITORS && !(isApi && as !== "visitor" && (as === "member" || wasSignedIn(event)))) return visit(event, path, isApi, resolve);
+    return isApi ? no(401, "Please log in again") : go("/login");
+  }
   event.locals.user = user;
   if (!user.admin && (ADMIN.test(path) || (path === "/api/dictionaries" && !reads))) return isApi ? no(403, "Only an admin can do that") : go("/");
   if (isApi && asksTooMuch(`user ${user.id}`, Date.now(), EACH)) return no(429, "That was a lot at once. Wait a minute and try again.");
@@ -75,6 +88,31 @@ async function decide<E extends Event>(event: E, resolve: (event: E) => Response
   }
 }
 
+// Someone without an account: as in the preview, only reading is answered, and only from the sample decks
+async function visit<E extends Event>(event: E, path: string, isApi: boolean, resolve: (event: E) => Response | Promise<Response>): Promise<Response> {
+  event.locals.visitor = true;
+  const work = () => asUser(VISITOR, async () => resolve(event));
+  if (!isApi) {
+    if (OWN.test(path)) return go("/login");
+    if (wasSignedIn(event)) forget(event); // it has ended
+    return work();
+  }
+  const refused = refuse(event, Date.now(), "Log in to do that") ?? (["GET", "HEAD"].includes(event.request.method) ? null : await readAll(event, MOST_OUTSIDE));
+  if (refused) return refused;
+  const done = atMost("visitors", VISITORS_AT_ONCE);
+  if (!done) return no(503, "Many people are looking around right now. Try again in a moment.");
+  try { return await inTurn(event, work); } finally { done(); }
+}
+
+// The sample decks follow the installed dictionaries
+let sampled: string | null = null;
+export async function updateSamples() {
+  const installed = (await installedLanguages()).join();
+  if (installed === sampled) return;
+  await asUser(VISITOR, makeSampleDecks);
+  sampled = installed;
+}
+
 // Who is asking. The routes check it themselves too, so none is open if the gate should ever let something through.
 export function member(event: { locals?: App.Locals }): User {
   if (!event.locals?.user) throw new Refused("Please log in again", 401);
@@ -96,6 +134,11 @@ export async function told(work: () => Promise<unknown>): Promise<Response> {
 
 export async function startAccounts(lastRequest: () => number) {
   await prepareAccounts();
+  if (VISITORS) {
+    await openSamples();
+    await updateSamples();
+    setInterval(() => updateSamples().catch((e) => console.error("[samples]", e.message)), 60_000).unref();
+  }
   const daily = () => dailyAccounts().catch((e) => console.error("[accounts]", e.message));
   daily();
   setInterval(daily, 3600_000).unref();

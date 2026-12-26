@@ -1,4 +1,4 @@
-// The decks of the public preview: one for each installed dictionary, named after its language, with everyday words to try.
+// The decks of the public preview, and of visitors where people have accounts: one for each installed dictionary, named after its language, with everyday words to try.
 import { randomUUID } from "node:crypto";
 import { LANGUAGES } from "#lib/languages/index.ts";
 import { rules } from "#lib/languages/server.ts";
@@ -7,7 +7,7 @@ import { installedLanguages } from "./dictionaries";
 import { lookup, saveCard } from "./lookup";
 import { writeValue } from "./settings";
 
-// Made anew at every start, so they always fit the dictionaries
+// Made anew at every start and when a language is added or removed, so they always fit the dictionaries
 export async function makeSampleDecks() {
   const db = getDB(), installed = await installedLanguages();
   await db.batch(["DELETE FROM cards", "DELETE FROM decks", "DELETE FROM settings"], "write");
