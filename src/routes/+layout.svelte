@@ -104,6 +104,7 @@
     .filter(([href]) => (isPreview ? !['/decks', '/progress', '/settings', '/account', '/admin'].includes(href) : href === '/account' || href === '/about' ? accounts : href === '/admin' ? user?.admin : true)));
   const current = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
   const title = $derived((path === '/dictionary' && page.url.searchParams.get('q')) || (current('/about') ? 'About' : LINKS.find(([href]) => href !== '/' && current(href))?.[1]));
+  const ABOUT = `Look words up in ten languages and try flashcards with spaced repetition. ${accounts ? 'Kotobako is a free dictionary and flashcard app.' : 'A preview of Kotobako, a free dictionary and flashcard app for your own computer.'}`;
   let more = $state(false);
   let moreEl: HTMLElement | undefined = $state();
   afterNavigate(() => { more = false; loadStats(); });
@@ -114,7 +115,21 @@
 
 <svelte:head>
   <title>{title ? `${title} · Kotobako` : 'Kotobako'}</title>
-  {#if isPreview}<meta name="description" content="Look words up in ten languages and try flashcards with spaced repetition. {accounts ? 'Kotobako is a free dictionary and flashcard app.' : 'A preview of Kotobako, a free dictionary and flashcard app for your own computer.'}" />{/if}
+  {#if isPreview || accounts}
+    <meta name="description" content={ABOUT} />
+    <!-- What chat apps and social sites show under a link. They need the full address of the picture. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Kotobako" />
+    <meta property="og:title" content={title ? `${title} · Kotobako` : 'Kotobako 言箱'} />
+    <meta property="og:description" content={ABOUT} />
+    <meta property="og:url" content={page.url.href} />
+    <meta property="og:image" content="{page.url.origin}/link-preview.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kotobako, with a card for the Japanese word 覚える, to remember" />
+    <meta name="twitter:card" content="summary_large_image" />
+  {/if}
 </svelte:head>
 
 {#snippet icon(name: string)}
