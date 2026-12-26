@@ -5,7 +5,7 @@ import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from "no
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { RequestEvent } from "@sveltejs/kit";
-import { closeUser, DATA_DIR, dailyBackup, openUser, userFolder } from "./db";
+import { closeUser, DATA_DIR, dailyBackup, getDB, LIMIT, openUser, userFolder } from "./db";
 import { matchFirstDeck } from "./first-deck";
 import { asUser } from "./user";
 
@@ -24,6 +24,9 @@ type Visit = Pick<RequestEvent, "getClientAddress" | "request" | "cookies">;
 const now = () => Math.floor(Date.now() / 1000);
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 export const signUpOpen = () => /^open$/i.test(process.env.KOTOBAKO_SIGNUP ?? "");
+// Only for people without an invitation: how many accounts there may be, and how many may be made in an hour
+const maxAccounts = () => { const n = Number(process.env.KOTOBAKO_MAX_ACCOUNTS || NaN); return Number.isInteger(n) && n >= 0 ? n : 50; };
+const EACH_HOUR = 10;
 
 // A message the person may read. Anything else that goes wrong is only written to the log.
 export class Refused extends Error {
@@ -74,8 +77,22 @@ const run = async (sql: string, ...args: InValue[]) => (await accountsDB()).exec
 // ── Passwords ───────────────────────────────────────────────────────────
 
 const COST = { N: 2 ** 15, r: 8, p: 3, maxmem: 64 * 2 ** 20 };
-const derive = (password: string, salt: string) => new Promise<Buffer>((resolve, reject) =>
-  scrypt(password.normalize("NFKC"), salt, 32, COST, (e, key) => (e ? reject(e) : resolve(key))));
+// This is slow on purpose, so only two are worked out at once, and few may wait
+const WAITING = 20;
+let working = 0;
+const waiting: (() => void)[] = [];
+async function derive(password: string, salt: string): Promise<Buffer> {
+  if (working >= 2) {
+    if (waiting.length >= WAITING) throw new Refused("Many people are logging in right now. Try again in a moment.", 503);
+    await new Promise<void>((r) => waiting.push(r)); // whoever is done passes the place on
+  } else working++;
+  try {
+    return await new Promise<Buffer>((resolve, reject) => scrypt(password.normalize("NFKC"), salt, 32, COST, (e, key) => (e ? reject(e) : resolve(key))));
+  } finally {
+    const next = waiting.shift();
+    if (next) next(); else working--;
+  }
+}
 
 async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16).toString("hex");
@@ -106,12 +123,13 @@ function attempt(key: string, free: number) {
   tries.set(key, t);
 }
 
+// One home has a whole range of the long addresses
+const networkOf = (address: string) => (address.includes(":") && !address.startsWith("::ffff:") ? address.split(":").slice(0, 4).join(":") : address);
+
 function place(event: Visit): { address: string; network: string; agent: string } {
   let address = "";
   try { address = event.getClientAddress(); } catch { /* it didn't come through the proxy that names the visitor */ }
-  // One home has a whole range of the long addresses
-  const network = address.includes(":") && !address.startsWith("::ffff:") ? address.split(":").slice(0, 4).join(":") : address;
-  return { address, network, agent: (event.request.headers.get("user-agent") ?? "").slice(0, 300) };
+  return { address, network: networkOf(address), agent: (event.request.headers.get("user-agent") ?? "").slice(0, 300) };
 }
 
 // ── Signing in and out ──────────────────────────────────────────────────
@@ -135,8 +153,11 @@ export async function logIn(event: Visit, typed: string, password: string) {
   const wrong = new Refused("Wrong email or password", 401);
   if (email.length > 254 || password.length > 200) throw wrong;
   attempt(`address ${network}`, 10);
-  attempt(`email ${email}`, 10);
   const user = (await run("SELECT id, password, disabled FROM users WHERE email=?", email)).rows[0];
+  // Where someone has logged in before is counted apart, so a stranger who keeps guessing doesn't lock them out
+  const before = user ? (await run("SELECT DISTINCT address FROM logins WHERE user_id=? AND ok=1", user.id)).rows : [];
+  const key = network && before.some((l) => networkOf(String(l.address)) === network) ? `email ${email} ${network}` : `email ${email}`;
+  attempt(key, 10);
   const ok = await matches(password, user ? String(user.password) : NOBODY);
   if (!user) throw wrong;
   if (!ok || user.disabled) {
@@ -144,7 +165,7 @@ export async function logIn(event: Visit, typed: string, password: string) {
     throw ok ? new Refused("This account is turned off. Ask whoever runs this Kotobako.", 403) : wrong;
   }
   tries.delete(`address ${network}`);
-  tries.delete(`email ${email}`);
+  tries.delete(key);
   await startSession(event, String(user.id));
 }
 
@@ -184,6 +205,14 @@ export async function resetLink(user: string): Promise<string> {
 export const invites = async () => (await run("SELECT id, note, created_at, expires FROM links WHERE kind='invite' AND admin=0 AND expires>? ORDER BY created_at DESC", now())).rows;
 export const removeInvite = (id: string) => run("DELETE FROM links WHERE id=? AND kind='invite'", id);
 
+// Why nobody can sign up without an invitation at the moment, or null
+async function noRoom(): Promise<string | null> {
+  const { all, recent } = (await run("SELECT COUNT(*) \"all\", COALESCE(SUM(created_at>?), 0) recent FROM users", now() - 3600)).rows[0];
+  if (Number(all) >= maxAccounts()) return "There is no room for more accounts at the moment";
+  return Number(recent) >= EACH_HOUR ? "Many people are signing up at the moment. Try again in an hour." : null;
+}
+export const signUpState = async () => ({ open: signUpOpen(), full: signUpOpen() ? await noRoom() : null });
+
 export async function signUp(event: Visit, typed: string, password: string, token: string) {
   const email = cleanEmail(typed);
   attempt(`signup ${place(event).network}`, 20);
@@ -193,19 +222,24 @@ export async function signUp(event: Visit, typed: string, password: string, toke
   // Checked before the slow part, and once more when it is used up
   const valid = (await run("SELECT 1 FROM links WHERE hash=? AND kind='invite' AND expires>?", hash, now())).rows.length > 0;
   if (!valid && !(signUpOpen() && !token)) throw expired;
+  const full = valid ? null : await noRoom();
+  if (full) throw new Refused(full, 503);
   const id = randomUUID(), hashed = await hashPassword(password);
   // Both or neither: the invitation is used up only when the account is made, and only one account can use it
   const [made] = await (await accountsDB()).batch([
     {
       sql: `INSERT INTO users (id, email, password, admin, created_at)
             SELECT ?, ?, ?, COALESCE((SELECT admin FROM links WHERE hash=? AND kind='invite'), 0), ?
-            WHERE NOT EXISTS (SELECT 1 FROM users WHERE email=?) AND (?=0 OR EXISTS (SELECT 1 FROM links WHERE hash=? AND kind='invite'))`,
-      args: [id, email, hashed, hash, now(), email, Number(valid), hash],
+            WHERE NOT EXISTS (SELECT 1 FROM users WHERE email=?) AND CASE WHEN ? THEN EXISTS (SELECT 1 FROM links WHERE hash=? AND kind='invite')
+              ELSE (SELECT COUNT(*) FROM users)<? AND (SELECT COUNT(*) FROM users WHERE created_at>?)<? END`,
+      args: [id, email, hashed, hash, now(), email, Number(valid), hash, maxAccounts(), now() - 3600, EACH_HOUR],
     },
     { sql: "DELETE FROM links WHERE hash=? AND kind='invite' AND EXISTS (SELECT 1 FROM users WHERE id=?)", args: [hash, id] },
   ], "write");
   if (!made.rowsAffected) {
     if (valid && !(await run("SELECT 1 FROM links WHERE hash=?", hash)).rows.length) throw expired;
+    const filled = valid ? null : await noRoom();
+    if (filled) throw new Refused(filled, 503);
     throw new Refused("That didn't work. If you already have an account, log in instead.", 409);
   }
   await startSession(event, id);
@@ -261,11 +295,15 @@ export async function deleteAccount(event: Visit, user: User, password: string) 
   await confirmPassword(user, password);
   const { others, admins } = (await run("SELECT COUNT(*) others, COALESCE(SUM(admin AND NOT disabled), 0) admins FROM users WHERE id<>?", user.id)).rows[0];
   if (user.admin && others && !admins) throw new Refused("You are the only admin, and other people have accounts here. Make someone else an admin first.", 409);
-  await (await accountsDB()).batch(["sessions", "logins", "links"].map((t) => ({ sql: `DELETE FROM ${t} WHERE user_id=?`, args: [user.id] }))
-    .concat({ sql: "DELETE FROM users WHERE id=?", args: [user.id] }), "write");
-  await closeUser(user.id);
-  rmSync(userFolder(user.id), { recursive: true, force: true, maxRetries: 5 });
+  await erase(user.id);
   event.cookies.delete(COOKIE, { path: "/" });
+}
+
+async function erase(id: string) {
+  await (await accountsDB()).batch(["sessions", "logins", "links"].map((t) => ({ sql: `DELETE FROM ${t} WHERE user_id=?`, args: [id] }))
+    .concat({ sql: "DELETE FROM users WHERE id=?", args: [id] }), "write");
+  await closeUser(id);
+  rmSync(userFolder(id), { recursive: true, force: true, maxRetries: 5 });
 }
 
 // ── For the admin ───────────────────────────────────────────────────────
@@ -273,7 +311,7 @@ export async function deleteAccount(event: Visit, user: User, password: string) 
 // Who has an account, and how much room it takes; never what is in it
 export async function users() {
   const { rows } = await run(`SELECT id, email, admin, disabled, created_at, (SELECT MAX(seen_at) FROM sessions WHERE user_id=users.id) seen_at FROM users ORDER BY created_at, email`);
-  return rows.map((u) => ({ ...u, admin: !!u.admin, disabled: !!u.disabled, size: fileSize(String(u.id)) }));
+  return rows.map((u) => ({ ...u, admin: !!u.admin, disabled: !!u.disabled, size: folderSize(String(u.id)) }));
 }
 
 export async function changeUser(by: User, id: string, changes: { admin?: boolean; disabled?: boolean }) {
@@ -284,13 +322,37 @@ export async function changeUser(by: User, id: string, changes: { admin?: boolea
   if (changes.disabled) await run("DELETE FROM sessions WHERE user_id=?", id);
 }
 
+// Only an account that is turned off, so it takes two steps to lose someone's cards
+export async function deleteUser(by: User, id: string) {
+  if (id === by.id) throw new Refused("Delete your own account on the Account page");
+  const user = (await run("SELECT disabled FROM users WHERE id=?", id)).rows[0];
+  if (!user) throw new Refused("Account not found", 404);
+  if (!user.disabled) throw new Refused("Turn the account off first", 409);
+  await erase(id);
+}
+
 export const firstAdmin = async () => (await run("SELECT id FROM users WHERE admin=1 AND disabled=0 ORDER BY created_at LIMIT 1")).rows[0]?.id as string | undefined;
 
 // ── Each person's data ──────────────────────────────────────────────────
 
-const LIMIT_MB = Number(process.env.KOTOBAKO_USER_MB) || 100;
 const fileSize = (id: string) => { try { return statSync(join(userFolder(id), "kotobako.db")).size; } catch { return 0; } };
-export const isFull = (id: string) => fileSize(id) > LIMIT_MB * 2 ** 20;
+// The file and its copies
+function folderSize(id: string): number {
+  const copies = join(userFolder(id), "backups");
+  let total = fileSize(id);
+  if (existsSync(copies)) for (const f of readdirSync(copies)) try { total += statSync(join(copies, f)).size; } catch { /* just removed */ }
+  return total;
+}
+
+// Deleting cards leaves empty room in the file. It is given back when the file is too large, so deleting helps.
+export async function isFull(id: string): Promise<boolean> {
+  if (fileSize(id) <= LIMIT) return false;
+  return withUser(id, async () => {
+    const pragma = async (name: string) => Number(Object.values((await getDB().execute(`PRAGMA ${name}`)).rows[0])[0]);
+    if (await pragma("freelist_count") > await pragma("page_count") / 10) await getDB().execute("VACUUM");
+    return fileSize(id) > LIMIT;
+  });
+}
 
 export async function withUser<T>(id: string, work: () => T | Promise<T>): Promise<T> {
   const isNew = await openUser(id);

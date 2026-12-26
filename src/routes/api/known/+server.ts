@@ -1,6 +1,7 @@
 import { readBody } from "#lib/server/body.ts";
 import { json } from "@sveltejs/kit";
 import { getDB } from "#lib/server/db.ts";
+import { MOST_WORDS, tooMany } from "#lib/server/pace.ts";
 
 // Mark words as known (or not) in the deck's language, so article import can hide them
 export async function POST({ request }) {
@@ -8,6 +9,7 @@ export async function POST({ request }) {
   if (!Array.isArray(words) || !words.every((w) => typeof w === "string" && w)) {
     return json({ error: "words required" }, { status: 400 });
   }
+  if (words.length > MOST_WORDS) return json({ error: tooMany("words", words.length, MOST_WORDS) }, { status: 413 });
   const db = getDB();
   const deck = (await db.execute({ sql: "SELECT language FROM decks WHERE id=?", args: [deck_id] })).rows[0];
   if (!deck) return json({ error: "Deck not found" }, { status: 404 });

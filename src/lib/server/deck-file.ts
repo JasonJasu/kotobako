@@ -3,7 +3,8 @@
 import { randomUUID } from "node:crypto";
 import { isBackup, isDeckFile } from "#lib/file-kinds.ts";
 import { LANGUAGES } from "#lib/languages/index.ts";
-import { getDB } from "./db";
+import { getDB, insertAll } from "./db";
+import { MOST_ROWS } from "./pace";
 
 const FORMAT = 1;
 const TEXT = ["reading", "meaning", "translation", "difficulty_hint", "frequency_hint", "word_class", "notes"];
@@ -45,6 +46,7 @@ export async function importDeck(data: any, progress: boolean) {
   if (!LANGUAGES.includes(data.language)) throw new Error("Kotobako doesn't know this deck's language");
   const bad = data.cards.findIndex((c: any) => !validCard(c));
   if (bad >= 0) throw new Error(`Card ${bad + 1} in this file is damaged, so nothing was added`);
+  if (data.cards.reduce((n: number, c: any) => n + 1 + c.reviews.length, 0) > MOST_ROWS) throw new Error("This deck is too large to open here");
 
   const db = getDB();
   const taken = new Set((await db.execute("SELECT name FROM decks WHERE deleted_at IS NULL")).rows.map((d) => d.name));
@@ -52,10 +54,7 @@ export async function importDeck(data: any, progress: boolean) {
   for (let n = 2; taken.has(name); n++) name = `${data.name.trim()} (${n})`;
 
   const id = randomUUID();
-  const insert = (table: string, row: Record<string, any>) => ({
-    sql: `INSERT INTO ${table} (${Object.keys(row).join(",")}) VALUES (${Object.keys(row).map(() => "?").join(",")})`, args: Object.values(row),
-  });
-  const statements = [insert("decks", { id, name, language: data.language })];
+  const cards: Record<string, any>[] = [], reviews: Record<string, any>[] = [];
   for (const c of data.cards) {
     const card: Record<string, any> = {
       id: randomUUID(), deck_id: id, language: data.language, word: c.word, created_at: c.created_at,
@@ -63,14 +62,14 @@ export async function importDeck(data: any, progress: boolean) {
     };
     for (const k of TEXT) if (c[k] != null) card[k] = c[k];
     if (progress) for (const k of SCHEDULE) card[k] = c[k]; // otherwise the database starts it as a new card
-    statements.push(insert("cards", card));
+    cards.push(card);
     if (progress) for (const r of c.reviews) {
-      statements.push(insert("reviews", {
+      reviews.push({
         id: randomUUID(), card_id: card.id, deck_id: id, reviewed_at: r.reviewed_at, quality: r.quality, first: r.first ? 1 : 0, practice: r.practice ? 1 : 0,
         before: JSON.stringify(Object.fromEntries(SCHEDULE.map((k) => [k, r.before[k]]))),
-      }));
+      });
     }
   }
-  await db.batch(statements, "write");
+  await db.batch([...insertAll("decks", [{ id, name, language: data.language }]), ...insertAll("cards", cards), ...insertAll("reviews", reviews)], "write");
   return { id, name, cards: data.cards.length };
 }

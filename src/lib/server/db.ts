@@ -1,6 +1,6 @@
 import { createClient, type Client } from "@libsql/client";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { PREVIEW } from "./preview";
 import { ACCOUNTS, asUser, currentUser } from "./user";
@@ -10,6 +10,8 @@ export const DATA_DIR = dirname(DB_PATH);
 export const BACKUP_DIR = join(DATA_DIR, "backups");
 export const backupDir = () => (ACCOUNTS ? join(userFolder(currentUser()), "backups") : BACKUP_DIR);
 const KEEP_BACKUPS = ACCOUNTS ? 7 : 20;
+// With accounts: how large one person's file may get, and all their copies together
+export const LIMIT = (Number(process.env.KOTOBAKO_USER_MB) || 100) * 2 ** 20;
 let _client: Client | null = null;
 
 // Until December 2026 Kotobako was called Kotoba, and its file kotoba.db. It gets the new name the first time it is opened.
@@ -144,6 +146,24 @@ const MIGRATIONS: string[][] = [
   ["ALTER TABLE cards ADD COLUMN notes TEXT"], // the user's own
 ];
 
+// Adds many rows with few statements: one for each row keeps the computer busy for seconds when a file is large.
+// Rows that leave out a column get its default. The names of tables and columns have to be trusted ones.
+export function insertAll(table: string, rows: Record<string, string | number | null>[]): { sql: string; args: string[] }[] {
+  const statements: { sql: string; args: string[] }[] = [];
+  let columns = "", part: unknown[][] = [];
+  const add = () => {
+    if (part.length) statements.push({ sql: `INSERT INTO ${table} (${columns}) SELECT ${part[0].map((_, i) => `value->>${i}`).join(",")} FROM json_each(?)`, args: [JSON.stringify(part)] });
+    part = [];
+  };
+  for (const row of rows) {
+    const names = Object.keys(row).join(",");
+    if (names !== columns || part.length >= 1000) { add(); columns = names; }
+    part.push(Object.values(row));
+  }
+  add();
+  return statements;
+}
+
 // Copies the whole database to backups/ and returns the new file's path
 export async function backupDatabase(reason: string): Promise<string> {
   const folder = backupDir();
@@ -156,6 +176,13 @@ export async function backupDatabase(reason: string): Promise<string> {
   const same = listBackups().filter((f) => daily(f) === (reason === "daily"));
   for (const f of same.slice(KEEP_BACKUPS)) {
     try { rmSync(join(folder, f.name)); } catch { /* still open after a restore: removed next time */ }
+  }
+  // The newest copy always stays
+  if (ACCOUNTS) {
+    let total = 0;
+    for (const [i, f] of listBackups().entries()) {
+      try { total += statSync(join(folder, f.name)).size; if (i && total > LIMIT) rmSync(join(folder, f.name)); } catch { /* gone, or still open */ }
+    }
   }
   return path;
 }

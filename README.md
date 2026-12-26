@@ -222,8 +222,8 @@ With `KOTOBAKO_ACCOUNTS=1`, people log in with an email address and a password, 
 
 - **Separate data:** everyone has a database file of their own, `users/<id>/kotobako.db`. The dictionaries are shared.
 - **Account page:** where you're logged in, with a button to log out each device, and the logins and failed tries of the last 90 days. People can also change their password or delete their account there.
-- **By invitation:** an admin makes links under **People**. Each makes one account. `KOTOBAKO_SIGNUP=open` lets anyone sign up; email addresses aren't checked, so expect made-up ones.
-- **Admins** install dictionaries, invite people and turn off accounts. The app doesn't show them anyone's cards, but whoever runs the server can open the files.
+- **By invitation:** an admin makes links under **People**. Each makes one account. `KOTOBAKO_SIGNUP=open` lets anyone sign up, at most 10 an hour and until there are 50 accounts. Invitations always work. Email addresses aren't checked, so expect made-up ones.
+- **Admins** install dictionaries, invite people, turn off accounts, and delete accounts that are turned off. The app doesn't show them anyone's cards, but whoever runs the server can open the files.
 
 `compose.accounts.yaml` sets it up with Docker:
 
@@ -247,7 +247,8 @@ Kotobako sends no email. When someone forgets their password, an admin makes a l
 | Variable              | Meaning                                                            | Default |
 | --------------------- | ------------------------------------------------------------------ | ------- |
 | `KOTOBAKO_SIGNUP`     | `open` to let anyone sign up                                       | invited |
-| `KOTOBAKO_USER_MB`    | How large one person's file may get before nothing more can be added | `100`   |
+| `KOTOBAKO_MAX_ACCOUNTS` | With `open`: from how many accounts on only invitations work     | `50`    |
+| `KOTOBAKO_USER_MB`    | How large one person's file may get before nothing more can be added. Their copies together may take as much again | `100`   |
 | `KOTOBAKO_RESET`      | The email address of someone who needs a new password              | none    |
 | `KOTOBAKO_DONATE_URL` | Shows **Donate** in the menu, under About and when logging in      | none    |
 

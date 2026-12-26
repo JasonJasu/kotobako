@@ -12,13 +12,17 @@
   let error = $state('');
   let busy = $state(false);
   let open = $state(false); // anyone may sign up
+  let full = $state(''); // why nobody can at the moment
   const TITLES = { login: 'Log in', signup: 'Make your account', reset: 'Choose a new password' };
-  const blocked = $derived(ready && !token && (kind === 'reset' || (kind === 'signup' && !open)));
+  const blocked = $derived(ready && !token && (kind === 'reset' || (kind === 'signup' && (!open || !!full))));
 
   onMount(async () => {
     token = location.hash.slice(1);
     if (token) history.replaceState(history.state, '', location.pathname); // so it doesn't stay in the address bar
-    if (kind !== 'reset') open = (await api('/api/account/signup').catch(() => null))?.open ?? false;
+    if (kind !== 'reset') {
+      const state = await api('/api/account/signup').catch(() => null);
+      open = state?.open ?? false; full = state?.full ?? '';
+    }
     ready = true;
   });
 
@@ -37,7 +41,7 @@
 <main>
   <div class="mark jp">言箱</div>
   {#if blocked}
-    <p>{kind === 'signup' ? 'You need an invitation to make an account here. Open the link you were given.' : 'Open the link you were given to choose a new password.'}</p>
+    <p>{kind === 'signup' && full ? full : kind === 'signup' ? 'You need an invitation to make an account here. Open the link you were given.' : 'Open the link you were given to choose a new password.'}</p>
     <p><a href="/login">Log in</a></p>
   {:else}
     <form onsubmit={submit}>

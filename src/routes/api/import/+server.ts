@@ -5,6 +5,7 @@ import { detectLanguage, hasDictionary, lookup, saveCard, splitWords, suggest } 
 import { rules } from "#lib/languages/server.ts";
 import { hasCard } from "#lib/server/study.ts";
 import { toHiragana } from "#lib/languages/japanese/romaji.ts";
+import { breathe, MOST_WORDS, tooMany } from "#lib/server/pace.ts";
 
 export async function POST({ request }) {
   // confirmed = words to add even though the dictionary doesn't have them
@@ -14,15 +15,20 @@ export async function POST({ request }) {
   const deckRow = await db.execute({ sql: "SELECT language FROM decks WHERE id=?", args: [deck_id] });
   if (!deckRow.rows.length) return json({ error: "Deck not found" }, { status: 404 });
   const deckLang = String(deckRow.rows[0].language);
+  const pieces = Number.isFinite(MOST_WORDS) ? words.split(/[\s,，、;；]+/).length : 0;
+  if (pieces > MOST_WORDS) return json({ error: tooMany("words", pieces, MOST_WORDS) }, { status: 413 });
   const wordList = await splitWords(words, deckLang);
   const total = wordList.length;
 
+  let open = true;
   const stream = new ReadableStream({
     async start(controller) {
       const enc = new TextEncoder();
-      const send = (obj: object) => controller.enqueue(enc.encode(`data: ${JSON.stringify(obj)}\n\n`));
+      const send = (obj: object) => { if (open) controller.enqueue(enc.encode(`data: ${JSON.stringify(obj)}\n\n`)); };
       let processed = 0;
       for (const typed of wordList) {
+        await breathe();
+        if (!open) return; // nobody is waiting for it any more
         const [word, reading] = rules(deckLang).splitReading?.(typed) ?? [typed, null];
         try {
           const lang = await detectLanguage(word, deckLang);
@@ -67,8 +73,9 @@ export async function POST({ request }) {
         }
       }
       send({ status: "complete", total });
-      controller.close();
+      if (open) controller.close();
     },
+    cancel() { open = false; },
   });
   return new Response(stream, {
     headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" },

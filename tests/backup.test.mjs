@@ -101,3 +101,18 @@ test('remembers when a backup was downloaded, on this computer only', async () =
 	await call('backup', 'POST', { body });
 	assert.ok((await call('backup/folder', 'GET')).body.downloaded, 'restoring keeps it');
 });
+
+test('many rows are added at once exactly as they were', async () => {
+	const m = await load('/src/lib/server/db.ts');
+	const db = m.getDB();
+	await db.execute('CREATE TABLE bulk (t TEXT, n INTEGER, r REAL, d TEXT DEFAULT \'none\')');
+	const odd = ['', '12', '1.0', 'null', '"quoted" \\ \' line\nbreak', '猫 🐈', '{"a":[1]}'];
+	const rows = [...odd.map((t, i) => ({ t, n: i, r: i + 0.5 })), { t: null, n: null, r: 2 }, { t: 'full', n: -1, r: 0.1, d: null }, ...Array.from({ length: 2500 }, (_, i) => ({ t: `w${i}`, n: i, r: i }))];
+	const statements = m.insertAll('bulk', rows);
+	assert.ok(statements.length <= 5);
+	await db.batch(statements, 'write');
+	const back = (await db.execute('SELECT *, typeof(t) kind FROM bulk ORDER BY rowid')).rows;
+	assert.deepEqual(back.map(({ t, n, r, d }) => ({ t, n, r, d })), rows.map((r) => ({ d: 'none', ...r })).map(({ t, n, r, d }) => ({ t, n, r, d })));
+	assert.equal(back[1].kind, 'text', 'text that looks like a number stays text');
+	await db.execute('DROP TABLE bulk');
+});

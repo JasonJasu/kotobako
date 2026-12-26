@@ -2,7 +2,8 @@
 import { createClient } from "@libsql/client";
 import { join } from "node:path";
 import { isBackup, isDeckFile } from "#lib/file-kinds.ts";
-import { backupDatabase, backupDir, getDB, listBackups } from "./db";
+import { backupDatabase, backupDir, getDB, insertAll, listBackups } from "./db";
+import { MOST_ROWS } from "./pace";
 
 const FORMAT = 1;
 const TABLES = ["decks", "cards", "deleted_cards", "known_words", "reviews", "searches", "activity", "settings"];
@@ -24,6 +25,9 @@ export async function restoreAll(data: any) {
   }
   if (data.format > FORMAT) throw new Error("This backup was made by a newer version of Kotobako");
 
+  const rows = TABLES.reduce((n, t) => n + (Array.isArray(data.tables[t]) ? data.tables[t].length : 0), 0);
+  if (rows > MOST_ROWS) throw new Error("This backup is too large to restore here");
+
   const db = getDB();
   const statements: { sql: string; args: any[] }[] = [];
   for (const table of TABLES) {
@@ -31,14 +35,16 @@ export async function restoreAll(data: any) {
     const keep = table === "settings" ? ` WHERE key NOT IN (${PRIVATE_SETTINGS.map((k) => `'${k}'`).join(",")})` : "";
     // Children first, because cards refer to decks
     statements.unshift({ sql: `DELETE FROM ${table}${keep}`, args: [] });
+    const added: Record<string, string | number | null>[] = [];
     for (const row of data.tables[table] ?? []) {
       if (table === "settings" && PRIVATE_SETTINGS.includes(row.key)) continue;
       const used = columns.filter((c) => row[c] !== undefined);
       if (!used.length || used.some((c) => row[c] !== null && !["string", "number"].includes(typeof row[c]))) {
         throw new Error(`The backup has an invalid row in ${table}`);
       }
-      statements.push({ sql: `INSERT INTO ${table} (${used.join(",")}) VALUES (${used.map(() => "?").join(",")})`, args: used.map((c) => row[c]) });
+      added.push(Object.fromEntries(used.map((c) => [c, row[c]])));
     }
+    statements.push(...insertAll(table, added));
   }
   await backupDatabase("before-restore");
   await db.batch(statements, "write");

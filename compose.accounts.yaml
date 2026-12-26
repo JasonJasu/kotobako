@@ -10,6 +10,7 @@ services:
     environment:
       KOTOBAKO_ACCOUNTS: "1"
       KOTOBAKO_SIGNUP: "${KOTOBAKO_SIGNUP:-invited}" # open lets anyone sign up
+      KOTOBAKO_MAX_ACCOUNTS: "${KOTOBAKO_MAX_ACCOUNTS:-50}" # with open: only invitations work from this many accounts on
       KOTOBAKO_DONATE_URL: "${KOTOBAKO_DONATE_URL:-}"
       KOTOBAKO_RESET: "${KOTOBAKO_RESET:-}"
       ADDRESS_HEADER: "${ADDRESS_HEADER-CF-Connecting-IP}" # tells visitors apart behind the Cloudflare tunnel

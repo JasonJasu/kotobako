@@ -1,6 +1,7 @@
 // Offline word lookup on top of the installed dictionaries.
 import { randomUUID } from "node:crypto";
 import { getDB } from "./db";
+import { breathe } from "./pace";
 import { getDictDB, type Example } from "./dict-db";
 import { installedLanguages } from "./dictionaries";
 import { levelOf } from "./levels";
@@ -67,6 +68,7 @@ export async function splitWords(text: string, lang: string): Promise<string[]> 
   for (const line of text.split(/[\n\r\t,;，；]+/)) {
     const parts = line.trim().split(/\s+/).filter(Boolean);
     for (let i = 0; i < parts.length;) {
+      await breathe();
       let n = Math.min(5, parts.length - i);
       for (; n > 1; n--) {
         const phrase = parts.slice(i, i + n).join(" ");

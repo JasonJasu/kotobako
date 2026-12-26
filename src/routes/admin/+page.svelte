@@ -26,6 +26,7 @@
   });
   const reset = (u: any) => run(async () => show(`Send this link to ${u.email}. It works once, within a day, and is only shown now.`, (await api('/api/admin/reset', 'POST', { id: u.id })).path));
   const change = (u: any, changes: object, question: string) => { if (confirm(question)) run(async () => { users = await api('/api/admin/users', 'PATCH', { id: u.id, ...changes }); }); };
+  const remove = (u: any) => { if (confirm(`Delete ${u.email} with all their cards and copies? This can't be undone.`)) run(async () => { users = await api(`/api/admin/users?id=${u.id}`, 'DELETE'); }); };
   const copy = () => navigator.clipboard.writeText(link!.url).then(() => { copied = true; }).catch(() => { error = 'Copying is not allowed here. Select the link instead.'; });
 </script>
 
@@ -61,6 +62,7 @@
           <button class="btn" disabled={busy || u.disabled} onclick={() => reset(u)}>New password link</button>
           <button class="btn" disabled={busy || u.disabled} onclick={() => change(u, { admin: !u.admin }, u.admin ? `Take admin rights from ${u.email}?` : `Make ${u.email} an admin? They can then invite people, turn off accounts and change dictionaries.`)}>{u.admin ? 'Not admin' : 'Make admin'}</button>
           <button class="btn danger" disabled={busy} onclick={() => change(u, { disabled: !u.disabled }, u.disabled ? `Let ${u.email} log in again?` : `Turn off ${u.email}? They are logged out and can't come back until you turn it on. Their cards are kept.`)}>{u.disabled ? 'Turn on' : 'Turn off'}</button>
+          {#if u.disabled}<button class="btn danger" disabled={busy} onclick={() => remove(u)}>Delete</button>{/if}
         </div>{/if}</div>
     {/each}
   </section>

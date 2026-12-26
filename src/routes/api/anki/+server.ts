@@ -5,6 +5,7 @@ import { toHiragana } from "#lib/languages/japanese/romaji.ts";
 import { getDB } from "#lib/server/db.ts";
 import { lookup, saveCard } from "#lib/server/lookup.ts";
 import { findCard, parseCard } from "#lib/server/study.ts";
+import { breathe, MOST_CARDS, tooMany } from "#lib/server/pace.ts";
 
 export async function GET({ url }) {
   const db = getDB();
@@ -29,9 +30,12 @@ export async function POST({ request }) {
   const valid = Array.isArray(cards) && cards.every((c) => c?.word && FIELDS.every((f) => c[f] === undefined || typeof c[f] === "string"));
   if (!valid) return json({ error: "No usable cards in this file" }, { status: 400 });
 
+  if (cards.length > MOST_CARDS) return json({ error: tooMany("cards", cards.length, MOST_CARDS) }, { status: 413 });
+
   const language = String(deck.language);
   let added = 0;
   for (const c of cards) {
+    await breathe();
     const word = c.word!.trim();
     const reading = c.reading?.trim() || null;
     if (!word || (await findCard(deck_id, word, reading))) continue;

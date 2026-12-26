@@ -4,6 +4,7 @@ import { extractWords } from "#lib/server/article.ts";
 import { getDB } from "#lib/server/db.ts";
 import { hasDictionary, keyWords, lookup, saveCard } from "#lib/server/lookup.ts";
 import { hasCard } from "#lib/server/study.ts";
+import { breathe, MOST_WORDS, tooMany } from "#lib/server/pace.ts";
 
 const MAX_CHARS = 20_000;
 
@@ -25,7 +26,10 @@ export async function POST({ request }) {
 
   const all = await extractWords(text, deck.language);
   const words = [];
-  for (const w of all) if (!(await hasCard(deck.id, { ...w, language: deck.language }))) words.push(w);
+  for (const [i, w] of all.entries()) {
+    if (i % 20 === 0) await breathe();
+    if (!(await hasCard(deck.id, { ...w, language: deck.language }))) words.push(w);
+  }
   const known = new Set(
     (await getDB().execute({ sql: "SELECT word FROM known_words WHERE language=?", args: [deck.language] })).rows.map((r) => String(r.word)),
   );
@@ -38,8 +42,10 @@ export async function PUT({ request }) {
   const deck = await deckInfo(deck_id);
   if (!deck) return json({ error: "Deck not found" }, { status: 404 });
   if (!words.every((w: any) => typeof w?.word === "string")) return json({ error: "words are not valid" }, { status: 400 });
+  if (words.length > MOST_WORDS) return json({ error: tooMany("words", words.length, MOST_WORDS) }, { status: 413 });
   let added = 0;
   for (const { word, entry_id, sentence } of words) {
+    await breathe();
     const data = await lookup(word, deck.language, Number(entry_id) || undefined);
     if (!data || (await hasCard(deck.id, data))) continue;
     if (sentence) {
