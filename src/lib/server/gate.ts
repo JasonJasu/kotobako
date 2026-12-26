@@ -3,7 +3,7 @@ import { json } from "@sveltejs/kit";
 import type { RequestEvent } from "@sveltejs/kit";
 import { dailyAccounts, firstAdmin, isFull, prepareAccounts, Refused, signedIn, withUser, type User } from "./accounts";
 import { autoUpdate } from "./dictionary-updates";
-import { asksTooMuch, inTurn } from "./preview";
+import { asksTooMuch, inTurn, pathOf } from "./preview";
 import { atMost, readAll, whenRead } from "./turns";
 
 const OUTSIDE = /^\/(login|signup|reset|api\/account\/(login|signup|reset))$/; // for people who aren't signed in
@@ -28,12 +28,12 @@ export async function answer<E extends Event>(event: E, resolve: (event: E) => R
   res.headers.set("X-Content-Type-Options", "nosniff");
   res.headers.set("Referrer-Policy", "same-origin");
   // Nothing of one person may be kept for the next one at the same browser
-  if (!res.headers.has("Cache-Control") || !event.url.pathname.startsWith("/api/")) res.headers.set("Cache-Control", "private, no-store");
+  if (!res.headers.has("Cache-Control") || !pathOf(event.url).startsWith("/api/")) res.headers.set("Cache-Control", "private, no-store");
   return res;
 }
 
 async function decide<E extends Event>(event: E, resolve: (event: E) => Response | Promise<Response>): Promise<Response> {
-  const path = event.url.pathname.replace(/(.)\/$/, "$1"), { method } = event.request, isApi = path.startsWith("/api/"), reads = ["GET", "HEAD"].includes(method);
+  const path = pathOf(event.url).replace(/(.)\/$/, "$1"), { method } = event.request, isApi = path.startsWith("/api/"), reads = ["GET", "HEAD"].includes(method);
   if (path === "/api/login" && reads) return resolve(event);
   if (CLOSED.test(path)) return no(404, "Not found");
   const user = await signedIn(event);

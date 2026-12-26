@@ -145,6 +145,13 @@ test('only an admin manages dictionaries and people', async () => {
 	for (const route of ['/api/password', '/api/backup/folder']) for (const method of ['GET', 'POST', 'PUT']) assert.equal((await admin(route, method)).status, 404, 'the server itself stays closed');
 });
 
+test('writing an address in another way opens nothing more', async () => {
+	assert.equal((await browser()('/%61pi/decks')).status, 401);
+	assert.equal((await ann('/api/dictionarie%73?id=jmdict', 'DELETE')).status, 403);
+	assert.equal((await ann('/api/admi%6e/users')).status, 403);
+	assert.equal((await ann('/api/backup/folde%72')).status, 404);
+});
+
 test('shows where someone is signed in, and signs those devices out', async () => {
 	const phone = browser('10.9.9.9', { 'user-agent': 'Safari iPhone', 'x-forwarded-proto': 'https' });
 	assert.equal((await phone('/api/account/login', 'POST', { email: 'ann@example.com', password: 'not this one' })).status, 401);

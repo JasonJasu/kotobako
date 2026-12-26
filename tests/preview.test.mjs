@@ -213,3 +213,12 @@ test('visitors are only sent to a safe address to sign up', () => {
 	assert.equal(at('http://localhost:3001/'), 'http://localhost:3001');
 	for (const bad of ['', 'app.example.com', 'http://app.example.com', 'http://localhost.example.com', 'javascript:alert(1)']) assert.equal(at(bad), null, bad);
 });
+
+test('an address written in another way is still the same address', () => {
+	assert.equal(status('/%61pi/decks', 'POST'), 403);
+	assert.equal(status('/%61pi/backup'), 403);
+	assert.equal(status('/%64ecks'), 303);
+	assert.equal(status('/writing/%E7%8C%AB'), 'open');
+	assert.equal(preview.pathOf(new URL('http://x/a%2561')), '/a%2561', 'read once, as the router does');
+	assert.equal(preview.pathOf(new URL('http://x/%ff')), '/%ff');
+});

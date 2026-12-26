@@ -18,6 +18,11 @@ const LONGEST = 100; // characters in one look-up
 const EACH = 120; // requests a minute for one visitor
 const AT_ONCE = 30; // requests being answered, for all visitors together
 
+// The address as the router reads it: /%61pi/decks is /api/decks too, so what is allowed has to be decided about that
+export function pathOf(url: URL): string {
+  try { return url.pathname.split("%25").map(decodeURI).join("%25"); } catch { return url.pathname; }
+}
+
 const visitors = new Map<string, { since: number; asked: number }>();
 
 function visitor(event: Pick<RequestEvent, "getClientAddress">): string {
@@ -38,7 +43,7 @@ const no = (status: number, error: string, headers?: Record<string, string>) => 
 
 // The answer for what the preview doesn't do, or null when the request may go on
 export function refuse(event: Pick<RequestEvent, "getClientAddress" | "request" | "url">, now = Date.now()): Response | null {
-  const { pathname, searchParams } = event.url, { method } = event.request;
+  const { searchParams } = event.url, pathname = pathOf(event.url), { method } = event.request;
   if (!pathname.startsWith("/api/")) return CLOSED_PAGES.test(pathname) ? new Response(null, { status: 303, headers: { location: "/" } }) : null;
 
   const route = pathname.slice(5).replace(/\/$/, "");
@@ -52,7 +57,7 @@ export function refuse(event: Pick<RequestEvent, "getClientAddress" | "request" 
 let answering = 0;
 // Keeps a small server from being asked more than it can do
 export async function inTurn(event: Pick<RequestEvent, "url">, answer: () => Response | Promise<Response>): Promise<Response> {
-  if (!event.url.pathname.startsWith("/api/")) return answer();
+  if (!pathOf(event.url).startsWith("/api/")) return answer();
   if (answering >= AT_ONCE) return no(503, "Many people are using Kotobako right now. Try again in a moment.", { "Retry-After": "5" });
   answering++;
   try { return await answer(); } finally { answering--; }

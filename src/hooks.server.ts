@@ -4,7 +4,7 @@ import type { Handle, HandleServerError } from "@sveltejs/kit/hooks";
 import { isAllowed, isCrossSite } from "#lib/server/auth.ts";
 import { dailyBackup, getDB, initializeDB } from "#lib/server/db.ts";
 import { autoUpdate } from "#lib/server/dictionary-updates.ts";
-import { inTurn, PREVIEW, refuse } from "#lib/server/preview.ts";
+import { inTurn, pathOf, PREVIEW, refuse } from "#lib/server/preview.ts";
 import { makeSampleDecks } from "#lib/server/sample-decks.ts";
 import { saveSecondBackup, secondBackup } from "#lib/server/second-backup.ts";
 import { answer, startAccounts } from "#lib/server/gate.ts";
@@ -39,9 +39,9 @@ export const handle: Handle = async ({ event, resolve }) => {
   lastRequest = Date.now();
   if (isCrossSite(event.request)) return json({ error: "Blocked a request from another website" }, { status: 403 });
   if (ACCOUNTS) return answer(event, resolve);
-  if (FOR_ACCOUNTS.test(event.url.pathname)) return new Response("Not found", { status: 404 });
+  if (FOR_ACCOUNTS.test(pathOf(event.url))) return new Response("Not found", { status: 404 });
   if (PREVIEW) return refuse(event) ?? inTurn(event, () => resolve(event)); // no password: nobody can change anything
-  const { pathname } = event.url;
+  const pathname = pathOf(event.url);
   if (pathname !== "/login" && pathname !== "/api/login" && !(await isAllowed(event))) {
     if (pathname.startsWith("/api/")) return json({ error: "Please sign in again" }, { status: 401 });
     redirect(303, "/login");
