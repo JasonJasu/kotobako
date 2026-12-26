@@ -4,8 +4,9 @@ import { json } from "@sveltejs/kit";
 import { installPack, listPacks, removePack } from "#lib/server/dictionaries.ts";
 import { matchFirstDeck } from "#lib/server/first-deck.ts";
 
-export async function GET() {
-  return json((await listPacks()).map((p) => ({ ...p, error: updateErrors.get(p.id) })));
+export async function GET({ locals }) {
+  const others = !!locals?.user && !locals.user.admin; // they can't install any
+  return json((await listPacks()).filter((p) => !others || p.installed).map((p) => ({ ...p, error: updateErrors.get(p.id) })));
 }
 
 // Installs a dictionary add-on, streaming progress

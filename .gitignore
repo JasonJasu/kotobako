@@ -31,6 +31,11 @@ preview.db*
 /speech/
 /preview-data/
 
+# Kotobako with accounts: everyone's cards, and who has an account
+/accounts-data/
+accounts.db*
+/users/
+
 # Personal data: cards, reviews and their backups
 kotobako.db*
 kotoba.db*

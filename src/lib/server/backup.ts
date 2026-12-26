@@ -2,7 +2,7 @@
 import { createClient } from "@libsql/client";
 import { join } from "node:path";
 import { isBackup, isDeckFile } from "#lib/file-kinds.ts";
-import { BACKUP_DIR, backupDatabase, getDB, listBackups } from "./db";
+import { backupDatabase, backupDir, getDB, listBackups } from "./db";
 
 const FORMAT = 1;
 const TABLES = ["decks", "cards", "deleted_cards", "known_words", "reviews", "searches", "activity", "settings"];
@@ -48,7 +48,7 @@ export async function restoreAll(data: any) {
 // Goes back to one of the automatic copies in backups/
 export async function restoreFile(name: string) {
   if (!listBackups().some((b) => b.name === name)) throw new Error("Backup not found");
-  const db = createClient({ url: `file:${join(BACKUP_DIR, name)}` });
+  const db = createClient({ url: `file:${join(backupDir(), name)}` });
   try {
     return await restoreAll(await exportAll(db));
   } finally {

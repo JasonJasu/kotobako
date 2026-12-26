@@ -3,7 +3,9 @@
 declare global {
 	namespace App {
 		// interface Error {}
-		// interface Locals {}
+		interface Locals {
+			user?: import("#lib/server/accounts.ts").User; // only with accounts
+		}
 		// interface PageData {}
 		// interface PageState {}
 		// interface Platform {}

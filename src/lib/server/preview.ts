@@ -21,11 +21,11 @@ function visitor(event: Pick<RequestEvent, "getClientAddress">): string {
   return /^[\da-f]+:/i.test(address) ? address.split(":").slice(0, 4).join(":") : address;
 }
 
-function asksTooMuch(who: string, now: number): boolean {
+export function asksTooMuch(who: string, now = Date.now(), most = EACH): boolean {
   if (visitors.size > 10_000) for (const [key, v] of visitors) if (now - v.since > 60_000) visitors.delete(key);
   const v = visitors.get(who);
   if (!v || now - v.since > 60_000) { visitors.set(who, { since: now, asked: 1 }); return false; }
-  return ++v.asked > EACH;
+  return ++v.asked > most;
 }
 
 const no = (status: number, error: string, headers?: Record<string, string>) => json({ error }, { status, headers });
@@ -47,7 +47,7 @@ let answering = 0;
 // Keeps a small server from being asked more than it can do
 export async function inTurn(event: Pick<RequestEvent, "url">, answer: () => Response | Promise<Response>): Promise<Response> {
   if (!event.url.pathname.startsWith("/api/")) return answer();
-  if (answering >= AT_ONCE) return no(503, "Many people are using the preview right now. Try again in a moment.", { "Retry-After": "5" });
+  if (answering >= AT_ONCE) return no(503, "Many people are using Kotobako right now. Try again in a moment.", { "Retry-After": "5" });
   answering++;
   try { return await answer(); } finally { answering--; }
 }

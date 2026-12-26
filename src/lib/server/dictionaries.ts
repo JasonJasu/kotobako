@@ -15,6 +15,7 @@ import { DICT_DB_PATH, getDictDB } from "./dict-db";
 import { PackWriter } from "./pack-writer";
 import type { Pack, Source } from "./packs";
 import { PREVIEW } from "./preview";
+import { PUBLIC } from "./user";
 import { easiest, sentencePairs } from "./sentences";
 import { unzip } from "./unzip";
 import { wiktionary } from "./wiktionary";
@@ -38,7 +39,7 @@ export async function listPacks(now = Date.now() / 1000) {
       ...pack, installed: !!row, entries: Number(row?.entries ?? 0), installing: installing.has(pack.id),
       changes, current, large: pack.downloadMB > LARGE, old: !!row && changes && now - current > REMIND_AFTER,
     };
-  }).filter((p) => !PREVIEW || (p.installed && !p.personal));
+  }).filter((p) => (!PREVIEW || p.installed) && !(PUBLIC && p.personal));
 }
 
 export async function installedLanguages(): Promise<string[]> {
@@ -86,6 +87,7 @@ const installing = new Set<string>();
 export async function installPack(id: string, onProgress: Progress, { ifNewer = false, careful = false } = {}): Promise<number | null> {
   const pack = PACKS.find((p) => p.id === id);
   if (!pack) throw new Error("Unknown dictionary");
+  if (PUBLIC && pack.personal) throw new Error("This list may not be passed on, so it can only be used on your own computer");
   if (installing.size) throw new Error("Another dictionary is already being installed");
   installing.add(id);
   const files: SourceFile[] = [];

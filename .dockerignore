@@ -14,5 +14,7 @@ voice-engine.txt
 docs
 speech
 preview-data
+accounts-data
 compose.preview.yaml
+compose.accounts.yaml
 tests

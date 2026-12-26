@@ -4,12 +4,12 @@ import { rules } from "#lib/languages/server.ts";
 import { getDictDB } from "./dict-db";
 import { exampleWords, findEntries, keep } from "./entries";
 import { findBaseForm } from "./lookup";
-import { PREVIEW } from "./preview";
+import { PUBLIC } from "./user";
 
 export interface LevelWord { id: number; word: string; level: number }
 
-// Some lists may not be passed on, so the public preview doesn't show their levels
-const isHidden = (lang: string) => PREVIEW && rules(lang).packs.some((p) => p.levels && p.personal);
+// Some lists may not be passed on, so a Kotobako for others doesn't show their levels
+const isHidden = (lang: string) => PUBLIC && rules(lang).packs.some((p) => p.levels && p.personal);
 
 export async function levelOf(word: string, lang: string, own: number | null = null): Promise<number | null> {
   if (own || !language(lang).levels || isHidden(lang)) return own;

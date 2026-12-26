@@ -1,7 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { api } from '#lib/api.ts';
+  import AccountForm from '#lib/components/AccountForm.svelte';
   import { applyTheme } from '#lib/theme.ts';
+
+  let { data } = $props();
 
   let ready = $state(true);
   let password = $state('');
@@ -9,6 +12,7 @@
   let busy = $state(false);
 
   onMount(async () => {
+    if (data.accounts) return;
     const info = await api('/api/login').catch(() => ({ ready: true }));
     ready = info.ready;
     if (info.theme) applyTheme(info.theme); // a new device doesn't know it yet
@@ -22,6 +26,7 @@
   }
 </script>
 
+{#if data.accounts}<AccountForm kind="login" />{:else}
 <main>
   <div class="mark jp">言箱</div>
   {#if ready}
@@ -35,6 +40,7 @@
     <p>To use Kotobako here, first open it on the computer it runs on and choose a password in <strong>Settings → Phone</strong>.</p>
   {/if}
 </main>
+{/if}
 
 <style>
   main { min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:24px; padding:24px; }

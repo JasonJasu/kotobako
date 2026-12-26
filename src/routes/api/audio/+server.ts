@@ -3,6 +3,7 @@ import { language } from "#lib/languages/index.ts";
 import { rules } from "#lib/languages/server.ts";
 import { onlineSpeech } from "#lib/server/online-voice.ts";
 import { PREVIEW } from "#lib/server/preview.ts";
+import { PUBLIC } from "#lib/server/user.ts";
 
 export async function GET({ url }) {
   const word = url.searchParams.get("word") ?? "";
@@ -19,6 +20,6 @@ export async function GET({ url }) {
 
   // The reading settles how kanji are pronounced
   const audio = await onlineSpeech(language(lang).readings && reading ? reading : word, lang);
-  if (!audio) return new Response("audio unavailable", { status: PREVIEW ? 404 : 502 });
+  if (!audio) return new Response("audio unavailable", { status: PUBLIC ? 404 : 502 });
   return new Response(audio, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "public,max-age=86400" } });
 }

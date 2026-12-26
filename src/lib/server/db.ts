@@ -3,10 +3,13 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { PREVIEW } from "./preview";
+import { ACCOUNTS, asUser, currentUser } from "./user";
 
 const DB_PATH = process.env.DB_PATH ?? join(process.cwd(), "kotobako.db");
-export const BACKUP_DIR = join(dirname(DB_PATH), "backups");
-const KEEP_BACKUPS = 20;
+export const DATA_DIR = dirname(DB_PATH);
+export const BACKUP_DIR = join(DATA_DIR, "backups");
+export const backupDir = () => (ACCOUNTS ? join(userFolder(currentUser()), "backups") : BACKUP_DIR);
+const KEEP_BACKUPS = ACCOUNTS ? 7 : 20;
 let _client: Client | null = null;
 
 // Until December 2026 Kotobako was called Kotoba, and its file kotoba.db. It gets the new name the first time it is opened.
@@ -19,7 +22,41 @@ function dataFile(): string {
   try { renameSync(old, DB_PATH); return DB_PATH; } catch { return old; }
 }
 
+// With accounts, everyone has a file of their own. It is opened before a request is answered, and closed when it hasn't been used for a while.
+const IDLE = 60 * 60_000;
+const open = new Map<string, { client: Client; used: number; ready: Promise<void> }>();
+export function userFolder(id: string): string {
+  if (!/^[\da-f-]{36}$/.test(id)) throw new Error("Not an account");
+  return join(DATA_DIR, "users", id);
+}
+// Returns whether the file was made just now
+export async function openUser(id: string): Promise<boolean> {
+  for (const [other, o] of open) if (other !== id && Date.now() - o.used > IDLE) { open.delete(other); o.client.close(); }
+  const found = open.get(id);
+  if (found) { found.used = Date.now(); await found.ready; return false; }
+  const path = join(userFolder(id), "kotobako.db"), isNew = !existsSync(path);
+  mkdirSync(userFolder(id), { recursive: true });
+  const client = createClient({ url: `file:${path}` });
+  const ready = Promise.resolve().then(() => asUser(id, () => initializeDB(client))).then(() => {});
+  open.set(id, { client, used: Date.now(), ready });
+  try { await ready; } catch (e) { open.delete(id); client.close(); throw e; }
+  return isNew;
+}
+export async function closeUser(id: string) {
+  const found = open.get(id);
+  open.delete(id);
+  await found?.ready.catch(() => {});
+  found?.client.close();
+}
+function userDB(): Client {
+  const found = open.get(currentUser());
+  if (!found) throw new Error("This account isn't open");
+  found.used = Date.now();
+  return found.client;
+}
+
 export function getDB(): Client {
+  if (ACCOUNTS) return userDB();
   if (!_client) _client = createClient({ url: `file:${dataFile()}` }); // prettier-ignore
   return _client;
 }
@@ -109,40 +146,42 @@ const MIGRATIONS: string[][] = [
 
 // Copies the whole database to backups/ and returns the new file's path
 export async function backupDatabase(reason: string): Promise<string> {
-  mkdirSync(BACKUP_DIR, { recursive: true });
+  const folder = backupDir();
+  mkdirSync(folder, { recursive: true });
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-  const path = join(BACKUP_DIR, `kotobako-${stamp}-${randomUUID().slice(0, 4)}-${reason}.db`);
+  const path = join(folder, `kotobako-${stamp}-${randomUUID().slice(0, 4)}-${reason}.db`);
   await getDB().execute({ sql: "VACUUM INTO ?", args: [path] });
   // Daily copies are counted apart, so they never push out the ones made before an upgrade or a restore
   const daily = (f: { name: string }) => f.name.endsWith("-daily.db");
   const same = listBackups().filter((f) => daily(f) === (reason === "daily"));
   for (const f of same.slice(KEEP_BACKUPS)) {
-    try { rmSync(join(BACKUP_DIR, f.name)); } catch { /* still open after a restore: removed next time */ }
+    try { rmSync(join(folder, f.name)); } catch { /* still open after a restore: removed next time */ }
   }
   return path;
 }
 
 // Newest first
 export function listBackups(): { name: string; made: number; reason: string }[] {
-  if (!existsSync(BACKUP_DIR)) return [];
-  return readdirSync(BACKUP_DIR).flatMap((name) => {
+  const folder = backupDir();
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder).flatMap((name) => {
     const m = name.match(/^kotoba(?:ko)?-(\d{4}-\d\d-\d\d)-(\d\d)-(\d\d)-(\d\d)-\w{4}-(.+)\.db$/);
     return m ? [{ name, made: Date.parse(`${m[1]}T${m[2]}:${m[3]}:${m[4]}Z`), reason: m[5] }] : [];
   }).sort((a, b) => b.made - a.made || (a.name < b.name ? 1 : -1));
 }
 
 const digest = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
-let checked = ""; // the day of the last check
+const checked = new Map<string, string>(); // the day of the last check, for each folder
 
 // One copy a day, skipped when nothing has changed since the last one
 export async function dailyBackup(now = new Date()): Promise<string | null> {
-  const day = now.toDateString();
-  if (checked === day) return null;
+  const day = now.toDateString(), folder = backupDir();
+  if (checked.get(folder) === day) return null;
   const last = listBackups().find((b) => b.reason === "daily");
   if (last && new Date(last.made).toDateString() === day) return null;
   const path = await backupDatabase("daily");
-  checked = day;
-  if (last && existsSync(join(BACKUP_DIR, last.name)) && digest(join(BACKUP_DIR, last.name)) === digest(path)) {
+  checked.set(folder, day);
+  if (last && existsSync(join(folder, last.name)) && digest(join(folder, last.name)) === digest(path)) {
     rmSync(path);
     return null;
   }

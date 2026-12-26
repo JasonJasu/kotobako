@@ -178,7 +178,7 @@
       <input type="checkbox" checked={app.settings.show_reading} onchange={(e) => save({ show_reading: e.currentTarget.checked })} /></label>
     <label class="row"><span>Furigana on example sentences <small>Japanese</small></span>
       <input type="checkbox" checked={app.settings.furigana} onchange={(e) => save({ furigana: e.currentTarget.checked })} /></label>
-    <label class="row"><span>Explain words in Japanese too <small>on the Dictionary page and the back of cards{#if !app.packs.some((p: any) => p.id === 'japanese-explanations' && p.installed)}. Needs <a href="/dictionary#dictionaries">Explanations in Japanese</a>{/if}</small></span>
+    <label class="row"><span>Explain words in Japanese too <small>on the Dictionary page and the back of cards{#if app.managesPacks && !app.packs.some((p: any) => p.id === 'japanese-explanations' && p.installed)}. Needs <a href="/dictionary#dictionaries">Explanations in Japanese</a>{/if}</small></span>
       <input type="checkbox" checked={app.settings.explanations} onchange={(e) => save({ explanations: e.currentTarget.checked })} /></label>
     {@render result('study')}
   </section>
@@ -195,6 +195,7 @@
         <button class="btn" onclick={tryVoice}><SpeakerIcon /> Listen</button>
       </div>
       <p><small>Voices: {[...new Set(voices.map((v) => v.credit))].join(', ')}. Words follow the pitch accent marks when the Pitch accent add-on is installed.</small></p>
+    {:else if app.accounts}<p>Kotobako is using this device's own voice.</p>
     {:else}
       <p>Kotobako is using this device's own voice. For a natural voice with the right pitch accent, open COEIROINK on the computer Kotobako runs on, or put the path of its folder in <code>voice-engine.txt</code> next to Start Kotobako.cmd so it starts by itself.</p>
     {/if}
@@ -228,7 +229,7 @@
     <h2>Activity</h2>
     <label class="row"><span>Record what I do in Kotobako <small>for a look back later</small></span>
       <input type="checkbox" checked={app.settings.record_activity} onchange={(e) => { const record_activity = e.currentTarget.checked; run('activity', async () => { await app.saveSettings({ record_activity }); return 'Saved'; }); }} /></label>
-    <p>Keeps your study time, the study mode of each answer, words you play, kanji you open and searches that find nothing. It stays on this computer and in your own backups.</p>
+    <p>Keeps your study time, the study mode of each answer, words you play, kanji you open and searches that find nothing. It stays {app.accounts ? 'in your account' : 'on this computer'} and in your own backups.</p>
     {#if activity?.since}
       <p>Since {new Date(`${activity.since}T00:00`).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' })}: {length(activity.seconds)} of study, {many(activity.listened, 'word')} played, {many(activity.kanji, 'kanji page')} opened, {many(activity.missed, 'search', 'searches')} with no result.</p>
     {/if}
@@ -245,7 +246,8 @@
     </div>
     {@render result('backup')}
     {#if second && !second.on}<p>{second.downloaded ? `Last downloaded: ${new Date(second.downloaded).toLocaleDateString('en', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'Not downloaded yet.'} To have your cards somewhere else than on this computer, press Download backup on your phone, or copy the file to a USB stick.</p>{/if}
-    <p>Kotobako also saves a copy every day you use it, in the <code>backups</code> folder, and keeps the last 20.</p>
+    {#if app.accounts}<p>Kotobako also saves a copy on the server after days you use it, and keeps the last 7.</p>
+    {:else}<p>Kotobako also saves a copy every day you use it, in the <code>backups</code> folder, and keeps the last 20.</p>{/if}
     {#if copies.length}
       <details><summary>Automatic copies ({copies.length})</summary>
         {#each copies as c (c.name)}

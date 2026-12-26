@@ -12,6 +12,9 @@
   // svelte-ignore state_referenced_locally (it can't change while Kotobako runs)
   const isPreview = preview.on = data.preview;
 
+  // svelte-ignore state_referenced_locally (signing in or out loads the page again)
+  const { accounts, user, donate } = data;
+
   let deckId = $state('');
   let refresh = $state(0);
   let decks: any[] = $state([]);
@@ -46,6 +49,8 @@
 
   setContext('app', {
     preview: isPreview, // public: nothing can be saved
+    accounts, // hosted for several people
+    managesPacks: !isPreview && (!accounts || !!user?.admin), // may install dictionaries
     checkBackup,
     get deckId() { return deckId; },
     get refresh() { return refresh; },
@@ -72,12 +77,12 @@
   const path = $derived(page.url.pathname);
   const counted = () => (path === '/' ? 'study' : path.startsWith('/writing') ? 'kanji' : ['dictionary', 'grammar'].find((p) => path.startsWith(`/${p}`)) ?? null);
   onMount(() => (isPreview ? undefined : trackTime(counted)));
-  const signingIn = $derived(path === '/login');
+  const signingIn = $derived(['/login', '/signup', '/reset'].includes(path));
   $effect(() => {
     if (signingIn) return;
     loadDecks().catch(() => {});
     loadPacks().catch(() => {});
-    if (!isPreview) checkBackup();
+    if (!isPreview && !accounts) checkBackup();
     api('/api/settings').then((s) => { settings = s; }).catch(() => {}).finally(() => { settingsLoaded = true; });
   });
   $effect(() => { deckId; loadStats(); });
@@ -92,8 +97,8 @@
   });
 
   // Phones show the first four; the rest are under More
-  const LINKS = $derived([['/', 'Study'], ['/dictionary', 'Dictionary'], ['/decks', 'Decks'], ['/writing', language(deck?.language).writing?.menu ?? 'Writing'], ['/grammar', 'Grammar'], ['/match', 'Match'], ['/progress', 'Progress'], ['/settings', 'Settings'], ['/about', 'About']]
-    .filter(([href]) => (isPreview ? !['/decks', '/progress', '/settings'].includes(href) : href !== '/about')));
+  const LINKS = $derived([['/', 'Study'], ['/dictionary', 'Dictionary'], ['/decks', 'Decks'], ['/writing', language(deck?.language).writing?.menu ?? 'Writing'], ['/grammar', 'Grammar'], ['/match', 'Match'], ['/progress', 'Progress'], ['/settings', 'Settings'], ['/account', 'Account'], ['/admin', 'People'], ['/about', 'About']]
+    .filter(([href]) => (isPreview ? !['/decks', '/progress', '/settings'].includes(href) : href === '/account' || href === '/about' ? accounts : href === '/admin' ? user?.admin : true)));
   const current = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
   const title = $derived((path === '/dictionary' && page.url.searchParams.get('q')) || (current('/about') ? 'About' : LINKS.find(([href]) => href !== '/' && current(href))?.[1]));
   let more = $state(false);
@@ -119,6 +124,9 @@
     {:else if name === '/match'}<path d="M3 5h7v6H3zM14 13h7v6h-7zM10 8h4a3 3 0 0 1 3 3v2" />
     {:else if name === '/progress'}<path d="M5 20v-9M12 20V4M19 20v-6" />
     {:else if name === '/settings'}<path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" />
+    {:else if name === '/account'}<circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" />
+    {:else if name === '/admin'}<circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18.5 14.5a6.5 6.5 0 0 1 3 5.5" />
+    {:else if name === 'donate'}<path d="M12 20S4 15 4 9.5A4 4 0 0 1 12 8a4 4 0 0 1 8 1.5C20 15 12 20 12 20z" />
     {:else if name === '/about'}<circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" />
     {:else}<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3" />{/if}
   </svg>
@@ -138,7 +146,7 @@
       {#each LINKS.slice(0, 4) as [href, label]}{@render link(href, label)}{/each}
       <div class="rest" bind:this={moreEl}>
         <button class={['more', { on: LINKS.slice(4).some(([href]) => current(href)) }]} aria-expanded={more} onclick={() => more = !more}>{@render icon('more')}More</button>
-        <div class={['menu', { open: more }]}>{#each LINKS.slice(4) as [href, label]}{@render link(href, label)}{/each}</div>
+        <div class={['menu', { open: more }]}>{#each LINKS.slice(4) as [href, label]}{@render link(href, label)}{/each}{#if donate}<a href={donate} target="_blank" rel="noopener">{@render icon('donate')}Donate</a>{/if}</div>
       </div>
     </nav>
     <main style:--font-jp={language(deck?.language).font}>

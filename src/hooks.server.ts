@@ -7,16 +7,20 @@ import { autoUpdate } from "#lib/server/dictionary-updates.ts";
 import { inTurn, PREVIEW, refuse } from "#lib/server/preview.ts";
 import { makeSampleDecks } from "#lib/server/sample-decks.ts";
 import { saveSecondBackup, secondBackup } from "#lib/server/second-backup.ts";
+import { answer, startAccounts } from "#lib/server/gate.ts";
+import { ACCOUNTS } from "#lib/server/user.ts";
 import { startVoice } from "#lib/languages/japanese/server/voice.ts";
 import { startVoicevox } from "#lib/languages/japanese/server/voicevox.ts";
 
 let lastRequest = Date.now();
+const FOR_ACCOUNTS = /^\/(api\/)?(account|admin|signup|reset)(\/|$)/;
 
 if (!building) {
-  await initializeDB(getDB());
+  if (!ACCOUNTS) await initializeDB(getDB());
   startVoicevox().catch((e) => console.error("[voice]", e.message));
 }
-if (!building && PREVIEW) await makeSampleDecks(); // there is nothing to back up, and dictionaries don't change by themselves
+if (!building && ACCOUNTS) await startAccounts(() => lastRequest);
+else if (!building && PREVIEW) await makeSampleDecks(); // there is nothing to back up, and dictionaries don't change by themselves
 else if (!building) {
   startVoice().catch((e) => console.error("[voice]", e.message)); // ready a few seconds later
   const daily = async () => {
@@ -34,6 +38,8 @@ else if (!building) {
 export const handle: Handle = async ({ event, resolve }) => {
   lastRequest = Date.now();
   if (isCrossSite(event.request)) return json({ error: "Blocked a request from another website" }, { status: 403 });
+  if (ACCOUNTS) return answer(event, resolve);
+  if (FOR_ACCOUNTS.test(event.url.pathname)) return new Response("Not found", { status: 404 });
   if (PREVIEW) return refuse(event) ?? inTurn(event, () => resolve(event)); // no password: nobody can change anything
   const { pathname } = event.url;
   if (pathname !== "/login" && pathname !== "/api/login" && !(await isAllowed(event))) {
@@ -47,5 +53,5 @@ export const handle: Handle = async ({ event, resolve }) => {
 export const handleError: HandleServerError = ({ error, kind, event }) => {
   if (kind !== "unknown") return;
   console.error(`[${event.request.method} ${event.url.pathname}]`, error);
-  return { message: PREVIEW ? "Something went wrong. Try again in a moment." : "Something went wrong in Kotobako. The window it runs in shows the details." };
+  return { message: PREVIEW || ACCOUNTS ? "Something went wrong. Try again in a moment." : "Something went wrong in Kotobako. The window it runs in shows the details." };
 };

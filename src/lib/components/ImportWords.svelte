@@ -132,7 +132,7 @@
     {#if !articleFound}
       <textarea bind:value={articleText} placeholder="Paste an article, lyrics, a chat…" rows="8"></textarea>
       {#if app.deck && !app.hasPack(app.deck.language)}
-        <a class="btn" href="/dictionary#dictionaries">Install the {app.deck.language} dictionary first →</a>
+        {#if app.managesPacks}<a class="btn" href="/dictionary#dictionaries">Install the {app.deck.language} dictionary first →</a>{:else}<p>There is no {app.deck.language} dictionary here yet. Ask an admin to install one.</p>{/if}
       {/if}
       <button class="btn primary" onclick={findArticleWords} disabled={!articleText.trim() || articleBusy}>
         {articleBusy ? 'Reading…' : 'Find new words'}
@@ -188,7 +188,7 @@
     placeholder="不審者　極寒　爽やか&#10;One per line, or separated by spaces or commas" rows="5"></textarea>
   <div class="meta">Looked up in the {app.deck?.language ?? ''} dictionary. Words you already have are skipped.{#if language(app.deck?.language ?? '').readings}{' '}To pick a reading, write <span class="jp">辛い（からい）</span>.{/if}</div>
   {#if app.deck && !app.hasPack(app.deck.language)}
-    <a class="btn" href="/dictionary#dictionaries">Install the {app.deck.language} dictionary first →</a>
+    {#if app.managesPacks}<a class="btn" href="/dictionary#dictionaries">Install the {app.deck.language} dictionary first →</a>{:else}<p>There is no {app.deck.language} dictionary here yet. Ask an admin to install one.</p>{/if}
   {/if}
   {#if importProg}
     <div class="prog-wrap">

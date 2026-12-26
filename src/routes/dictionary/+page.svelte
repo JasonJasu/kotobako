@@ -146,7 +146,7 @@
     <section>
       <p>{error.code === 'not_found' ? `Not in the ${error.language} dictionary.${error.language === lang && app.decks.some((d: any) => d.language !== error.language) ? ` To look it up in another language, choose ${app.preview ? 'it' : 'a deck in that language'} above.` : ''}` : error.error}</p>
       <div class="actions">
-        {#if error.code === 'no_dictionary' && !app.preview}<button class="btn" onclick={() => packsOpen = true}>Install it below</button>{/if}
+        {#if error.code === 'no_dictionary' && app.managesPacks}<button class="btn" onclick={() => packsOpen = true}>Install it below</button>{/if}
         {#if error.suggestions?.length}<span>Did you mean</span>{/if}
         {#each error.suggestions ?? [] as s}<button class="btn jp" onclick={() => open(s)}>{s}</button>{/each}
       </div>
@@ -279,7 +279,7 @@
   {/if}
   </div>
 
-  {#if !app.preview}<Dictionaries bind:open={packsOpen} onchange={look} />{/if}
+  {#if app.managesPacks}<Dictionaries bind:open={packsOpen} onchange={look} />{/if}
 </div>
 
 <style>

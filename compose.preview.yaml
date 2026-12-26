@@ -12,6 +12,7 @@ services:
       VOICEVOX_URL: http://voicevox:50021 # without that container, browsers use their own voices
       VOICEVOX_STYLE: "${VOICEVOX_STYLE:-3}" # ずんだもん
       ONLINE_VOICE: "${ONLINE_VOICE:-on}" # Google Translate, for browsers without a voice for a language; off turns it off
+      KOTOBAKO_DONATE_URL: "${KOTOBAKO_DONATE_URL:-}" # an https:// page for donations; empty shows no link
     volumes:
       - ./preview-data:/data # dictionaries.db goes here
     ports:

@@ -23,7 +23,7 @@ and Ukrainian. Might as well LOL.
 
 ## Contents
 
-[Start](#start) · [Your first deck](#your-first-deck) · [What it does](#what-it-does) · [Languages](#languages) · [Shortcuts](#shortcuts) · [Phone](#use-it-on-your-phone) · [Your data](#your-data) · [Audio](#audio-and-internet-use) · [Docker](#docker) · [Development](#development) · [Licence](#licence) · [Credits](#credits)
+[Start](#start) · [Your first deck](#your-first-deck) · [What it does](#what-it-does) · [Languages](#languages) · [Shortcuts](#shortcuts) · [Phone](#use-it-on-your-phone) · [Your data](#your-data) · [Audio](#audio-and-internet-use) · [Docker](#docker) · [Host it for several people](#host-it-for-several-people) · [Development](#development) · [Licence](#licence) · [Credits](#credits)
 
 ## Start
 
@@ -189,6 +189,8 @@ The image has no decks, cards or dictionaries in it: those are in the volume `ko
 | `VOICEVOX_STYLE`          | Number of the one VOICEVOX voice to use          | all of them, to choose in Settings   |
 | `ONLINE_VOICE`            | `off` to never fetch audio from Google Translate | on                                   |
 | `KOTOBAKO_PREVIEW`        | `1` for a public preview, see below              | off                                  |
+| `KOTOBAKO_ACCOUNTS`       | `1` to host it for several people, see below     | off                                  |
+| `KOTOBAKO_DONATE_URL`     | An `https://` page for donations                 | none, and no link is shown           |
 
 ## A public preview
 
@@ -213,6 +215,43 @@ To let others try Kotobako on a website, run it as a preview. Visitors can look 
 Browsers without a voice for a language, such as Firefox on many computers, get the audio from Google Translate through your server. Only words from the dictionaries are fetched, at most 30 new ones a minute, and each is kept in `preview-data/speech`. This is not an official service of Google: it can stop working, or block your server, and its terms may not allow a public site. `ONLINE_VOICE=off` in `.env` turns it off.
 
 The page **About** names the dictionaries and the voice, as their licences ask. Keep the preview free and without ads: some level lists are for non-commercial use only. The German level list may not be passed on, so the preview leaves it out. Each VOICEVOX voice has terms of its own. The one set here is VOICEVOX:ずんだもん ([terms](https://zunko.jp/con_ongen_kiyaku.html)), and `VOICEVOX_STYLE` chooses another. COEIROINK is never used in a preview, because its terms don't allow giving the audio to just anyone.
+
+## Host it for several people
+
+With `KOTOBAKO_ACCOUNTS=1`, people log in with an email address and a password, and each has their own decks. Without it, nothing changes: Kotobako stays the app for one person described above.
+
+- **Separate data:** everyone has a database file of their own, `users/<id>/kotobako.db`. The dictionaries are shared.
+- **Account page:** where you're logged in, with a button to log out each device, and the logins and failed tries of the last 90 days. People can also change their password or delete their account there.
+- **By invitation:** an admin makes links under **People**. Each makes one account. `KOTOBAKO_SIGNUP=open` lets anyone sign up; email addresses aren't checked, so expect made-up ones.
+- **Admins** install dictionaries, invite people and turn off accounts. The app doesn't show them anyone's cards, but whoever runs the server can open the files.
+
+`compose.accounts.yaml` sets it up with Docker:
+
+1. Make the folder `accounts-data` next to it, and start it. The folder has to belong to user 1000, which is the first user on most servers. If you made it as root, run `chown 1000:1000 accounts-data`, or put your own user and group in `.env` as `KOTOBAKO_USER=…:…`. Otherwise the log says "Unable to open connection to local database".
+
+   ```sh
+   docker compose -f compose.accounts.yaml up -d --build
+   ```
+
+2. Find the link for the first admin, and open it on your Kotobako's address, such as <http://localhost:3001/signup#…>:
+
+   ```sh
+   docker compose -f compose.accounts.yaml logs accounts
+   ```
+
+3. Install the dictionaries, under **Dictionary → Dictionaries**. Or copy `dictionaries.db` from a Kotobako that isn't running into `accounts-data` before you start.
+4. To put it online, make a new tunnel in the Cloudflare dashboard that leads your domain to `http://accounts:3000`. Put its token in `.env` as `ACCOUNTS_TUNNEL_TOKEN=…`, and start again with `--profile public`. Don't reuse the token of the preview: visitors would end up at either one. Always use https, because people send their passwords. Another proxy has to set `X-Forwarded-Proto`, and `ADDRESS_HEADER` has to name the header with the visitor's address.
+
+Kotobako sends no email. When someone forgets their password, an admin makes a link for a new one under **People**. If the only admin forgets theirs, start once with `KOTOBAKO_RESET=their@email`: the link is in the log.
+
+| Variable              | Meaning                                                            | Default |
+| --------------------- | ------------------------------------------------------------------ | ------- |
+| `KOTOBAKO_SIGNUP`     | `open` to let anyone sign up                                       | invited |
+| `KOTOBAKO_USER_MB`    | How large one person's file may get before nothing more can be added | `100`   |
+| `KOTOBAKO_RESET`      | The email address of someone who needs a new password              | none    |
+| `KOTOBAKO_DONATE_URL` | Shows **Donate** in the menu, under About and when logging in      | none    |
+
+Keep it free and without ads, as for the preview: some level lists are for non-commercial use only. The German level list and COEIROINK are left out, and Google Translate is only used with `ONLINE_VOICE=on` (`ACCOUNTS_ONLINE_VOICE=on` in `.env` for Docker). Copies are made on the server every day, but on the same disk, so also copy `accounts-data` somewhere else. You're responsible for people's email addresses and cards, so check which privacy rules apply to you.
 
 ## Development
 

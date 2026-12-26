@@ -2,10 +2,11 @@
 import { language } from "#lib/languages/index.ts";
 import { rules } from "#lib/languages/server.ts";
 import { getDictDB } from "./dict-db";
-import { PREVIEW } from "./preview";
 import { onceForAll } from "./spoken-files";
+import { ACCOUNTS, PUBLIC } from "./user";
 
-export const usesOnlineVoice = () => !/^(off|0|no|false)$/i.test(process.env.ONLINE_VOICE ?? "");
+// With accounts it has to be turned on, because Google's terms may not allow it there
+export const usesOnlineVoice = () => (ACCOUNTS ? /^(on|1|yes|true)$/i : /^(?!(off|0|no|false)$)/i).test(process.env.ONLINE_VOICE ?? "");
 
 async function fetchSpeech(text: string, lang: string): Promise<ArrayBuffer | null> {
   const { code = "ja", onlineVoice = code } = language(lang);
@@ -26,7 +27,7 @@ function isOnLetterPage(text: string, lang: string): boolean {
   return lettersOf.get(lang)!.has(text);
 }
 
-// Whether a visitor of the preview may hear this: it is in the dictionary, and not just something they typed
+// Whether a visitor may hear this: it is in the dictionary, and not just something they typed
 async function isListed(text: string, lang: string): Promise<boolean> {
   if (isOnLetterPage(text, lang)) return true;
   const db = await getDictDB();
@@ -34,7 +35,7 @@ async function isListed(text: string, lang: string): Promise<boolean> {
   return !!rules(lang).names && (await db.execute({ sql: "SELECT 1 FROM names WHERE word=? OR reading=? OR sound=? LIMIT 1", args: [text, text, text] })).rows.length > 0;
 }
 
-const NEW_A_MINUTE = 30; // words fetched for the whole preview; those fetched before don't count
+const NEW_A_MINUTE = 30; // words fetched for everyone together; those fetched before don't count
 let since = 0, fetched = 0;
 function mayFetch(now = Date.now()): boolean {
   if (now - since > 60_000) { since = now; fetched = 0; }
@@ -44,7 +45,7 @@ function mayFetch(now = Date.now()): boolean {
 // MP3 audio, or null
 export async function onlineSpeech(text: string, lang: string): Promise<ArrayBuffer | null> {
   if (!usesOnlineVoice()) return null;
-  if (!PREVIEW) return fetchSpeech(text, lang);
+  if (!PUBLIC) return fetchSpeech(text, lang);
   if (!(await isListed(text, lang))) return null;
   return onceForAll("mp3", JSON.stringify([lang, text]), async () => (mayFetch() ? fetchSpeech(text, lang) : null));
 }

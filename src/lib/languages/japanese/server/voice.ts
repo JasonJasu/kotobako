@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getDictDB } from "#lib/server/dict-db.ts";
-import { PREVIEW } from "#lib/server/preview.ts";
+import { PUBLIC } from "#lib/server/user.ts";
 import { getSettings } from "#lib/server/settings.ts";
 import { onceForAll } from "#lib/server/spoken-files.ts";
 import { toHiragana } from "../romaji";
@@ -47,9 +47,9 @@ export async function startVoice() {
   if (running) await speak("あ", null, 60000).catch((e) => console.error("[voice] slow to load:", e.message));
 }
 
-// Its terms don't allow giving the audio to just anyone, so the public preview never uses it
+// Its terms don't allow giving the audio to just anyone, so a Kotobako for others never uses it
 async function coeiroinkVoices(): Promise<Voice[]> {
-  if (PREVIEW) return [];
+  if (PUBLIC) return [];
   const speakers = await engine("/v1/speakers", undefined, 1500).then((res) => res.json()).catch(() => []);
   return speakers.flatMap((s: any) => s.styles.map((t: any) => ({ id: `${s.speakerUuid}/${t.styleId}`, name: `${s.speakerName} (${t.styleName})`, credit: `COEIROINK:${s.speakerName}` })));
 }
@@ -95,12 +95,12 @@ export async function speak(word: string, reading: string | null, timeout?: numb
   if (voice === "off") return null;
   const available = await voices();
   const chosen = (available.find((v) => v.id === voice) ?? available[0])?.id;
-  if (!chosen || (PREVIEW && !(await isListed(word, reading)))) return null;
+  if (!chosen || (PUBLIC && !(await isListed(word, reading)))) return null;
   const key = JSON.stringify([chosen, word, reading, await pitchAccent(word, reading)]); // the accent may be installed later
   let audio = spoken.get(key) ?? null;
   if (!audio) {
     const make = () => (chosen.startsWith("voicevox/") ? voicevoxSpeak : coeiroinkSpeak)(word, reading, chosen, timeout);
-    audio = await (PREVIEW ? onceForAll("wav", key, make) : make());
+    audio = await (PUBLIC ? onceForAll("wav", key, make) : make());
     if (!audio) return null;
     spoken.set(key, audio);
     if (spoken.size > 200) spoken.delete(spoken.keys().next().value!);

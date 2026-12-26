@@ -25,6 +25,21 @@
     <div class="actions"><a class="btn" href={SOURCE}>Kotobako on GitHub</a></div>
   {/if}
 
+  {#if data.donate}
+    <section>
+      <h2>Support Kotobako</h2>
+      <p>Kotobako is not for profit: it is free, without ads, and nothing in it has to be paid for. Donations help with the costs of running it.</p>
+      <div class="actions"><a class="btn primary" href={data.donate} target="_blank" rel="noopener">Donate</a></div>
+    </section>
+  {/if}
+  {#if data.accounts}
+    <section>
+      <h2>What is kept about you</h2>
+      <p>Your email address, a scrambled form of your password, and for 90 days when, from which address and with which browser you logged in. Your decks, answers, searches and settings are in a file of their own, which other people here can't open. Whoever runs this server could.</p>
+      <p>You can download all your decks and history in <a href="/settings">Settings</a>, and delete everything under <a href="/account">Account</a>.</p>
+    </section>
+  {/if}
+
   <section>
     <h2>Dictionaries and data</h2>
     <p>Kotobako stands on other people's work, under their own licences. The <a href="{SOURCE}#credits">full list of credits</a> has links to all of them.</p>
@@ -38,7 +53,7 @@
     {#if voices.length}
       <p>Japanese: {voices.join(', ')}, made with {#if voices.some((v) => v.startsWith('VOICEVOX'))}<a href="https://voicevox.hiroshiba.jp">VOICEVOX</a>{:else}<a href="https://coeiroink.com">COEIROINK</a>{/if}.</p>
     {/if}
-    <p>{voices.length ? 'Other languages use' : 'Words are spoken with'} the voices of your own device.{#if data.onlineVoice}{' '}If it has none for a language, the audio comes from Google Translate{app.preview ? ' through this server, so Google sees the word but not you' : ''}.{/if}</p>
+    <p>{voices.length ? 'Other languages use' : 'Words are spoken with'} the voices of your own device.{#if data.onlineVoice}{' '}If it has none for a language, the audio comes from Google Translate{app.preview || app.accounts ? ' through this server, so Google sees the word but not you' : ''}.{/if}</p>
   </section>
 </div>
 
