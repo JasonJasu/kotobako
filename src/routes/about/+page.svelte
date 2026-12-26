@@ -61,7 +61,15 @@
     {#if voices.length}
       <p>Japanese: {voices.join(', ')}, made with {#if voices.some((v) => v.startsWith('VOICEVOX'))}<a href="https://voicevox.hiroshiba.jp">VOICEVOX</a>{:else}<a href="https://coeiroink.com">COEIROINK</a>{/if}.</p>
     {/if}
-    <p>{voices.length ? 'Other languages use' : 'Words are spoken with'} the voices of your own device.{#if data.onlineVoice}{' '}If it has none for a language, the audio comes from Google Translate{app.preview || app.accounts ? ' through this server, so Google sees the word but not you' : ''}.{/if}</p>
+    <p>{voices.length ? 'Other languages use' : 'Words are spoken with'} the voices of your own device.{#if data.onlineVoice}{' '}If it has none for a language, the audio comes from Google Translate{app.preview || app.accounts ? ' through this server, so Google gets the word but not your address' : ''}.{/if}</p>
+  </section>
+  <section>
+    <h2>Typefaces</h2>
+    <p>Your browser loads the typefaces from Google Fonts, so Google sees your internet address and which browser you use.</p>
+  </section>
+  <section>
+    <h2>Questions and problems</h2>
+    <p>Write to the maker of Kotobako by <a href="{SOURCE}/issues">opening an issue on GitHub</a>. Everyone can read it, so leave out your email address and anything else private.</p>
   </section>
 </div>
 
